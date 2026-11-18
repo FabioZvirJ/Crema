@@ -71,7 +71,7 @@ export interface HeroSlide {
   readonly titleLine2: string;
   readonly description: string;
   readonly ctaLabel: string;
-  readonly ctaRoute: '/sabores' | '/unidades' | '/contato' | '/sobre';
+  readonly ctaRoute: '/sabores' | '/lab' | '/unidades' | '/contato' | '/sobre';
 }
 
 export interface ValueProposition {

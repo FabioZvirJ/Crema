@@ -18,13 +18,13 @@ export const HERO_SLIDES: ReadonlyArray<HeroSlide> = Object.freeze([
   },
   {
     indexLabel: '02 / 04',
-    eyebrow: 'LABORATÓRIO DE SABORES',
-    titleLine1: 'Pequenos lotes,',
-    titleLine2: 'frescor absoluto.',
+    eyebrow: 'LABORATÓRIO CREMA 3D',
+    titleLine1: 'Monte seu gelato,',
+    titleLine2: 'camada por camada.',
     description:
-      'Produzimos diariamente sem conservantes ou pastas artificiais, respeitando o tempo natural de cada fruta, castanha e cacau.',
-    ctaLabel: 'EXPLORAR CARDÁPIO',
-    ctaRoute: '/sabores',
+      'Escolha casquinha artesanal ou copinho, combine até 3 extrações em tempo real em 3D e gere o laudo da sua criação.',
+    ctaLabel: 'EXPERIMENTAR O LAB 3D',
+    ctaRoute: '/lab',
   },
   {
     indexLabel: '03 / 04',

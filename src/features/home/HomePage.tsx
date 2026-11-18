@@ -233,9 +233,13 @@ export function HomePage({ onSelectFlavor }: HomePageProps) {
               <br />
               autorais.
             </h2>
-            <div className="mt-5">
+            <div className="mt-5 home-flavors-actions">
               <AppLink to="/sabores" className="btn-terracotta">
                 <span>VER TODOS OS SABORES</span>
+                <ArrowRight size={12} />
+              </AppLink>
+              <AppLink to="/lab" className="btn-outline-terracotta">
+                <span>MONTE O SEU NO LAB 3D</span>
                 <ArrowRight size={12} />
               </AppLink>
             </div>
