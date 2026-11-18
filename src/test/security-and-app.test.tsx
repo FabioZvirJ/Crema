@@ -55,13 +55,13 @@ describe('Crema Lab — Security Hardening Suite', () => {
 
     expect(isSafeExternalUrl('https://www.instagram.com/cremalabgelato')).toBe(true);
     expect(isSafeExternalUrl('https://wa.me/5541999887766?text=Ola')).toBe(true);
-    expect(isSafeExternalUrl('mailto:e-mail@cremalab.com')).toBe(true);
+    expect(isSafeExternalUrl('mailto:financeiro@cremalab.com.br')).toBe(true);
     expect(isSafeExternalUrl('tel:+5541999887766')).toBe(true);
 
     expect(isSafeExternalUrl('https://user:pass@www.instagram.com/cremalab')).toBe(false);
     expect(isSafeExternalUrl('https://www.instagram.com:8443/cremalab')).toBe(false);
-    expect(isSafeExternalUrl('mailto:e-mail@cremalab.com?bcc=evil@attacker.com')).toBe(false);
-    expect(isSafeExternalUrl('mailto:e-mail@cremalab.com%0ABcc:evil@attacker.com')).toBe(false);
+    expect(isSafeExternalUrl('mailto:financeiro@cremalab.com.br?bcc=evil@attacker.com')).toBe(false);
+    expect(isSafeExternalUrl('mailto:financeiro@cremalab.com.br%0ABcc:evil@attacker.com')).toBe(false);
     expect(isSafeExternalUrl('tel:javascript:alert(1)')).toBe(false);
 
     expect(sanitizeLiveInput('Gelato <3 Pistacchio')).toBe('Gelato 3 Pistacchio');
@@ -255,7 +255,7 @@ describe('Crema Lab — Multi-Page Application Integration', () => {
 
     expect(document.title).toContain('crema lab');
     expect(document.head.querySelector('link[rel="canonical"]')?.getAttribute('href')).toBe(
-      'https://cremalab.com/'
+      'https://cremalab.com.br/'
     );
 
     const saboresLinks = screen.getAllByRole('link', { name: /^sabores$/i });
@@ -268,9 +268,9 @@ describe('Crema Lab — Multi-Page Application Integration', () => {
     ).toContain('sabores autorais da Crema Lab');
     expect(
       document.head.querySelector('meta[property="og:url"]')?.getAttribute('content')
-    ).toBe('https://cremalab.com/sabores');
+    ).toBe('https://cremalab.com.br/sabores');
     expect(document.head.querySelector('link[rel="canonical"]')?.getAttribute('href')).toBe(
-      'https://cremalab.com/sabores'
+      'https://cremalab.com.br/sabores'
     );
   });
 });

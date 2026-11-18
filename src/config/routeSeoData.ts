@@ -8,7 +8,7 @@ export interface RouteSeoMetadata {
   readonly ogDescription: string;
 }
 
-export const DEFAULT_SITE_URL = 'https://cremalab.com';
+export const DEFAULT_SITE_URL = 'https://cremalab.com.br';
 
 export const ROUTE_SEO: Readonly<Record<SeoAppRoute, RouteSeoMetadata>> = Object.freeze({
   '/': {
