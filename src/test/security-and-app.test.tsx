@@ -14,7 +14,7 @@ import { rateLimiter } from '@/security/rateLimiter';
 import { validateContactForm } from '@/security/validation';
 import { normalizeSafeRoute } from '@/app/router';
 import { App } from '@/app/App';
-import { FLAVORS_CATALOG } from '@/domain/flavors';
+import { FLAVORS_CATALOG, ORDERABLE_FLAVORS } from '@/domain/flavors';
 import { CURITIBA_UNITS } from '@/domain/locations';
 import { EVENT_FAQ_CARDS } from '@/domain/content';
 
@@ -266,6 +266,33 @@ describe('Crema Lab — Multi-Page Application Integration', () => {
     expect(
       within(dialog).getByText(first.ingredientsText.replace(/^Ingredientes:\s*/i, ''))
     ).toBeInTheDocument();
+  });
+
+  it('order form: the first chip starts selected, unavailable flavors are not offered, and ordering needs a flavor', () => {
+    render(<App initialRoute="/" />);
+    fireEvent.click(screen.getByRole('button', { name: /PEÇA AGORA/i }));
+
+    const dialog = screen.getByRole('dialog');
+    const chips = within(dialog)
+      .getAllByRole('button')
+      .filter((button) => button.classList.contains('order-flavor-chip'));
+    expect(chips).toHaveLength(ORDERABLE_FLAVORS.length);
+
+    const unavailable = FLAVORS_CATALOG.filter((f) => !f.onMenu);
+    expect(unavailable.length).toBeGreaterThan(0);
+    for (const flavor of unavailable) {
+      expect(within(dialog).queryByRole('button', { name: flavor.name })).not.toBeInTheDocument();
+    }
+
+    const firstChip = chips[0]!;
+    expect(firstChip).toHaveAttribute('aria-pressed', 'true');
+    expect(within(dialog).getByText(/\(1\/3\)/)).toBeInTheDocument();
+
+    // Unselecting the only flavor disables the order button.
+    fireEvent.click(firstChip);
+    expect(within(dialog).getByRole('button', { name: /FINALIZAR PEDIDO NO WHATSAPP/i })).toBeDisabled();
+    fireEvent.click(firstChip);
+    expect(within(dialog).getByRole('link', { name: /FINALIZAR PEDIDO NO WHATSAPP/i })).toBeInTheDocument();
   });
 
   it('has no repeated titles in the FAQ cards and no dangling separator in the unit hours', () => {

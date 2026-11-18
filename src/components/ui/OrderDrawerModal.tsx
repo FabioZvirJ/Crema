@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import { X, MapPin, ArrowRight, Check } from 'lucide-react';
 import { CURITIBA_UNITS } from '@/domain/locations';
-import { FLAVORS_CATALOG } from '@/domain/flavors';
+import { ORDERABLE_FLAVORS } from '@/domain/flavors';
 import { buildSafeWhatsAppUrl } from '@/security/safeUrl';
 import { SafeExternalLink } from './SafeExternalLink';
 
@@ -12,7 +12,10 @@ interface OrderDrawerModalProps {
 
 export function OrderDrawerModal({ isOpen, onClose }: OrderDrawerModalProps) {
   const [selectedUnitId, setSelectedUnitId] = useState<string>('batel');
-  const [selectedFlavors, setSelectedFlavors] = useState<string[]>(['Pistacchio']);
+  // Starts on the first flavor that can actually be ordered (its real catalog name, so its chip is lit).
+  const [selectedFlavors, setSelectedFlavors] = useState<string[]>(() =>
+    ORDERABLE_FLAVORS[0] ? [ORDERABLE_FLAVORS[0].name] : []
+  );
   const [packageSize, setPackageSize] = useState<'500g' | '1kg' | 'casquinha'>('500g');
 
   useEffect(() => {
@@ -47,8 +50,10 @@ export function OrderDrawerModal({ isOpen, onClose }: OrderDrawerModalProps) {
     `Olá, Crema Lab! Gostaria de fazer um pedido:`,
     `• Unidade: ${selectedUnit.name}`,
     `• Formato: ${packageSize === 'casquinha' ? 'Retirada na loja' : `Viagem Térmica (${packageSize})`}`,
-    `• Sabores (${selectedFlavors.length || 1}): ${selectedFlavors.join(', ') || 'Pistacchio'}`,
+    `• Sabores (${selectedFlavors.length}): ${selectedFlavors.join(', ')}`,
   ].join('\n');
+
+  const hasFlavors = selectedFlavors.length > 0;
 
   const whatsappHref = buildSafeWhatsAppUrl(orderMessage);
 
@@ -131,7 +136,7 @@ export function OrderDrawerModal({ isOpen, onClose }: OrderDrawerModalProps) {
             3. SELECIONE ATÉ 3 SABORES ({selectedFlavors.length}/3)
           </span>
           <div className="order-flavor-chips">
-            {FLAVORS_CATALOG.map((flavor) => {
+            {ORDERABLE_FLAVORS.map((flavor) => {
               const active = selectedFlavors.includes(flavor.name);
               return (
                 <button
@@ -139,6 +144,7 @@ export function OrderDrawerModal({ isOpen, onClose }: OrderDrawerModalProps) {
                   type="button"
                   onClick={() => toggleFlavor(flavor.name)}
                   className={`order-flavor-chip ${active ? 'active' : ''}`}
+                  aria-pressed={active}
                 >
                   {active && <Check size={12} />}
                   <span>{flavor.name}</span>
@@ -149,10 +155,26 @@ export function OrderDrawerModal({ isOpen, onClose }: OrderDrawerModalProps) {
         </div>
 
         <div className="modal-flavor-footer mt-5">
-          <SafeExternalLink href={whatsappHref} className="btn-coral w-full justify-center">
-            <span>FINALIZAR PEDIDO NO WHATSAPP</span>
-            <ArrowRight size={15} />
-          </SafeExternalLink>
+          {hasFlavors ? (
+            <SafeExternalLink href={whatsappHref} className="btn-coral w-full justify-center">
+              <span>FINALIZAR PEDIDO NO WHATSAPP</span>
+              <ArrowRight size={15} />
+            </SafeExternalLink>
+          ) : (
+            <>
+              <button
+                type="button"
+                className="btn-coral w-full justify-center is-disabled"
+                disabled
+              >
+                <span>FINALIZAR PEDIDO NO WHATSAPP</span>
+                <ArrowRight size={15} />
+              </button>
+              <p className="order-empty-hint" role="status">
+                Escolha pelo menos 1 sabor para finalizar o pedido.
+              </p>
+            </>
+          )}
         </div>
       </div>
     </div>

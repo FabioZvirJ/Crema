@@ -326,6 +326,11 @@ export const FLAVORS_CATALOG: ReadonlyArray<FlavorItem> = Object.freeze([
   },
 ]);
 
+/** Flavors that can be ordered right now (the order form never lists unavailable ones). */
+export const ORDERABLE_FLAVORS: ReadonlyArray<FlavorItem> = Object.freeze(
+  FLAVORS_CATALOG.filter((flavor) => flavor.onMenu)
+);
+
 /** Photo credits shown on the Sabores page (CC licenses require attribution). */
 export const FLAVOR_PHOTO_CREDITS: ReadonlyArray<string> = Object.freeze([
   'Sabores na vitrine conforme divulgado pela imprensa até 28/10/2026. A vitrine muda ao longo do ano: confirme a disponibilidade na loja.',
