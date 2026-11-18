@@ -253,6 +253,20 @@ describe('Crema Lab — Multi-Page Application Integration', () => {
     ).not.toBeInTheDocument();
   });
 
+  it('gives every gelato flavor its own symbol and number in the Lab periodic table', async () => {
+    render(<App initialRoute="/lab" />);
+    await screen.findByRole('heading', { name: /Selecione os Reagentes de Sabor/i });
+
+    const cards = document.querySelectorAll('.lab-element-card');
+    expect(cards).toHaveLength(FLAVORS_CATALOG.length);
+
+    const symbols = [...cards].map((card) => card.querySelector('.lab-element-symbol')?.textContent);
+    const numbers = [...cards].map((card) => card.querySelector('.lab-element-num')?.textContent);
+    expect(symbols).not.toContain('Gl');
+    expect(new Set(symbols).size).toBe(cards.length);
+    expect(numbers).toEqual(FLAVORS_CATALOG.map((_, i) => String(i + 1).padStart(2, '0')));
+  });
+
   it('shows the ingredients on the flavor card and in the flavor modal', async () => {
     render(<App initialRoute="/sabores" />);
 

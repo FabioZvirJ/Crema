@@ -111,6 +111,18 @@ interface FlavorLabMeta {
   readonly ph: string;
 }
 
+/**
+ * Periodic-table data, one element per gelato flavor of the catalog (01 to 14).
+ * Symbols are unique so the bench never shows two identical cards.
+ *
+ * The figures are estimates from gelato technology, not lab measurements of the shop's recipes:
+ * - `brix`: soluble solids of the melted gelato. Milk-based gelato sits around 30-36 °Bx, nut and
+ *   chocolate bases a little higher, dulce de leche highest (38-40); fruit sorbets 28-32 °Bx.
+ * - `ph`: milk-based gelato 6.3-6.6; fruit sorbets are acidic (berries about 3.4, pineapple about 4);
+ *   the lemon brigadeiro sits in between (about 5).
+ * - `cremosidade` / `dulcor` / `frescor`: 0-100 sensory indices (fat and solids, perceived sweetness,
+ *   fruit acidity), relative to each other.
+ */
 const FLAVOR_LAB_META: Readonly<Record<string, FlavorLabMeta>> = Object.freeze({
   pistacchio: {
     symbol: 'Pi',
@@ -118,8 +130,8 @@ const FLAVOR_LAB_META: Readonly<Record<string, FlavorLabMeta>> = Object.freeze({
     cremosidade: 86,
     dulcor: 66,
     frescor: 58,
-    brix: '21°Bx',
-    ph: '6.4',
+    brix: '32°Bx',
+    ph: '6.3',
   },
   cioccolato: {
     symbol: 'Ci',
@@ -127,8 +139,8 @@ const FLAVOR_LAB_META: Readonly<Record<string, FlavorLabMeta>> = Object.freeze({
     cremosidade: 94,
     dulcor: 72,
     frescor: 38,
-    brix: '23°Bx',
-    ph: '6.2',
+    brix: '35°Bx',
+    ph: '6.5',
   },
   'frutas-vermelhas': {
     symbol: 'Fv',
@@ -136,26 +148,107 @@ const FLAVOR_LAB_META: Readonly<Record<string, FlavorLabMeta>> = Object.freeze({
     cremosidade: 62,
     dulcor: 60,
     frescor: 95,
-    brix: '19°Bx',
-    ph: '3.8',
+    brix: '29°Bx',
+    ph: '3.4',
   },
   nocciolotto: {
     symbol: 'No',
-    atomicNum: '05',
+    atomicNum: '04',
     cremosidade: 95,
     dulcor: 76,
     frescor: 34,
-    brix: '24°Bx',
-    ph: '6.3',
+    brix: '36°Bx',
+    ph: '6.4',
   },
   'cuca-doce-de-leite': {
     symbol: 'Cd',
-    atomicNum: '06',
+    atomicNum: '05',
     cremosidade: 92,
     dulcor: 88,
     frescor: 32,
-    brix: '26°Bx',
+    brix: '40°Bx',
+    ph: '6.3',
+  },
+  'cocco-mango-cioccolato': {
+    symbol: 'Cm',
+    atomicNum: '06',
+    cremosidade: 84,
+    dulcor: 68,
+    frescor: 62,
+    brix: '33°Bx',
+    ph: '6.0',
+  },
+  baunilha: {
+    symbol: 'Ba',
+    atomicNum: '07',
+    cremosidade: 88,
+    dulcor: 70,
+    frescor: 46,
+    brix: '32°Bx',
+    ph: '6.6',
+  },
+  'doppio-di-latte': {
+    symbol: 'Dl',
+    atomicNum: '08',
+    cremosidade: 93,
+    dulcor: 86,
+    frescor: 34,
+    brix: '39°Bx',
     ph: '6.4',
+  },
+  'creme-de-la-crema': {
+    symbol: 'Cr',
+    atomicNum: '09',
+    cremosidade: 91,
+    dulcor: 68,
+    frescor: 44,
+    brix: '33°Bx',
+    ph: '6.6',
+  },
+  'milho-doro': {
+    symbol: 'Mi',
+    atomicNum: '10',
+    cremosidade: 85,
+    dulcor: 64,
+    frescor: 52,
+    brix: '31°Bx',
+    ph: '6.4',
+  },
+  'brigadeiro-limao-siciliano': {
+    symbol: 'Bl',
+    atomicNum: '11',
+    cremosidade: 88,
+    dulcor: 78,
+    frescor: 70,
+    brix: '36°Bx',
+    ph: '5.0',
+  },
+  'fior-di-canella': {
+    symbol: 'Fc',
+    atomicNum: '12',
+    cremosidade: 87,
+    dulcor: 62,
+    frescor: 44,
+    brix: '31°Bx',
+    ph: '6.6',
+  },
+  'pina-colada': {
+    symbol: 'Pc',
+    atomicNum: '13',
+    cremosidade: 58,
+    dulcor: 66,
+    frescor: 90,
+    brix: '30°Bx',
+    ph: '4.0',
+  },
+  stracciatella: {
+    symbol: 'St',
+    atomicNum: '14',
+    cremosidade: 90,
+    dulcor: 66,
+    frescor: 42,
+    brix: '32°Bx',
+    ph: '6.6',
   },
 });
 
@@ -252,7 +345,6 @@ export function LabPage() {
   const handleAddOrToggleFlavor = (flavorId: string) => {
     setSelectedFlavorIds((prev) => {
       if (prev.includes(flavorId)) {
-        if (prev.length === 1) return prev; // Keep at least 1 extraction on the workbench
         return prev.filter((id) => id !== flavorId);
       }
       if (prev.length < currentVessel.maxScoops) {
@@ -264,10 +356,7 @@ export function LabPage() {
   };
 
   const handleRemoveLayerAt = (index: number) => {
-    setSelectedFlavorIds((prev) => {
-      if (prev.length <= 1) return prev;
-      return prev.filter((_, i) => i !== index);
-    });
+    setSelectedFlavorIds((prev) => prev.filter((_, i) => i !== index));
   };
 
   const handleApplyPreset = (preset: CuratedFormulaPreset) => {
