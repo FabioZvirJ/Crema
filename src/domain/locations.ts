@@ -6,7 +6,7 @@ export const CURITIBA_UNITS: ReadonlyArray<LocationUnit> = Object.freeze([
     headerLabel: 'BATEL',
     name: 'Unidade Batel',
     address: 'Rua Deputado Antônio Baby, 18 - Batel, Curitiba - PR',
-    hoursPrimary: 'Terça a Sábado das 11h às 22h |',
+    hoursPrimary: 'Terça a Sábado das 11h às 22h',
     image: '/assets/images/real/fachada-batel-juan.webp',
     imagePosition: '50% 40%',
     tags: [
@@ -24,7 +24,7 @@ export const CURITIBA_UNITS: ReadonlyArray<LocationUnit> = Object.freeze([
     headerLabel: 'PARKSHOPPINGBARIGUI',
     name: 'ParkShoppingBarigui',
     address: 'Rua Prof. Pedro Viriato Parigot de Souza, 600 - Mossunguê, Curitiba - PR',
-    hoursPrimary: 'Segunda a Sábado das 10h às 22h |',
+    hoursPrimary: 'Segunda a Sábado das 10h às 22h',
     hoursSecondary: 'Domingo das 12h às 20h',
     image: '/assets/images/real/interna-mahani.webp',
     imagePosition: '50% 65%',

@@ -14,6 +14,8 @@ import { rateLimiter } from '@/security/rateLimiter';
 import { validateContactForm } from '@/security/validation';
 import { normalizeSafeRoute } from '@/app/router';
 import { App } from '@/app/App';
+import { CURITIBA_UNITS } from '@/domain/locations';
+import { EVENT_FAQ_CARDS } from '@/domain/content';
 
 describe('Crema Lab — Security Hardening Suite', () => {
   beforeEach(() => {
@@ -248,6 +250,15 @@ describe('Crema Lab — Multi-Page Application Integration', () => {
     expect(
       screen.queryByRole('button', { name: /Remover camada ROSSO FRAPONE/i })
     ).not.toBeInTheDocument();
+  });
+
+  it('has no repeated titles in the FAQ cards and no dangling separator in the unit hours', () => {
+    for (const card of EVENT_FAQ_CARDS) {
+      expect(card.description.startsWith(card.title)).toBe(false);
+    }
+    for (const unit of CURITIBA_UNITS) {
+      expect(unit.hoursPrimary.trim().endsWith('|')).toBe(false);
+    }
   });
 
   it('synchronizes document title, meta description, Open Graph, and canonical URL across routes', async () => {

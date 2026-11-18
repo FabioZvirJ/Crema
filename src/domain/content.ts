@@ -113,19 +113,19 @@ export const EVENT_FAQ_CARDS: ReadonlyArray<EventFaqCard> = Object.freeze([
     id: 'carrinho-eventos',
     title: 'Como funciona o carrinho para eventos?',
     description:
-      'Como funciona o carrinho para eventos? Conheça nosso orçamento personalizado com serviço completo, casquinhas e copinhos para eventos!',
+      'Orçamento personalizado com nosso Carretino artesanal, atendimento completo no local, casquinhas e copinhos para celebrações em Curitiba.',
   },
   {
     id: 'encomendas-viagem',
     title: 'Encomendas para viagem e potes térmicos',
     description:
-      'Encomendas para viagem e potes térmicos, com estrutura completa para celebrações em família e eventos corporativos.',
+      'Potes térmicos selados de 500g e 1kg, além de edições individuais de 100g com tampa identificada para festas e encontros corporativos.',
   },
   {
     id: 'opcoes-sem-lactose',
     title: 'Opções sem lactose / veganas',
     description:
-      'Opções sem lactose / veganas. Nossos sorbets de frutas e chocolate 70% são livres de laticínios e feitos com fruta pura.',
+      'Nossos sorbets autorais de frutas frescas e cacau intenso são 100% livres de laticínios, sem conservantes e feitos todos os dias.',
   },
 ]);
 
