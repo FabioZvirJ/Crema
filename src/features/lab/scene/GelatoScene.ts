@@ -80,8 +80,8 @@ const CAMERA_ELEVATION = (16 * Math.PI) / 180;
 const SCOOP_BASE = 0.4;
 /** The vessel rises from (and sinks back to) this far below its resting height. */
 const RISE_DIST = 7;
-/** Upper scoops sink into the gap once the removed ball is out from under them. */
-const SINK_DELAY = T_SIDE_APPROACH + 0.1;
+/** Upper scoops settle onto the stack as soon as the removed ball starts to melt away. */
+const SINK_DELAY = T_SIDE_APPROACH + 0.12;
 
 interface Spring {
   x: number;
@@ -133,6 +133,8 @@ interface ScoopEntity {
   t: number;
   /** Vertical offset from the resting height during scooping/taking. */
   yRel: number;
+  /** Uniform scale driven by the choreography (a ball melts to 0 while it is scooped out). */
+  scaleK: number;
   /** Which side the tool comes from: +1 right, -1 left. */
   side: 1 | -1;
   /** 'lift' = taken from above (top ball); 'side' = pulled out from under the balls above it. */
@@ -754,6 +756,7 @@ export class GelatoScene {
       wait: 0,
       t: 0,
       yRel: 0,
+      scaleK: 1,
       side: index % 2 === 0 ? 1 : -1,
       takeKind: 'lift',
       rig: null,
@@ -826,6 +829,7 @@ export class GelatoScene {
   private applyPose(assembly: Assembly, e: ScoopEntity, pose: ScooperPose): void {
     e.squashTarget = pose.squashTarget + (this.restSquash(assembly, e) - REST_SQUASH);
     e.yRel = pose.ballY;
+    e.scaleK = pose.scale ?? 1;
 
     // The tool works in world space; the ball lives on the turntable, so undo the yaw.
     const worldX = e.side * pose.ballX;
@@ -1257,10 +1261,11 @@ export class GelatoScene {
       }
 
       // squash about the base so the ball presses into what is under it
-      const sy = 1 + e.squash.x;
-      const sxz = 1 - 0.55 * e.squash.x;
+      const sy = (1 + e.squash.x) * e.scaleK;
+      const sxz = (1 - 0.55 * e.squash.x) * e.scaleK;
       e.group.scale.set(sxz, sy, sxz);
       e.group.position.y = e.y + e.yRel + SCOOP_BASE * (sy - 1);
+      if (e.phase === 'taking') e.group.visible = e.scaleK > 0.02;
     }
 
     this.syncToppings(assembly);

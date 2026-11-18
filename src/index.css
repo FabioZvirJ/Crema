@@ -4973,7 +4973,7 @@ html:has(.site-header.is-hidden) .lab-chamber-panel {
 
 /* after a ball is taken out, wait for the upper balls to sink before moving the labels */
 .lab-stage-callouts.is-sinking .lab-stage-callout {
-  transition-delay: 1.15s, 0s;
+  transition-delay: 0.95s, 0s;
 }
 
 .lab-stage-callout .lab-scoop-remove-btn {

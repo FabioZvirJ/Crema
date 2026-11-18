@@ -82,7 +82,7 @@ export function GelatoStage({ vesselId, catalystId, layers, onRemoveLayer }: Gel
     if (layers.length < previousCount.current) {
       setSinking(true);
       window.clearTimeout(sinkTimer.current);
-      sinkTimer.current = window.setTimeout(() => setSinking(false), 2600);
+      sinkTimer.current = window.setTimeout(() => setSinking(false), 1900);
     }
     previousCount.current = layers.length;
   }, [layers.length]);

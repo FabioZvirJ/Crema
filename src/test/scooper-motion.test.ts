@@ -8,6 +8,7 @@ import {
   REST_SQUASH,
   TAKE_TOTAL,
   SIDE_ALPHA,
+  SIDE_MELT_END,
   SIDE_PULL_X,
   SIDE_TOTAL,
   T_ENTER,
@@ -119,25 +120,44 @@ describe('Scooper motion — taking a ball away', () => {
   });
 });
 
-describe('Scooper motion — pulling out a ball that has another on top', () => {
+describe('Scooper motion — scooping out a ball that has another on top', () => {
   const poses = sample(takeSidePose, SIDE_TOTAL);
 
-  it('never rises above the ball (it cannot pass through the balls resting on it)', () => {
+  it('never rises above the ball while it is in the stack (it cannot pass through the balls resting on it)', () => {
     for (const pose of poses) {
       expect(pose.ballY).toBe(0);
-      expect(pose.bowlY).toBeLessThanOrEqual(0.9 + 1e-9);
+    }
+    for (let t = 0; t <= T_SIDE_APPROACH + 0.7; t += STEP) {
+      expect(takeSidePose(t).bowlY).toBeLessThanOrEqual(0.9 + 1e-9);
     }
   });
 
-  it('comes in sideways, engulfs the ball and drags it out of the stack to the side', () => {
+  it('comes in sideways, engulfs the ball and pulls it a little out of the stack', () => {
     const first = poses[0]!;
     const engulf = takeSidePose(T_SIDE_APPROACH);
-    const last = poses[poses.length - 1]!;
     expect(first.bowlX).toBeCloseTo(FAR.x, 5);
     expect(first.ballX).toBe(0);
     expect(engulf.bowlX).toBeCloseTo(engulf.ballX, 5);
-    expect(last.ballX).toBeCloseTo(SIDE_PULL_X, 5);
-    expect(poses.every((p) => p.alpha === SIDE_ALPHA)).toBe(true);
+    expect(takeSidePose(SIDE_TOTAL).ballX).toBeCloseTo(SIDE_PULL_X, 5);
+    for (let t = 0; t <= T_SIDE_APPROACH + 0.7; t += STEP) {
+      expect(takeSidePose(t).alpha).toBe(SIDE_ALPHA);
+    }
+  });
+
+  it('melts the ball down inside the bowl (full size on arrival, gone before the bowl leaves, never growing)', () => {
+    expect(poses[0]!.scale).toBe(1);
+    expect(takeSidePose(T_SIDE_APPROACH).scale).toBeCloseTo(1, 5);
+    expect(takeSidePose(T_SIDE_APPROACH + 0.7 * SIDE_MELT_END).scale).toBeCloseTo(0, 5);
+    expect(poses[poses.length - 1]!.scale).toBe(0);
+    for (let i = 1; i < poses.length; i += 1) {
+      expect(poses[i]!.scale!).toBeLessThanOrEqual(poses[i - 1]!.scale! + 1e-9);
+    }
+  });
+
+  it('ends with the empty bowl swung out of frame', () => {
+    const last = poses[poses.length - 1]!;
+    expect(last.bowlX).toBeCloseTo(FAR.x, 5);
+    expect(last.bowlY).toBeCloseTo(FAR.y, 5);
   });
 
   it('never teleports', () => {

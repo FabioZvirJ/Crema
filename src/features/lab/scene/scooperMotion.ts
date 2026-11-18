@@ -42,6 +42,8 @@ export interface ScooperPose {
   readonly pressed: boolean;
   /** The bowl has cleared the ball: nothing covers it any more. */
   readonly released: boolean;
+  /** Uniform scale of the ball (1 when omitted). It melts down to 0 while being scooped out. */
+  readonly scale?: number;
 }
 
 export const easeInCubic = (t: number) => t * t * t;
@@ -163,14 +165,23 @@ export function takePose(t: number): ScooperPose {
 /* Taking a ball that has another one on top of it                     */
 /* ------------------------------------------------------------------ */
 
-/** You cannot lift a ball out from under another one: the tool comes in sideways and pulls it out. */
+/**
+ * You cannot lift a ball out from under another one, so the tool comes in sideways, cups it and
+ * scoops it out of the middle of the stack. The ball melts down inside the bowl while it leaves
+ * (so nothing passes through the balls around it), the balls above settle onto what is left, and
+ * the empty tool swings away.
+ */
 export const T_SIDE_APPROACH = 0.7;
-const T_SIDE_PULL = 0.85;
-export const SIDE_TOTAL = T_SIDE_APPROACH + T_SIDE_PULL;
+const T_SIDE_PULL = 0.7;
+const T_SIDE_EXIT = 0.6;
+export const SIDE_TOTAL = T_SIDE_APPROACH + T_SIDE_PULL + T_SIDE_EXIT;
+/** The ball has melted away completely this far into the pull (0..1). */
+export const SIDE_MELT_END = 0.8;
 /** Bowl opening faces the ball horizontally (negative = toward the ball for a tool on the right). */
 export const SIDE_ALPHA = -1.5;
-/** How far the ball is dragged out sideways (beyond the edge of the canvas). */
-export const SIDE_PULL_X = 4.2;
+/** How far the ball is dragged out sideways while it melts. */
+export const SIDE_PULL_X = 2.1;
+const SIDE_PULL_Y = 0.1;
 
 export function takeSidePose(t: number): ScooperPose {
   if (t < T_SIDE_APPROACH) {
@@ -184,19 +195,37 @@ export function takeSidePose(t: number): ScooperPose {
       squashTarget: REST_SQUASH,
       pressed: false,
       released: false,
+      scale: 1,
     };
   }
 
-  const e = easeInOutCubic(clamp01((t - T_SIDE_APPROACH) / T_SIDE_PULL));
-  const x = SIDE_PULL_X * e;
+  if (t < T_SIDE_APPROACH + T_SIDE_PULL) {
+    const p = clamp01((t - T_SIDE_APPROACH) / T_SIDE_PULL);
+    const x = SIDE_PULL_X * easeInOutCubic(p);
+    return {
+      ballX: x,
+      ballY: 0,
+      bowlX: x,
+      bowlY: SIDE_PULL_Y,
+      alpha: SIDE_ALPHA,
+      squashTarget: REST_SQUASH,
+      pressed: false,
+      released: false,
+      scale: 1 - easeInOutCubic(clamp01(p / SIDE_MELT_END)),
+    };
+  }
+
+  // The bowl is empty now: it swings up and away.
+  const q = smoothstep(0, 1, clamp01((t - T_SIDE_APPROACH - T_SIDE_PULL) / T_SIDE_EXIT));
   return {
-    ballX: x,
+    ballX: SIDE_PULL_X,
     ballY: 0,
-    bowlX: x,
-    bowlY: 0.1,
-    alpha: SIDE_ALPHA,
+    bowlX: SIDE_PULL_X + (FAR.x - SIDE_PULL_X) * q,
+    bowlY: SIDE_PULL_Y + (FAR.y - SIDE_PULL_Y) * q,
+    alpha: SIDE_ALPHA + 0.4 * q,
     squashTarget: REST_SQUASH,
     pressed: false,
     released: false,
+    scale: 0,
   };
 }
