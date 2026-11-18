@@ -387,6 +387,7 @@ export function LabPage() {
   // Compute live laboratory telemetry & formula code
   const telemetry = useMemo(() => {
     const metas = selectedFlavorItems.map((f) => getFlavorMeta(f.id));
+    const isEmpty = metas.length === 0;
     const count = metas.length || 1;
 
     const avgCremosidade = Math.round(
@@ -394,7 +395,7 @@ export function LabPage() {
     );
     const rawDulcor =
       Math.round(metas.reduce((acc, m) => acc + m.dulcor, 0) / count);
-    const avgDulcor = Math.max(25, Math.min(98, rawDulcor));
+    const avgDulcor = isEmpty ? 0 : Math.max(25, Math.min(98, rawDulcor));
     const avgFrescor = Math.round(
       metas.reduce((acc, m) => acc + m.frescor, 0) / count
     );
@@ -404,20 +405,40 @@ export function LabPage() {
         : vesselId === 'casquinha-artesanal'
           ? 74
           : 42;
-    const texturaContraste = Math.min(98, baseCrunch);
+    const texturaContraste = isEmpty ? 0 : Math.min(98, baseCrunch);
+
+    // Mixture figures: °Brix averages directly; pH is logarithmic, so average the [H+] concentration.
+    const avgBrix = isEmpty
+      ? 0
+      : Math.round(metas.reduce((acc, m) => acc + Number.parseFloat(m.brix), 0) / count);
+    const avgPh = isEmpty
+      ? 0
+      : Math.round(
+          -Math.log10(metas.reduce((acc, m) => acc + 10 ** -Number.parseFloat(m.ph), 0) / count) * 10
+        ) / 10;
+    // Air whipped into the gelato: sorbets run leaner than milk-based gelato.
+    const overrun = isEmpty
+      ? 0
+      : Math.round(
+          selectedFlavorItems.reduce((acc, f) => acc + (f.category === 'sorbets' ? 22 : 28), 0) /
+            count
+        );
 
     const symbolsChain = metas.map((m) => m.symbol).join('·');
     const numericHash =
       selectedFlavorItems.reduce((acc, item, idx) => acc + item.id.length * (idx + 17), 104) +
       currentVessel.maxScoops * 31;
-    const formulaCode = `CL-${symbolsChain || 'GL'}-${numericHash}`;
+    const formulaCode = isEmpty ? 'CL-VAZIO' : `CL-${symbolsChain}-${numericHash}`;
 
-    const allSorbets = selectedFlavorItems.every((f) => f.category === 'sorbets');
+    const allSorbets = !isEmpty && selectedFlavorItems.every((f) => f.category === 'sorbets');
     const isPlantBased =
       allSorbets && vesselId !== 'casquinha-premium';
 
     let chefNote = '';
-    if (selectedFlavorItems.length === 1) {
+    if (isEmpty) {
+      chefNote =
+        'Bancada vazia: escolha ao menos uma extração na tabela periódica para a Chef gerar o laudo da sua fórmula.';
+    } else if (selectedFlavorItems.length === 1) {
       const f = selectedFlavorItems[0]!;
       chefNote = `Extração monocromática de ${f.name}: ideal para apreciar a pureza dos ingredientes naturais. ${f.pairingNote ?? ''}`;
     } else if (avgFrescor >= 75 && avgCremosidade >= 75) {
@@ -432,9 +453,13 @@ export function LabPage() {
     }
 
     return {
-      cremosidade: avgCremosidade,
+      isEmpty,
+      brix: avgBrix,
+      ph: avgPh,
+      overrun,
+      cremosidade: isEmpty ? 0 : avgCremosidade,
       dulcor: avgDulcor,
-      frescor: avgFrescor,
+      frescor: isEmpty ? 0 : avgFrescor,
       texturaContraste,
       formulaCode,
       isPlantBased,
@@ -698,7 +723,7 @@ export function LabPage() {
                   <div className="lab-telemetry-box">
                     <div className="lab-telemetry-header">
                       <span>TELEMETRIA SENSORIAL DA AMOSTRA</span>
-                      <span>OVERRUN 22%</span>
+                      <span>OVERRUN {telemetry.isEmpty ? '—' : `${telemetry.overrun}%`}</span>
                     </div>
 
                     <div className="lab-meter-list">
@@ -756,6 +781,22 @@ export function LabPage() {
                     </div>
                   </div>
 
+                  {/* Estimated physical-chemical readout of the mix */}
+                  <dl className="lab-spec-row" aria-label="Leitura físico-química estimada">
+                    <div>
+                      <dt>SÓLIDOS SOLÚVEIS</dt>
+                      <dd>{telemetry.isEmpty ? '—' : `${telemetry.brix} °Bx`}</dd>
+                    </div>
+                    <div>
+                      <dt>pH DA MISTURA</dt>
+                      <dd>{telemetry.isEmpty ? '—' : telemetry.ph.toFixed(1)}</dd>
+                    </div>
+                    <div>
+                      <dt>SERVIR A</dt>
+                      <dd>-13 °C</dd>
+                    </div>
+                  </dl>
+
                   {/* Chef's Technical Analysis Card */}
                   <div className="lab-chef-report">
                     <div className="lab-chef-report-header">
@@ -769,22 +810,40 @@ export function LabPage() {
 
                   {/* Action Buttons */}
                   <div className="lab-chamber-actions">
-                    <SafeExternalLink
-                      href={whatsappHref}
-                      className="btn-coral lab-whatsapp-cta"
-                    >
-                      <span>PEDIR ESTA FÓRMULA NO WHATSAPP</span>
-                      <ArrowRight size={15} />
-                    </SafeExternalLink>
+                    {telemetry.isEmpty ? (
+                      <button
+                        type="button"
+                        className="btn-coral lab-whatsapp-cta is-disabled"
+                        disabled
+                      >
+                        <span>PEDIR ESTA FÓRMULA NO WHATSAPP</span>
+                        <ArrowRight size={15} />
+                      </button>
+                    ) : (
+                      <SafeExternalLink
+                        href={whatsappHref}
+                        className="btn-coral lab-whatsapp-cta"
+                      >
+                        <span>PEDIR ESTA FÓRMULA NO WHATSAPP</span>
+                        <ArrowRight size={15} />
+                      </SafeExternalLink>
+                    )}
 
                     <button
                       type="button"
                       onClick={() => setTicketModalOpen(true)}
                       className="lab-ticket-btn"
+                      disabled={telemetry.isEmpty}
                     >
                       <FileText size={14} />
                       <span>EMITIR LAUDO DE BALCÃO (RECEITUÁRIO)</span>
                     </button>
+
+                    {telemetry.isEmpty && (
+                      <p className="lab-empty-hint" role="status">
+                        Escolha pelo menos 1 extração para pedir ou emitir o laudo.
+                      </p>
+                    )}
                   </div>
                 </div>
               </div>
@@ -794,7 +853,7 @@ export function LabPage() {
       </section>
 
       {/* Printable / Counter Prescription Ticket Modal */}
-      {ticketModalOpen && (
+      {ticketModalOpen && !telemetry.isEmpty && (
         <div
           className="modal-backdrop"
           role="dialog"
@@ -847,7 +906,8 @@ export function LabPage() {
                   <dt>TELEMETRIA</dt>
                   <dd>
                     Cremosidade {telemetry.cremosidade}% · Dulçor {telemetry.dulcor}% · Frescor{' '}
-                    {telemetry.frescor}%
+                    {telemetry.frescor}% · {telemetry.brix} °Bx · pH {telemetry.ph.toFixed(1)} ·
+                    Overrun {telemetry.overrun}%
                   </dd>
                 </div>
               </dl>

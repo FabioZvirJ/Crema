@@ -247,10 +247,17 @@ describe('Crema Lab — Multi-Page Application Integration', () => {
     expect(
       screen.queryByRole('button', { name: /Remover camada PISTACCHIO/i })
     ).not.toBeInTheDocument();
-    // The last remaining layer can never be removed.
-    expect(
-      screen.queryByRole('button', { name: /Remover camada ROSSO FRAPONE/i })
-    ).not.toBeInTheDocument();
+
+    // The last layer can be removed too: the bench is only validated when ordering.
+    fireEvent.click(screen.getByRole('button', { name: /Remover camada ROSSO FRAPONE/i }));
+    expect(screen.queryByRole('button', { name: /Remover camada/i })).not.toBeInTheDocument();
+    expect(screen.getByRole('button', { name: /PEDIR ESTA FÓRMULA NO WHATSAPP/i })).toBeDisabled();
+    expect(screen.getByRole('button', { name: /EMITIR LAUDO DE BALCÃO/i })).toBeDisabled();
+    expect(screen.getByRole('status')).toHaveTextContent(/pelo menos 1 extração/i);
+
+    // Picking a reagent again brings the order back.
+    fireEvent.click(screen.getByRole('button', { name: /DOPPIO DI LATTE/i }));
+    expect(screen.getByRole('link', { name: /PEDIR ESTA FÓRMULA NO WHATSAPP/i })).toBeInTheDocument();
   });
 
   it('gives every gelato flavor its own symbol and number in the Lab periodic table', async () => {
@@ -265,6 +272,23 @@ describe('Crema Lab — Multi-Page Application Integration', () => {
     expect(symbols).not.toContain('Gl');
     expect(new Set(symbols).size).toBe(cards.length);
     expect(numbers).toEqual(FLAVORS_CATALOG.map((_, i) => String(i + 1).padStart(2, '0')));
+  });
+
+  it('reads °Brix, pH and overrun from the chosen flavors (pH averaged on the [H+] scale)', async () => {
+    render(<App initialRoute="/lab" />);
+    await screen.findByRole('heading', { name: /Selecione os Reagentes de Sabor/i });
+    const readout = document.querySelector('.lab-spec-row') as HTMLElement;
+
+    // Default bench: pistacchio (32 °Bx, pH 6.3) + frutas vermelhas (29 °Bx, pH 3.4), both sorbets.
+    expect(readout).toHaveTextContent('31 °Bx');
+    expect(readout).toHaveTextContent('3.7');
+    expect(screen.getByText(/OVERRUN 22%/)).toBeInTheDocument();
+
+    // Swap the berries for a milk gelato: the mix gets less acidic and a bit more aerated.
+    fireEvent.click(screen.getByRole('button', { name: /Remover camada ROSSO FRAPONE/i }));
+    fireEvent.click(screen.getByRole('button', { name: /DOPPIO DI LATTE/i }));
+    expect(readout).toHaveTextContent('36 °Bx');
+    expect(screen.getByText(/OVERRUN 25%/)).toBeInTheDocument();
   });
 
   it('shows the ingredients on the flavor card and in the flavor modal', async () => {

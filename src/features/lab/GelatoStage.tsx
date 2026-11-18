@@ -168,16 +168,14 @@ export function GelatoStage({ vesselId, catalystId, layers, onRemoveLayer }: Gel
                     [{layer.symbol}] C0{index + 1}
                   </span>
                   <span className="lab-scoop-callout-name">{layer.name}</span>
-                  {layers.length > 1 && (
-                    <button
-                      type="button"
-                      onClick={() => onRemoveLayer(index)}
-                      className="lab-scoop-remove-btn"
-                      aria-label={`Remover camada ${layer.name}`}
-                    >
-                      <Trash2 size={11} />
-                    </button>
-                  )}
+                  <button
+                    type="button"
+                    onClick={() => onRemoveLayer(index)}
+                    className="lab-scoop-remove-btn"
+                    aria-label={`Remover camada ${layer.name}`}
+                  >
+                    <Trash2 size={11} />
+                  </button>
                 </div>
               </div>
             ))}
@@ -228,16 +226,14 @@ export function GelatoStage({ vesselId, catalystId, layers, onRemoveLayer }: Gel
                     [{layer.symbol}] C0{index + 1}
                   </span>
                   <span className="lab-scoop-callout-name">{layer.name}</span>
-                  {layers.length > 1 && (
-                    <button
-                      type="button"
-                      onClick={() => onRemoveLayer(index)}
-                      className="lab-scoop-remove-btn"
-                      aria-label={`Remover camada ${layer.name}`}
-                    >
-                      <Trash2 size={11} />
-                    </button>
-                  )}
+                  <button
+                    type="button"
+                    onClick={() => onRemoveLayer(index)}
+                    className="lab-scoop-remove-btn"
+                    aria-label={`Remover camada ${layer.name}`}
+                  >
+                    <Trash2 size={11} />
+                  </button>
                 </li>
               );
             })}
