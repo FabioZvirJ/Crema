@@ -1,4 +1,4 @@
-import { Suspense, lazy, useEffect, useState } from 'react';
+import { Suspense, lazy, useLayoutEffect, useState } from 'react';
 import { ErrorBoundary } from './ErrorBoundary';
 import { RouterProvider, useRouter, type AppRoute } from './router';
 import { Header } from '@/components/layout/Header';
@@ -26,22 +26,38 @@ const AboutPage = lazy(() =>
 
 /** Blocks that softly fade up once they scroll into view. */
 const REVEAL_SELECTORS = [
+  // Home
   '.value-prop-item',
   '.home-about-inner',
   '.home-flavors-inner',
+  '.instagram-heading',
+  '.instagram-grid',
+  // Sabores
   '.flavors-filter-bar',
   '.seasonal-banner-inner',
+  // Lab
+  '.lab-protocol-bar',
+  '.lab-presets-strip',
   '.lab-station-card',
   '.lab-chamber-panel',
+  // Unidades
   '.units-section-heading',
   '.unit-card',
   '.experience-strip-block',
   '.events-map-copy',
   '.events-map-visual',
-  '.about-chapter-grid',
-  '.about-philosophy-grid',
+  // Sobre (each column fades in on its own, so text and picture arrive one after the other)
+  '.about-chapter-copy',
+  '.about-collage-stage',
+  '.about-brescia-visual',
+  '.about-curitiba-arch-wrap',
+  '.about-philosophy-left',
+  '.about-cta-blob-card',
+  // Contato
   '.contact-form-card',
   '.contact-sidebar',
+  '.contact-cart-arch',
+  '.contact-events-copy-col',
   '.contact-faq-card',
 ].join(',');
 
@@ -55,16 +71,19 @@ function getSiblingIndex(el: Element): number {
   return index;
 }
 
+/**
+ * Fades blocks in as they scroll into view.
+ *
+ * Pages are lazy-loaded, so on a first visit their markup does not exist yet when the route
+ * changes: a MutationObserver registers it as soon as it is mounted (a one-off query would
+ * miss it and the page would just pop in with no animation).
+ */
 function useScrollReveal(routeKey: string) {
-  useEffect(() => {
-    if (
-      typeof IntersectionObserver === 'undefined' ||
-      window.matchMedia?.('(prefers-reduced-motion: reduce)').matches
-    ) {
-      return;
-    }
+  useLayoutEffect(() => {
+    const root = document.getElementById('main-content');
+    if (!root || typeof IntersectionObserver === 'undefined') return;
 
-    const elements = Array.from(document.querySelectorAll<HTMLElement>(REVEAL_SELECTORS));
+    const registered = new Set<HTMLElement>();
     const observer = new IntersectionObserver(
       (entries) => {
         for (const entry of entries) {
@@ -77,16 +96,33 @@ function useScrollReveal(routeKey: string) {
       { threshold: 0.12, rootMargin: '0px 0px -6% 0px' },
     );
 
-    for (const el of elements) {
-      const index = getSiblingIndex(el);
-      el.style.setProperty('--reveal-delay', `${Math.min(index, 5) * 65}ms`);
+    const register = (el: HTMLElement) => {
+      if (registered.has(el)) return;
+      registered.add(el);
+      el.style.setProperty('--reveal-delay', `${Math.min(getSiblingIndex(el), 5) * 90}ms`);
       el.classList.add('reveal');
       observer.observe(el);
-    }
+    };
+
+    const registerWithin = (scope: HTMLElement) => {
+      if (scope.matches(REVEAL_SELECTORS)) register(scope);
+      scope.querySelectorAll<HTMLElement>(REVEAL_SELECTORS).forEach(register);
+    };
+
+    registerWithin(root);
+    const mutations = new MutationObserver((records) => {
+      for (const record of records) {
+        record.addedNodes.forEach((node) => {
+          if (node instanceof HTMLElement) registerWithin(node);
+        });
+      }
+    });
+    mutations.observe(root, { childList: true, subtree: true });
 
     return () => {
+      mutations.disconnect();
       observer.disconnect();
-      for (const el of elements) {
+      for (const el of registered) {
         el.classList.remove('reveal', 'is-visible');
         el.style.removeProperty('--reveal-delay');
       }
@@ -133,9 +169,13 @@ function AppRoutes({
       break;
   }
 
+  // The fade lives inside the Suspense boundary so it plays when the page actually appears,
+  // not while a lazy chunk is still downloading behind the "Carregando…" fallback.
   return (
-    <div key={currentRoute} className="page-fade">
-      <Suspense fallback={<PageRouteFallback />}>{page}</Suspense>
+    <div key={currentRoute}>
+      <Suspense fallback={<PageRouteFallback />}>
+        <div className="page-fade">{page}</div>
+      </Suspense>
     </div>
   );
 }

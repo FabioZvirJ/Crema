@@ -3713,8 +3713,10 @@ textarea {
   to { opacity: 0.6; }
 }
 
+/* `backwards` (not `both`): once it has played, no transform/filter is left on the page wrapper.
+   A lingering translate/filter would become the containing block of the position:fixed modals. */
 .page-fade {
-  animation: page-enter 0.56s cubic-bezier(0.22, 1, 0.36, 1) both;
+  animation: page-enter 0.6s cubic-bezier(0.22, 1, 0.36, 1) backwards;
 }
 
 .site-header {
@@ -4065,10 +4067,10 @@ textarea {
 /* Scroll reveal (class added by useScrollReveal) */
 .reveal {
   opacity: 0;
-  translate: 0 16px;
+  translate: 0 22px;
   transition:
-    opacity 0.68s cubic-bezier(0.22, 1, 0.36, 1) var(--reveal-delay, 0ms),
-    translate 0.68s cubic-bezier(0.22, 1, 0.36, 1) var(--reveal-delay, 0ms);
+    opacity 0.8s cubic-bezier(0.22, 1, 0.36, 1) var(--reveal-delay, 0ms),
+    translate 0.8s cubic-bezier(0.22, 1, 0.36, 1) var(--reveal-delay, 0ms);
 }
 
 .reveal.is-visible {
@@ -5500,10 +5502,25 @@ html:has(.site-header.is-hidden) .lab-chamber-panel {
     animation: none !important;
   }
 
+  /* Reduced motion keeps a plain fade (no movement): pages should not just pop in. */
+  .page-fade {
+    animation: soft-fade 0.45s ease backwards !important;
+  }
+
+  .sabores-hero-copy,
+  .sobre-hero-copy,
+  .contato-hero-copy,
+  .subpage-seal-copy,
+  .home-hero-slide-content,
+  .subpage-seal-photo-arch,
+  .contato-hero-arch,
+  .sobre-hero-portrait-wrap {
+    animation: soft-fade 0.6s ease both !important;
+  }
+
   .reveal {
-    opacity: 1;
     translate: none;
-    transition: none;
+    transition: opacity 0.6s ease var(--reveal-delay, 0ms);
   }
 }
 
@@ -5571,6 +5588,22 @@ html:has(.site-header.is-hidden) .lab-chamber-panel {
   font-size: 0.6875rem;
   opacity: 0.75;
 }
+
+
+/* ==========================================================================
+   Details added after the site audit
+   ========================================================================== */
+
+/* Sabores card: ingredients line under the description */
+.flavor-card-ingredients {
+  margin-top: 0.5rem;
+  font-size: 0.7rem;
+  line-height: 1.4;
+  font-style: italic;
+  color: var(--accent-terracotta);
+  opacity: 0.88;
+}
+
 /* Home: secondary call-to-action that leads to the 3D Lab */
 .home-flavors-actions {
   display: flex;
