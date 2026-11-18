@@ -13,6 +13,7 @@ import {
 } from 'lucide-react';
 import { SubpageHero } from '@/components/layout/SubpageHero';
 import { SafeExternalLink } from '@/components/ui/SafeExternalLink';
+import { useBodyScrollLock } from '@/hooks/useBodyScrollLock';
 import { FLAVORS_CATALOG } from '@/domain/flavors';
 import type { FlavorCategory, FlavorItem } from '@/domain/types';
 import { sanitizePlainText } from '@/security/sanitizer';
@@ -217,6 +218,7 @@ export function LabPage() {
   const [categoryFilter, setCategoryFilter] = useState<FlavorCategory>('todos');
   const [formulaCustomName, setFormulaCustomName] = useState<string>('');
   const [ticketModalOpen, setTicketModalOpen] = useState<boolean>(false);
+  useBodyScrollLock(ticketModalOpen);
 
   const currentVessel = useMemo(
     () => LAB_VESSELS.find((v) => v.id === vesselId) ?? LAB_VESSELS[0]!,

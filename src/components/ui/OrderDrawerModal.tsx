@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import { X, MapPin, ArrowRight, Check } from 'lucide-react';
 import { CURITIBA_UNITS } from '@/domain/locations';
 import { ORDERABLE_FLAVORS } from '@/domain/flavors';
+import { useBodyScrollLock } from '@/hooks/useBodyScrollLock';
 import { buildSafeWhatsAppUrl } from '@/security/safeUrl';
 import { SafeExternalLink } from './SafeExternalLink';
 
@@ -17,6 +18,8 @@ export function OrderDrawerModal({ isOpen, onClose }: OrderDrawerModalProps) {
     ORDERABLE_FLAVORS[0] ? [ORDERABLE_FLAVORS[0].name] : []
   );
   const [packageSize, setPackageSize] = useState<'500g' | '1kg' | 'casquinha'>('500g');
+
+  useBodyScrollLock(isOpen);
 
   useEffect(() => {
     if (!isOpen) return;

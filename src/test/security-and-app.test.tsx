@@ -295,6 +295,17 @@ describe('Crema Lab — Multi-Page Application Integration', () => {
     expect(within(dialog).getByRole('link', { name: /FINALIZAR PEDIDO NO WHATSAPP/i })).toBeInTheDocument();
   });
 
+  it('locks the page scroll while a modal is open and releases it when closed', async () => {
+    render(<App initialRoute="/" />);
+    expect(document.body.style.overflow).not.toBe('hidden');
+
+    fireEvent.click(screen.getByRole('button', { name: /PEÇA AGORA/i }));
+    expect(document.body.style.overflow).toBe('hidden');
+
+    fireEvent.keyDown(window, { key: 'Escape' });
+    expect(document.body.style.overflow).not.toBe('hidden');
+  });
+
   it('has no repeated titles in the FAQ cards and no dangling separator in the unit hours', () => {
     for (const card of EVENT_FAQ_CARDS) {
       expect(card.description.startsWith(card.title)).toBe(false);

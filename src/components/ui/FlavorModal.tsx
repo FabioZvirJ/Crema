@@ -1,6 +1,7 @@
 import { useEffect } from 'react';
 import { X, Sparkles, ArrowRight } from 'lucide-react';
 import type { FlavorItem } from '@/domain/types';
+import { useBodyScrollLock } from '@/hooks/useBodyScrollLock';
 import { buildSafeWhatsAppUrl } from '@/security/safeUrl';
 import { FlavorPhoto } from './FlavorPhoto';
 import { SafeExternalLink } from './SafeExternalLink';
@@ -11,6 +12,8 @@ interface FlavorModalProps {
 }
 
 export function FlavorModal({ flavor, onClose }: FlavorModalProps) {
+  useBodyScrollLock(Boolean(flavor));
+
   useEffect(() => {
     if (!flavor) return;
     const handleKeyDown = (event: KeyboardEvent) => {
