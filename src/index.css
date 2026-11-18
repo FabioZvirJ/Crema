@@ -1058,8 +1058,8 @@ textarea {
 
 .sobre-hero-sprig {
   position: absolute;
-  left: 49%;
-  top: 26%;
+  left: 40.5%;
+  top: 27%;
   width: 7.5%;
   height: auto;
   color: #8c6d54;
@@ -1172,8 +1172,8 @@ textarea {
 
 .contato-hero-sprig {
   position: absolute;
-  right: 0.5%;
-  bottom: 4%;
+  right: 4%;
+  bottom: 21%;
   width: 9.5%;
   height: auto;
   color: #8c6d54;
@@ -1218,7 +1218,7 @@ textarea {
 
 .subpage-seal-sprig-left {
   position: absolute;
-  left: 0.75%;
+  left: 2.5%;
   top: 28%;
   width: 5.5%;
   height: auto;
@@ -1310,16 +1310,16 @@ textarea {
 }
 
 .subpage-seal-leaf {
-  right: 0.25%;
-  top: 48%;
+  right: 3.5%;
+  bottom: 22%;
   width: 10.5%;
   opacity: 0.82;
   transform: scaleX(-1) rotate(-6deg);
 }
 
 .subpage-seal-leaf-2 {
-  right: 10%;
-  top: 64%;
+  right: 11%;
+  bottom: 21%;
   width: 5.2%;
   opacity: 0.6;
   transform: rotate(14deg);
@@ -1391,16 +1391,16 @@ textarea {
 }
 
 .sabores-hero-sprig-left {
-  left: 0.5%;
-  top: 40%;
+  left: 2.5%;
+  bottom: 38%;
   width: 11.5%;
   color: #5e4336;
   opacity: 0.82;
 }
 
 .sabores-hero-sprig-left-2 {
-  left: 11.5%;
-  top: 52%;
+  left: 14%;
+  bottom: 37%;
   width: 5.6%;
   color: #8c6550;
   opacity: 0.72;
@@ -1408,8 +1408,8 @@ textarea {
 }
 
 .sabores-hero-sprig-right-2 {
-  right: 10.5%;
-  top: 50%;
+  right: 12%;
+  bottom: 41%;
   width: 5.4%;
   color: #8c6550;
   opacity: 0.75;
@@ -1483,8 +1483,8 @@ textarea {
 }
 
 .sabores-hero-sprig-right {
-  right: 0.5%;
-  top: 38%;
+  right: 2.5%;
+  bottom: 44%;
   width: 10%;
   color: #6b4d3e;
   opacity: 0.76;
@@ -2173,7 +2173,7 @@ textarea {
 
 .contact-sprig-left {
   position: absolute;
-  left: -0.625rem;
+  left: 0.75rem;
   bottom: 1.25rem;
   width: 5.9375rem;
   height: 10.9375rem;
@@ -5639,3 +5639,95 @@ html:has(.site-header.is-hidden) .lab-chamber-panel {
   transform: translateY(-1px);
 }
 
+/* Disabled order actions (nothing picked yet) */
+.btn-coral.is-disabled,
+.btn-coral:disabled {
+  background-color: #c9b9ab;
+  box-shadow: none;
+  cursor: not-allowed;
+  opacity: 0.75;
+  transform: none;
+}
+
+.lab-ticket-btn:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+
+.lab-ticket-btn:disabled:hover {
+  background: transparent;
+  color: #5c0a1e;
+}
+
+.lab-empty-hint,
+.order-empty-hint {
+  margin: 0.15rem 0 0;
+  text-align: center;
+  font-size: 0.72rem;
+  line-height: 1.4;
+  color: var(--accent-terracotta);
+}
+
+.order-empty-hint {
+  margin-top: 0.6rem;
+}
+
+/* The Lab banner has its waves in other places: its left sprig ends a little higher */
+.lab-hero .sabores-hero-sprig-left {
+  bottom: 42%;
+}
+
+/* Decorative plants never sit on top of content: hide the ones that would collide on small screens */
+@media (max-width: 1360px) {
+  .units-sprig-left,
+  .units-sprig-right {
+    display: none;
+  }
+}
+
+@media (max-width: 960px) {
+  .sabores-hero-sprig-left-2,
+  .sabores-hero-sprig-right-2,
+  .subpage-seal-leaf-2,
+  .sobre-hero-sprig {
+    display: none;
+  }
+}
+
+@media (max-width: 640px) {
+  .contact-sprig-left,
+  .about-collage-sprig {
+    display: none;
+  }
+}
+
+/* Lab: estimated physical-chemical readout under the sensory meters */
+.lab-spec-row {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 0.5rem;
+  margin: 0.75rem 0 0;
+}
+
+.lab-spec-row > div {
+  padding: 0.5rem 0.6rem;
+  border-radius: 0.7rem;
+  background: rgba(156, 74, 56, 0.07);
+  border: 1px solid rgba(165, 134, 106, 0.22);
+  text-align: center;
+}
+
+.lab-spec-row dt {
+  font-size: 0.5rem;
+  font-weight: 700;
+  letter-spacing: 0.1em;
+  color: var(--accent-terracotta);
+}
+
+.lab-spec-row dd {
+  margin: 0.15rem 0 0;
+  font-family: var(--font-serif);
+  font-size: 1.05rem;
+  font-weight: 700;
+  color: #3d1f18;
+}
