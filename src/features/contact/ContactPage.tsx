@@ -6,7 +6,6 @@ import {
   MessageCircle,
   AlertCircle,
 } from 'lucide-react';
-import { AppLink } from '@/app/router';
 import { BRAND_CONFIG } from '@/config/brand';
 import { RATE_LIMIT_POLICIES, SECURITY_LIMITS } from '@/config/security';
 import { EVENT_FAQ_CARDS } from '@/domain/content';
@@ -88,6 +87,19 @@ export function ContactPage() {
     setMessage('');
   };
 
+  // "Solicitar orçamento" in the events banner: back up to the form, on the events tab.
+  const handleRequestQuote = () => {
+    setCategory('eventos-casamentos');
+    setErrors({});
+    const card = document.getElementById('contato-formulario');
+    const prefersReducedMotion = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
+    card?.scrollIntoView?.({ behavior: prefersReducedMotion ? 'auto' : 'smooth', block: 'center' });
+    window.setTimeout(
+      () => document.getElementById('contact-name')?.focus({ preventScroll: true }),
+      prefersReducedMotion ? 0 : 450
+    );
+  };
+
   const whatsappDirectHref = buildSafeWhatsAppUrl(
     'Olá, Crema Lab! Gostaria de conversar sobre eventos e encomendas em Curitiba.'
   );
@@ -125,7 +137,7 @@ export function ContactPage() {
 
         <div className="site-container contact-main-grid">
           {/* Left: White Elevated Form Card */}
-          <div className="contact-form-card">
+          <div id="contato-formulario" className="contact-form-card">
             <div
               className="contact-category-tabs"
               role="tablist"
@@ -460,10 +472,10 @@ export function ContactPage() {
               corporativos em Curitiba.
             </p>
             <div className="mt-4">
-              <AppLink to="/sobre" className="btn-outline-cream">
-                <span>NOSSA TRAJETÓRIA</span>
+              <button type="button" onClick={handleRequestQuote} className="btn-outline-cream">
+                <span>SOLICITAR ORÇAMENTO</span>
                 <ArrowRight size={12} />
-              </AppLink>
+              </button>
             </div>
           </div>
         </div>

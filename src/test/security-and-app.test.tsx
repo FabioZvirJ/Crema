@@ -306,6 +306,20 @@ describe('Crema Lab — Multi-Page Application Integration', () => {
     expect(document.body.style.overflow).not.toBe('hidden');
   });
 
+  it('events banner on Contato asks for a quote instead of leaving the page', async () => {
+    render(<App initialRoute="/contato" />);
+
+    const button = await screen.findByRole('button', { name: /SOLICITAR ORÇAMENTO/i });
+    expect(screen.queryByText(/NOSSA TRAJETÓRIA/i)).not.toBeInTheDocument();
+
+    fireEvent.click(screen.getByRole('tab', { name: /Fale com o Lab/i }));
+    fireEvent.click(button);
+    expect(screen.getByRole('tab', { name: /Eventos & Casamentos/i })).toHaveAttribute(
+      'aria-selected',
+      'true'
+    );
+  });
+
   it('has no repeated titles in the FAQ cards and no dangling separator in the unit hours', () => {
     for (const card of EVENT_FAQ_CARDS) {
       expect(card.description.startsWith(card.title)).toBe(false);
