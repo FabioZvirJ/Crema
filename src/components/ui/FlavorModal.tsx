@@ -78,6 +78,13 @@ export function FlavorModal({ flavor, onClose }: FlavorModalProps) {
           )}
 
           <div className="modal-info-block">
+            <span className="modal-info-label">INGREDIENTES</span>
+            <p className="modal-info-text">
+              {flavor.ingredientsText.replace(/^Ingredientes:\s*/i, '')}
+            </p>
+          </div>
+
+          <div className="modal-info-block">
             <span className="modal-info-label">NOTAS DO LABORATÓRIO</span>
             <p className="modal-info-text">{flavor.story}</p>
           </div>

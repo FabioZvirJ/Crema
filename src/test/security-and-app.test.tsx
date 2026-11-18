@@ -1,5 +1,5 @@
 import { describe, expect, it, beforeEach } from 'vitest';
-import { render, screen, fireEvent } from '@testing-library/react';
+import { render, screen, fireEvent, within } from '@testing-library/react';
 import {
   sanitizeLiveInput,
   sanitizePlainText,
@@ -14,6 +14,7 @@ import { rateLimiter } from '@/security/rateLimiter';
 import { validateContactForm } from '@/security/validation';
 import { normalizeSafeRoute } from '@/app/router';
 import { App } from '@/app/App';
+import { FLAVORS_CATALOG } from '@/domain/flavors';
 import { CURITIBA_UNITS } from '@/domain/locations';
 import { EVENT_FAQ_CARDS } from '@/domain/content';
 
@@ -250,6 +251,21 @@ describe('Crema Lab — Multi-Page Application Integration', () => {
     expect(
       screen.queryByRole('button', { name: /Remover camada ROSSO FRAPONE/i })
     ).not.toBeInTheDocument();
+  });
+
+  it('shows the ingredients on the flavor card and in the flavor modal', async () => {
+    render(<App initialRoute="/sabores" />);
+
+    const first = FLAVORS_CATALOG.find((f) => f.id === 'pistacchio')!;
+    const card = (await screen.findByRole('heading', { name: first.name })).closest('article')!;
+    expect(within(card).getByText(first.ingredientsText)).toBeInTheDocument();
+
+    fireEvent.click(screen.getByRole('button', { name: /Ver detalhes de PISTACCHIO/i }));
+    const dialog = screen.getByRole('dialog');
+    expect(within(dialog).getByText('INGREDIENTES')).toBeInTheDocument();
+    expect(
+      within(dialog).getByText(first.ingredientsText.replace(/^Ingredientes:\s*/i, ''))
+    ).toBeInTheDocument();
   });
 
   it('has no repeated titles in the FAQ cards and no dangling separator in the unit hours', () => {

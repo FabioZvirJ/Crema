@@ -37,6 +37,7 @@ export function FlavorCard({ flavor, index, onSelect }: FlavorCardProps) {
       <div className="flavor-card-surface" onClick={() => onSelect(flavor)}>
         <h2 className="flavor-card-title">{flavor.name}</h2>
         <p className="flavor-card-desc">{flavor.description}</p>
+        <p className="flavor-card-ingredients">{flavor.ingredientsText}</p>
         {!flavor.onMenu && <p className="flavor-card-past">Indisponível no momento</p>}
       </div>
     </article>
