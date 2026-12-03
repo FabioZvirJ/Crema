@@ -1,339 +1,215 @@
-import { useState } from 'react';
-import {
-  ArrowRight,
-  Feather,
-  FlaskConical,
-  Heart,
-  Star,
-  Copy,
-  Plus,
-} from 'lucide-react';
+import { ArrowDown, ArrowRight, ArrowUpRight, Clock, MapPin } from 'lucide-react';
 import { AppLink } from '@/app/router';
-import { BRAND_CONFIG } from '@/config/brand';
-import { HERO_SLIDES, INSTAGRAM_FEED, VALUE_PROPOSITIONS } from '@/domain/content';
-import { FLAVORS_CATALOG } from '@/domain/flavors';
-import type { FlavorItem, ValueProposition } from '@/domain/types';
+import { ArchFrame, ChapterMark, DisplayTitle, TickRule } from '@/components/brand';
 import { SafeExternalLink } from '@/components/ui/SafeExternalLink';
-import {
-  BotanicalSprigRight,
-  BrandSeal,
-  DiamondLatticePattern,
-  FlavorMotifGarnish,
-  HeroBackdrop,
-  WaveBackdrop,
-} from '@/components/visuals/BotanicalVectors';
+import { BRAND_CONFIG } from '@/config/brand';
+import { INSTAGRAM_FEED } from '@/domain/content';
+import { CURITIBA_UNITS } from '@/domain/locations';
+import { STORY_ACTS } from '@/domain/storyActs';
+import type { FlavorItem } from '@/domain/types';
+import { GelatoStory } from './story/GelatoStory';
 
 interface HomePageProps {
   readonly onSelectFlavor: (flavor: FlavorItem) => void;
 }
 
-function ValuePropIcon({ icon }: { readonly icon: ValueProposition['icon'] }) {
-  switch (icon) {
-    case 'leaf':
-      return <Feather size={17} strokeWidth={1.4} />;
-    case 'flask':
-      return <FlaskConical size={17} strokeWidth={1.4} />;
-    case 'heart':
-      return <Heart size={17} strokeWidth={1.4} />;
-    case 'star':
-      return <Star size={17} strokeWidth={1.4} />;
-  }
+const WHERE_ID = 'onde-provar';
+
+function scrollToWhere() {
+  document.getElementById(WHERE_ID)?.scrollIntoView({ behavior: 'smooth', block: 'start' });
 }
 
-const HOME_FEATURED_PHOTOS = Object.freeze([
-  {
-    image: '/assets/images/real/gelato-juan.webp',
-    alt: 'Copinho de gelato de Pistacchio com crocante de pistache',
-    flavorId: 'pistacchio',
-    motif: 'pistachio',
-    left: '12%',
-    top: '62%',
-    position: '50% 58%',
-  },
-  {
-    image: '/assets/images/real/novos-sabores-1.webp',
-    alt: 'Colherada de gelato de avelã com pedaços crocantes',
-    flavorId: 'nocciolotto',
-    motif: 'cacao',
-    left: '36%',
-    top: '32%',
-    position: '45% 40%',
-  },
-  {
-    image: '/assets/images/real/novos-sabores-2.webp',
-    alt: 'Copinho de gelato cremoso com farofinha crocante',
-    flavorId: 'cuca-doce-de-leite',
-    motif: 'amarena',
-    left: '60%',
-    top: '70%',
-    position: '50% 50%',
-  },
-  {
-    image: '/assets/images/real/sobremesa-juan.webp',
-    alt: 'Taça de sobremesa artesanal Crema Lab servida na mesa Cavalinho',
-    motif: 'amarena',
-    left: '84%',
-    top: '36%',
-    position: '50% 45%',
-  },
-] as const);
-
-export function HomePage({ onSelectFlavor }: HomePageProps) {
-  const [slideIndex, setSlideIndex] = useState(0);
-  const activeSlide = HERO_SLIDES[slideIndex] ?? HERO_SLIDES[0]!;
-
-  const handleNextSlide = () => {
-    setSlideIndex((prev) => (prev + 1) % HERO_SLIDES.length);
-  };
-
+/** Act 0: the overture. Text and one real photo only, so it paints fast (no three.js here). */
+function Overture() {
   return (
-    <div className="home-page">
-      {/* 1. HERO SECTION */}
-      <section className="home-hero" aria-label="Destaque Principal">
-        <HeroBackdrop className="home-hero-backdrop" />
-        <img
-          src="/assets/images/real/pistacchio-creminio.webp"
-          alt="Casquinha artesanal Crema Lab de Pistacchio segurada na mão"
-          width={801}
-          height={1200}
-          fetchPriority="high"
-          decoding="async"
-          className="home-hero-photo"
-        />
-        <p className="home-hero-script" aria-hidden="true">
-          Gelato. é
-          <br />
-          pausa. é
-          <br />
-          vida.
-        </p>
-        <BrandSeal className="home-hero-seal" />
-        <BotanicalSprigRight className="home-hero-sprig" />
-
-        <div className="site-container home-hero-inner">
-          <div className="home-hero-copy">
-            <div key={slideIndex} className="home-hero-slide-content">
-              <span className="eyebrow-tag">{activeSlide.eyebrow}</span>
-              <h1 className="home-hero-title">
-                {activeSlide.titleLine1}
-                <br />
-                {activeSlide.titleLine2}
-              </h1>
-              <p className="home-hero-description">{activeSlide.description}</p>
-
-              <div className="home-hero-cta-wrap">
-                <AppLink to={activeSlide.ctaRoute} className="btn-coral">
-                  <span>{activeSlide.ctaLabel}</span>
-                  <ArrowRight size={13} />
-                </AppLink>
-              </div>
-            </div>
-
-            <div className="home-hero-slider-bar">
-              <button
-                type="button"
-                onClick={handleNextSlide}
-                className="slider-progress-btn"
-                aria-label="Próximo slide de destaque"
-              >
-                <span className="slider-arrow-line" />
-                <ArrowRight size={10} className="slider-arrow-head" />
-                <span className="slider-index-text">{activeSlide.indexLabel}</span>
-              </button>
-            </div>
+    <section className="overture" aria-labelledby="overture-title">
+      <div className="site-container overture-grid">
+        <div className="overture-copy">
+          <p className="overture-eyebrow">Gelato · Café · Experiências — Curitiba</p>
+          <DisplayTitle
+            as="h1"
+            id="overture-title"
+            size="xl"
+            reveal="load"
+            lines={['Gelato é', <em key="pausa">pausa,</em>, 'é vida.']}
+          />
+          <p className="overture-lead">
+            Tradição italiana com alma brasileira. Role a página e veja um gelato ser montado, camada
+            por camada, enquanto contamos a história de quem faz cada uma delas.
+          </p>
+          <div className="overture-actions">
+            <AppLink to="/sabores" className="btn-coral">
+              <span>CONHEÇA OS SABORES</span>
+              <ArrowRight size={13} aria-hidden="true" />
+            </AppLink>
+            <button type="button" className="overture-skip" onClick={scrollToWhere}>
+              Pular a montagem e ver as lojas
+            </button>
           </div>
         </div>
-      </section>
 
-      {/* 2. VALUE PROPOSITIONS BAR */}
-      <section className="value-props-section" aria-label="Nossos Pilares">
-        <div className="site-container value-props-grid">
-          {VALUE_PROPOSITIONS.map((item) => (
-            <div key={item.id} className="value-prop-item">
-              <div className="value-prop-icon">
-                <ValuePropIcon icon={item.icon} />
-              </div>
-              <h2 className="value-prop-title">{item.title}</h2>
-              <p className="value-prop-desc">{item.description}</p>
-            </div>
-          ))}
+        <div className="overture-visual">
+          <ArchFrame
+            src="/assets/images/real/pistacchio-creminio.webp"
+            alt="Casquinha artesanal Crema Lab de Pistacchio segurada na mão"
+            width={801}
+            height={1200}
+            size="lg"
+            position="50% 38%"
+            priority
+            caption="Pistacchio na casquinha artesanal"
+          />
+          <p className="overture-script" aria-hidden="true">
+            role para montar
+          </p>
         </div>
-      </section>
+      </div>
 
-      {/* 3. SOBRE A CREMA LAB SECTION */}
-      <section className="home-about-section" aria-labelledby="home-about-heading">
-        <WaveBackdrop variant="about" className="home-about-full-bg" />
+      <div className="overture-cue" aria-hidden="true">
+        <span className="overture-cue-line" />
+        <ArrowDown size={14} />
+      </div>
+    </section>
+  );
+}
 
-        <div className="site-container home-about-inner">
-          <div className="home-about-photos">
-            <div className="home-about-arch-frame">
-              <img
-                src="/assets/images/real/interna-mahani.webp"
-                alt="Interior da Crema Lab, com o arco de vidro e a vitrine de gelatos"
-                width={801}
-                height={1200}
-                loading="lazy"
-                decoding="async"
-                className="home-about-chef-img"
-              />
-            </div>
-            <div className="home-about-inset-frame">
-              <img
-                src="/assets/images/real/fachada-batel-juan.webp"
-                alt="Fachada da Crema Lab no Batel, em Curitiba"
-                width={800}
-                height={1199}
-                className="home-about-inset-img"
-                loading="lazy"
-                decoding="async"
-              />
-            </div>
-          </div>
+/** Act 6: the gelato is ready, now pick a store. */
+function WhereToTaste() {
+  return (
+    <section id={WHERE_ID} className="where" aria-labelledby="where-title">
+      <div className="site-container">
+        <header className="where-head">
+          <ChapterMark number={STORY_ACTS.length + 1} label="Onde provar" />
+          <DisplayTitle
+            id="where-title"
+            size="l"
+            lines={[
+              'Três endereços,',
+              <span key="pausa">
+                uma <em>pausa</em>.
+              </span>,
+            ]}
+          />
+          <p className="where-lead">
+            Gelato pronto. Agora é só escolher onde sentar: na loja de rua do Batel ou nos shoppings
+            Barigui e Mueller.
+          </p>
+        </header>
 
-          <div className="home-about-copy-col">
-            <span className="eyebrow-tag eyebrow-light">SOBRE A CREMA LAB</span>
-            <h2 id="home-about-heading" className="home-about-title">
-              Uma história de paixão,
-              <br />
-              arte e sabor
-            </h2>
-            <p className="home-about-kicker">
-              DA ECONOMIA AO LABORATÓRIO DE SABORES.
-            </p>
-            <p className="home-about-paragraph">
-              Após uma imersão em Brescia, na Itália, a economista e chef Harlen
-              Brandão trouxe a Curitiba a essência da tradição purista do gelato.
-            </p>
-            <p className="home-about-paragraph">
-              A Crema Lab nasceu com o propósito de transformar o gelato em
-              arte, unindo técnica rigorosa, ingredientes naturais e afeto.
-            </p>
-
-            <div className="mt-4">
-              <AppLink to="/sobre" className="btn-outline-cream">
-                <span>NOSSA TRAJETÓRIA</span>
-                <ArrowRight size={12} />
-              </AppLink>
-            </div>
-          </div>
-        </div>
-      </section>
-
-      {/* 4. SABORES EM DESTAQUE SECTION */}
-      <section
-        className="home-featured-flavors"
-        aria-labelledby="home-flavors-heading"
-      >
-        <DiamondLatticePattern className="home-flavors-lattice" />
-        <div className="site-container home-flavors-inner">
-          <div className="home-flavors-copy">
-            <span className="eyebrow-tag">SABORES EM DESTAQUE</span>
-            <h2 id="home-flavors-heading" className="home-flavors-title">
-              Nossos gelatos
-              <br />
-              autorais.
-            </h2>
-            <div className="mt-5 home-flavors-actions">
-              <AppLink to="/sabores" className="btn-terracotta">
-                <span>VER TODOS OS SABORES</span>
-                <ArrowRight size={12} />
-              </AppLink>
-              <AppLink to="/lab" className="btn-outline-terracotta">
-                <span>MONTE O SEU NO LAB 3D</span>
-                <ArrowRight size={12} />
-              </AppLink>
-            </div>
-          </div>
-
-          <div className="home-scoops-stage">
-            {HOME_FEATURED_PHOTOS.map((photo) => {
-              const flavor =
-                'flavorId' in photo
-                  ? FLAVORS_CATALOG.find((f) => f.id === photo.flavorId)
-                  : undefined;
-              const content = (
-                <>
-                  <img
-                    src={photo.image}
-                    alt={photo.alt}
-                    className="home-scoop-photo"
-                    style={{ objectPosition: photo.position }}
-                    loading="lazy"
-                    decoding="async"
-                  />
-                  <span className="home-scoop-plus" aria-hidden="true">
-                    <Plus size={12} strokeWidth={2.2} />
-                  </span>
-                </>
-              );
-
-              return (
-                <div
-                  key={photo.image}
-                  className="home-scoop-item"
-                  style={{ left: photo.left, top: photo.top }}
-                >
-                  <div className="home-scoop-garnish" aria-hidden="true">
-                    <FlavorMotifGarnish motif={photo.motif} />
-                  </div>
-                  {flavor ? (
-                    <button
-                      type="button"
-                      onClick={() => onSelectFlavor(flavor)}
-                      className="home-scoop-hotspot"
-                      aria-label={`Ver ingredientes e história do sabor ${flavor.name}`}
-                      title={flavor.name}
-                    >
-                      {content}
-                    </button>
-                  ) : (
-                    <AppLink
-                      to="/sabores"
-                      className="home-scoop-hotspot"
-                      aria-label="Ver todos os sabores da Crema Lab"
-                    >
-                      {content}
-                    </AppLink>
-                  )}
-                </div>
-              );
-            })}
-          </div>
-        </div>
-      </section>
-
-      {/* 5. INSTAGRAM FEED SECTION */}
-      <section className="home-instagram-section" aria-label="Galeria do Instagram">
-        <div className="site-container">
-          <div className="instagram-header-row">
-            <h2 className="instagram-heading">
-              SIGA A {BRAND_CONFIG.instagramHandle.toUpperCase()}
-            </h2>
-          </div>
-
-          <div className="instagram-grid">
-            {INSTAGRAM_FEED.map((post) => (
+        <ul className="where-grid">
+          {CURITIBA_UNITS.map((unit) => (
+            <li key={unit.id} className="where-card">
+              {unit.image ? (
+                <ArchFrame
+                  src={unit.image}
+                  alt={`Crema Lab ${unit.name}`}
+                  width={801}
+                  height={1200}
+                  position={unit.imagePosition}
+                  size="md"
+                />
+              ) : null}
+              <h3 className="where-card-title">{unit.name}</h3>
+              <p className="where-card-line">
+                <MapPin size={14} aria-hidden="true" />
+                <span>{unit.address}</span>
+              </p>
+              <p className="where-card-line">
+                <Clock size={14} aria-hidden="true" />
+                <span>
+                  {unit.hoursPrimary}
+                  {unit.hoursSecondary ? ` · ${unit.hoursSecondary}` : ''}
+                </span>
+              </p>
               <SafeExternalLink
-                key={post.id}
+                href={unit.mapsUrl}
+                className="where-card-link"
+                aria-label={`Como chegar à Crema Lab ${unit.name}`}
+              >
+                <span>COMO CHEGAR</span>
+                <ArrowUpRight size={13} aria-hidden="true" />
+              </SafeExternalLink>
+            </li>
+          ))}
+        </ul>
+
+        <div className="where-more">
+          <AppLink to="/unidades" className="btn-outline-terracotta">
+            <span>VER TODAS AS UNIDADES</span>
+            <ArrowRight size={12} aria-hidden="true" />
+          </AppLink>
+        </div>
+      </div>
+    </section>
+  );
+}
+
+/** The first "Encontro": Crema Lab × Catherine Fine Teas. Full page arrives with /collabs. */
+function CollabTeaser() {
+  return (
+    <section className="collab-teaser" aria-labelledby="collab-teaser-title">
+      <TickRule tone="strong" />
+      <div className="site-container collab-teaser-inner">
+        <p className="collab-teaser-mark">Encontros · Nº 01</p>
+        <p className="collab-teaser-names" aria-label="Crema Lab e Catherine Fine Teas">
+          <span className="collab-teaser-crema">crema lab</span>
+          <span className="collab-teaser-amp" aria-hidden="true">
+            &amp;
+          </span>
+          <span className="collab-teaser-partner">Catherine</span>
+        </p>
+        <h2 id="collab-teaser-title" className="collab-teaser-title">
+          Felicidade <em>Atemporal</em>
+        </h2>
+        <p className="collab-teaser-text">
+          A cultura italiana do gelato encontra a cultura inglesa do chá. Com a Catherine Fine Teas,
+          criamos um blend que traduz em infusão a felicidade que a Crema desperta com seu gelato.
+        </p>
+      </div>
+      <TickRule tone="strong" />
+    </section>
+  );
+}
+
+function InstagramStrip() {
+  return (
+    <section className="ig-strip" aria-labelledby="ig-strip-title">
+      <div className="site-container">
+        <div className="ig-strip-head">
+          <h2 id="ig-strip-title" className="ig-strip-title">
+            {BRAND_CONFIG.instagramHandle}
+          </h2>
+          <SafeExternalLink href={BRAND_CONFIG.instagramUrl} className="ig-strip-link">
+            <span>SEGUIR NO INSTAGRAM</span>
+            <ArrowUpRight size={13} aria-hidden="true" />
+          </SafeExternalLink>
+        </div>
+        <ul className="ig-strip-grid">
+          {INSTAGRAM_FEED.map((post) => (
+            <li key={post.id}>
+              <SafeExternalLink
                 href={BRAND_CONFIG.instagramUrl}
-                className="instagram-card"
+                className="ig-strip-card"
                 aria-label={post.caption}
               >
-                <img
-                  src={post.image}
-                  alt={post.alt}
-                  className="instagram-card-img"
-                  loading="lazy"
-                  decoding="async"
-                />
-                <span className="instagram-multi-badge" aria-hidden="true">
-                  <Copy size={11} />
-                </span>
+                <img src={post.image} alt={post.alt} loading="lazy" decoding="async" />
               </SafeExternalLink>
-            ))}
-          </div>
-        </div>
-      </section>
+            </li>
+          ))}
+        </ul>
+      </div>
+    </section>
+  );
+}
+
+export function HomePage({ onSelectFlavor }: HomePageProps) {
+  return (
+    <div className="home-montagem">
+      <Overture />
+      <GelatoStory onSelectFlavor={onSelectFlavor} />
+      <WhereToTaste />
+      <CollabTeaser />
+      <InstagramStrip />
     </div>
   );
 }

@@ -1,0 +1,793 @@
+/*
+ * Home — "A Montagem".
+ * Overture (act 0) → sticky gelato stage + acts 1-5 → where to taste (act 6) → collab → Instagram.
+ */
+
+.home-montagem {
+  overflow-x: clip;
+}
+
+/* ===================================================================== */
+/* Act 0 · Overture                                                       */
+/* ===================================================================== */
+.overture {
+  position: relative;
+  margin-top: -4.75rem;
+  padding-block: calc(4.75rem + var(--space-7)) var(--space-8);
+  min-height: 100svh;
+  display: grid;
+  align-content: center;
+  background:
+    radial-gradient(60rem 40rem at 85% 30%, color-mix(in oklch, var(--tint-pistachio) 14%, transparent), transparent 70%),
+    var(--bg-cream);
+}
+
+.overture-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1.25fr) minmax(0, 0.75fr);
+  align-items: center;
+  gap: var(--space-7);
+}
+
+.overture-eyebrow {
+  font-size: var(--type-mark);
+  font-weight: 600;
+  letter-spacing: var(--tracking-mark);
+  text-transform: uppercase;
+  color: var(--accent-terracotta);
+  margin-block-end: var(--space-5);
+}
+
+.overture .display-title {
+  margin-inline-start: -0.04em;
+}
+
+.overture-lead {
+  max-width: 32rem;
+  margin-block-start: var(--space-6);
+  font-size: var(--type-lead);
+  line-height: 1.6;
+  color: var(--text-secondary);
+}
+
+.overture-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-5);
+  margin-block-start: var(--space-6);
+}
+
+.overture-skip {
+  background: none;
+  border: 0;
+  padding: 0.4rem 0;
+  font: inherit;
+  font-size: 0.85rem;
+  color: var(--text-secondary);
+  text-decoration: underline;
+  text-decoration-color: var(--border-warm-strong);
+  text-underline-offset: 0.3em;
+  cursor: pointer;
+  transition: color var(--dur-1) ease, text-decoration-color var(--dur-1) ease;
+}
+
+.overture-skip:hover,
+.overture-skip:focus-visible {
+  color: var(--accent-terracotta);
+  text-decoration-color: currentColor;
+}
+
+.overture-visual {
+  position: relative;
+  display: grid;
+  justify-items: end;
+}
+
+.overture-visual .arch-frame {
+  --arch-width: 24rem;
+}
+
+.overture-script {
+  position: absolute;
+  inset-inline-start: -10rem;
+  inset-block-start: 5.5rem;
+  font-family: var(--font-script);
+  font-size: 1.6rem;
+  color: var(--accent-terracotta);
+  rotate: -8deg;
+}
+
+.overture-cue {
+  position: absolute;
+  inset-inline-start: 50%;
+  inset-block-end: var(--space-5);
+  translate: -50% 0;
+  display: grid;
+  justify-items: center;
+  gap: var(--space-2);
+  color: var(--accent-terracotta);
+}
+
+.overture-cue-line {
+  inline-size: 1px;
+  block-size: 2.6rem;
+  background: linear-gradient(to bottom, transparent, currentColor);
+}
+
+@keyframes overture-cue-drip {
+  0%,
+  100% {
+    transform: scaleY(0.4);
+    transform-origin: top;
+  }
+  50% {
+    transform: scaleY(1);
+    transform-origin: top;
+  }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .overture-cue-line {
+    animation: overture-cue-drip 2.6s var(--ease-melt) infinite;
+  }
+
+  .overture-visual {
+    animation: overture-visual-in var(--dur-4) var(--ease-gelato) 200ms both;
+  }
+
+  .overture-lead,
+  .overture-actions {
+    animation: overture-copy-in var(--dur-3) var(--ease-gelato) 600ms both;
+  }
+
+  /* The arch photo drifts up and fades as the story begins. */
+  @supports (animation-timeline: scroll()) {
+    .overture-visual .arch-frame-window {
+      animation: overture-arch-exit linear both;
+      animation-timeline: view();
+      animation-range: exit 0% exit 100%;
+    }
+  }
+}
+
+@keyframes overture-visual-in {
+  from {
+    opacity: 0;
+    translate: 0 3rem;
+  }
+}
+
+@keyframes overture-copy-in {
+  from {
+    opacity: 0;
+    translate: 0 1rem;
+  }
+}
+
+@keyframes overture-arch-exit {
+  to {
+    translate: 0 -12%;
+    scale: 0.94;
+    opacity: 0.4;
+  }
+}
+
+/* ===================================================================== */
+/* Acts 1-5 · The story with the sticky gelato                            */
+/* ===================================================================== */
+.story {
+  position: relative;
+  padding-block: var(--space-8);
+}
+
+.story-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  gap: var(--space-7);
+  max-width: 78rem;
+}
+
+/* The stage sits on the right on wide screens; the acts read on the left. */
+.story-stage-col {
+  order: 2;
+}
+
+.story-stage-sticky {
+  position: sticky;
+  top: 0;
+  block-size: 100svh;
+  display: grid;
+  grid-template-rows: minmax(0, 1fr) auto;
+  align-items: center;
+  padding-block: var(--space-7) var(--space-6);
+}
+
+.story-stage {
+  position: relative;
+  block-size: 100%;
+  min-block-size: 20rem;
+}
+
+/* A soft round "plate" of light behind the gelato. */
+.story-stage::before {
+  content: '';
+  position: absolute;
+  inset: 12% 8% 6%;
+  border-radius: 50%;
+  background: radial-gradient(
+    closest-side,
+    color-mix(in oklch, var(--bg-white-card) 85%, transparent),
+    transparent
+  );
+  pointer-events: none;
+}
+
+.story-stage-host {
+  position: absolute;
+  inset: 0;
+}
+
+.story-stage-canvas {
+  position: absolute;
+  inset: 0;
+  inline-size: 100%;
+  block-size: 100%;
+  display: block;
+}
+
+.story-stage.is-loading .story-stage-canvas {
+  opacity: 0;
+}
+
+.story-stage.is-ready .story-stage-canvas {
+  opacity: 1;
+  transition: opacity var(--dur-3) var(--ease-gelato);
+}
+
+/* ---------- Flat gelato (no WebGL, data saver, or while three.js loads) ---------- */
+.story-flat {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+}
+
+.story-flat-scoops {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  margin-block-end: -2.2rem;
+  z-index: 2;
+}
+
+.story-flat-scoop {
+  margin-block-end: -2.6rem;
+}
+
+.story-flat-scoop .mini-scoop-lg {
+  --s: clamp(5.5rem, 9vw, 7.5rem);
+}
+
+@keyframes story-scoop-drop {
+  from {
+    opacity: 0;
+    translate: 0 -3rem;
+    scale: 1.08 0.9;
+  }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .story-flat-scoop {
+    animation: story-scoop-drop var(--dur-3) var(--ease-gelato) both;
+  }
+}
+
+.story-flat-crumbs {
+  position: absolute;
+  inset: -0.6rem 18% auto;
+  block-size: 2.4rem;
+  background:
+    radial-gradient(circle, var(--tint-pistachio) 0 2px, transparent 3px) 0 0 / 14px 11px,
+    radial-gradient(circle, oklch(58% 0.1 128) 0 1.5px, transparent 2.5px) 6px 5px / 17px 13px;
+  mask: radial-gradient(closest-side, #000 60%, transparent);
+}
+
+.story-flat-vessel .lab-chamber-vessel-svg {
+  inline-size: clamp(8rem, 13vw, 11rem);
+}
+
+/* ---------- Assembly ticket ---------- */
+.assembly-ticket {
+  position: relative;
+  z-index: 2;
+  justify-self: center;
+  inline-size: min(22rem, 100%);
+  padding: var(--space-4) var(--space-5);
+  background: color-mix(in oklch, var(--bg-white-card) 88%, transparent);
+  border: 1px solid var(--border-warm);
+  border-radius: 0.9rem;
+  box-shadow: var(--shadow-card);
+  color: var(--text-secondary);
+}
+
+.assembly-ticket-head {
+  display: flex;
+  justify-content: space-between;
+  gap: var(--space-4);
+  font-size: var(--type-mark);
+  font-weight: 600;
+  letter-spacing: var(--tracking-mark);
+  text-transform: uppercase;
+  color: var(--accent-terracotta);
+  margin-block-end: var(--space-2);
+}
+
+.assembly-ticket-count {
+  font-variant-numeric: tabular-nums;
+}
+
+.assembly-ticket .tick-rule {
+  color: var(--accent-terracotta);
+  margin-block-end: var(--space-3);
+}
+
+.assembly-ticket-list {
+  list-style: none;
+  display: grid;
+  gap: 0.35rem;
+}
+
+.assembly-ticket-row {
+  display: grid;
+  grid-template-columns: 1.8rem 1fr auto;
+  align-items: center;
+  font-size: 0.82rem;
+  color: var(--text-muted);
+  opacity: 0.55;
+  transition: opacity var(--dur-2) var(--ease-gelato), color var(--dur-2) var(--ease-gelato);
+}
+
+.assembly-ticket-row.is-done {
+  opacity: 1;
+  color: var(--text-primary);
+}
+
+.assembly-ticket-num {
+  font-variant-numeric: tabular-nums;
+  font-size: 0.7rem;
+  color: var(--text-muted);
+}
+
+.assembly-ticket-dot {
+  inline-size: 0.5rem;
+  block-size: 0.5rem;
+  border-radius: 50%;
+  border: 1px solid currentColor;
+  transition: background-color var(--dur-2) var(--ease-gelato);
+}
+
+.assembly-ticket-row.is-done .assembly-ticket-dot {
+  background: var(--accent-terracotta);
+  border-color: var(--accent-terracotta);
+}
+
+.assembly-ticket-row.is-current .assembly-ticket-label {
+  font-weight: 600;
+}
+
+/* ---------- Acts ---------- */
+.story-acts {
+  order: 1;
+}
+
+.story-act-slot {
+  min-block-size: 100svh;
+  display: grid;
+  align-items: center;
+  padding-block: var(--space-8);
+}
+
+.story-act {
+  display: grid;
+  gap: var(--space-5);
+  max-width: 34rem;
+  opacity: 0.35;
+  transition: opacity var(--dur-3) var(--ease-gelato);
+}
+
+.story-act.is-active {
+  opacity: 1;
+}
+
+.story-act-body {
+  display: grid;
+  gap: var(--space-4);
+  font-size: var(--type-lead);
+  line-height: 1.65;
+  color: var(--text-secondary);
+}
+
+.story-act-footer {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-4);
+}
+
+.story-layer-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  padding: 0.5rem 0.95rem;
+  border: 1px solid var(--border-warm-strong);
+  border-radius: 999px;
+  background: color-mix(in oklch, var(--bg-white-card) 70%, transparent);
+  font: inherit;
+  font-size: 0.8rem;
+  color: var(--text-secondary);
+  cursor: pointer;
+  transition: border-color var(--dur-1) ease, color var(--dur-1) ease, background-color var(--dur-1) ease;
+}
+
+.story-layer-chip strong {
+  font-weight: 600;
+  color: var(--text-primary);
+}
+
+.story-layer-chip:hover,
+.story-layer-chip:focus-visible {
+  border-color: var(--accent-terracotta);
+  color: var(--accent-terracotta);
+}
+
+.story-layer-chip.is-static {
+  cursor: default;
+}
+
+.story-act-cta {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  font-size: 0.72rem;
+  font-weight: 600;
+  letter-spacing: 0.12em;
+  color: var(--accent-terracotta);
+  text-decoration: none;
+  border-block-end: 1px solid currentColor;
+  padding-block: 0.3rem;
+  transition: gap var(--dur-2) var(--ease-gelato);
+}
+
+.story-act-cta:hover {
+  gap: 0.85rem;
+}
+
+.story-act-photo {
+  margin-block-start: var(--space-3);
+}
+
+/* ===================================================================== */
+/* Act 6 · Where to taste                                                 */
+/* ===================================================================== */
+.where {
+  padding-block: var(--space-section);
+  background: var(--bg-cream-light);
+}
+
+.where-head {
+  display: grid;
+  justify-items: center;
+  text-align: center;
+  gap: var(--space-5);
+  margin-block-end: var(--space-8);
+}
+
+.where-lead {
+  max-width: 34rem;
+  font-size: var(--type-lead);
+  color: var(--text-secondary);
+}
+
+.where-grid {
+  list-style: none;
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: var(--space-7) var(--space-6);
+}
+
+.where-card {
+  display: grid;
+  justify-items: center;
+  text-align: center;
+  gap: var(--space-3);
+}
+
+.where-card .arch-frame {
+  margin-block-end: var(--space-4);
+}
+
+.where-card-title {
+  font-family: var(--font-serif);
+  font-size: 1.9rem;
+  font-weight: 500;
+  line-height: 1.1;
+}
+
+.where-card-line {
+  display: inline-flex;
+  align-items: flex-start;
+  gap: 0.45rem;
+  max-width: 19rem;
+  font-size: 0.86rem;
+  color: var(--text-secondary);
+}
+
+.where-card-line svg {
+  flex: none;
+  margin-block-start: 0.2rem;
+  color: var(--accent-terracotta);
+}
+
+.where-card-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  margin-block-start: var(--space-2);
+  font-size: 0.72rem;
+  font-weight: 600;
+  letter-spacing: 0.12em;
+  color: var(--accent-terracotta);
+  text-decoration: none;
+  border-block-end: 1px solid currentColor;
+  padding-block: 0.25rem;
+}
+
+.where-more {
+  display: flex;
+  justify-content: center;
+  margin-block-start: var(--space-8);
+}
+
+/* ===================================================================== */
+/* Collab teaser · Crema × Catherine                                      */
+/* ===================================================================== */
+.collab-teaser {
+  padding-block: var(--space-6);
+  background: var(--bg-white-card);
+  color: var(--accent-terracotta);
+}
+
+.collab-teaser-inner {
+  display: grid;
+  justify-items: center;
+  text-align: center;
+  gap: var(--space-4);
+  padding-block: var(--space-8);
+}
+
+.collab-teaser-mark {
+  font-size: var(--type-mark);
+  font-weight: 600;
+  letter-spacing: var(--tracking-mark);
+  text-transform: uppercase;
+}
+
+.collab-teaser-names {
+  display: flex;
+  align-items: baseline;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 0.35em 0.6em;
+  color: var(--text-primary);
+}
+
+.collab-teaser-crema {
+  font-family: var(--font-sans);
+  font-weight: 300;
+  font-size: clamp(1.8rem, 3.4vw, 2.6rem);
+  letter-spacing: 0.02em;
+}
+
+.collab-teaser-amp {
+  font-family: var(--font-serif);
+  font-style: italic;
+  font-size: clamp(1.6rem, 3vw, 2.3rem);
+  color: var(--accent-coral);
+}
+
+.collab-teaser-partner {
+  font-family: var(--font-serif);
+  font-size: clamp(1.1rem, 2vw, 1.5rem);
+  letter-spacing: 0.42em;
+  text-transform: uppercase;
+}
+
+.collab-teaser-title {
+  font-family: var(--font-serif);
+  font-weight: 500;
+  font-size: var(--type-display-m);
+  line-height: 1;
+  color: var(--text-primary);
+}
+
+.collab-teaser-title em {
+  font-style: italic;
+  font-weight: 400;
+  color: var(--accent-terracotta);
+}
+
+.collab-teaser-text {
+  max-width: 36rem;
+  font-size: var(--type-lead);
+  line-height: 1.65;
+  color: var(--text-secondary);
+}
+
+/* ===================================================================== */
+/* Instagram strip                                                        */
+/* ===================================================================== */
+.ig-strip {
+  padding-block: var(--space-section);
+}
+
+.ig-strip-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: var(--space-4);
+  margin-block-end: var(--space-6);
+}
+
+.ig-strip-title {
+  font-family: var(--font-serif);
+  font-weight: 500;
+  font-size: var(--type-display-m);
+  line-height: 1;
+}
+
+.ig-strip-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  font-size: 0.72rem;
+  font-weight: 600;
+  letter-spacing: 0.12em;
+  color: var(--accent-terracotta);
+  text-decoration: none;
+  border-block-end: 1px solid currentColor;
+  padding-block: 0.25rem;
+}
+
+.ig-strip-grid {
+  list-style: none;
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: var(--space-4);
+}
+
+.ig-strip-card {
+  display: block;
+  aspect-ratio: 3 / 4;
+  overflow: hidden;
+  border-radius: 10rem 10rem 0.6rem 0.6rem;
+  background: var(--bg-sand-strip);
+}
+
+.ig-strip-card img {
+  inline-size: 100%;
+  block-size: 100%;
+  object-fit: cover;
+  transition: transform var(--dur-4) var(--ease-gelato);
+}
+
+.ig-strip-card:hover img,
+.ig-strip-card:focus-visible img {
+  transform: scale(1.05);
+}
+
+/* ===================================================================== */
+/* Tablet & phone                                                         */
+/* ===================================================================== */
+@media (max-width: 960px) {
+  .overture-grid {
+    grid-template-columns: 1fr;
+    gap: var(--space-7);
+  }
+
+  .overture-visual {
+    justify-items: center;
+  }
+
+  .overture-visual .arch-frame {
+    --arch-width: 18rem;
+  }
+
+  .overture-script {
+    inset-inline-start: auto;
+    inset-inline-end: -0.5rem;
+    inset-block-start: -2.6rem;
+  }
+
+  /* Stage pinned at the top, acts scroll underneath it. */
+  .story {
+    padding-block: 0;
+  }
+
+  .story-grid {
+    display: block;
+    padding-inline: 0;
+  }
+
+  .story-stage-col {
+    position: sticky;
+    top: 0;
+    z-index: 3;
+    block-size: 52svh;
+    background: color-mix(in oklch, var(--section-tint) var(--tint-strength, 14%), var(--bg-cream));
+    border-block-end: 1px solid var(--border-warm);
+  }
+
+  .story-stage-sticky {
+    position: relative;
+    block-size: 100%;
+    grid-template-rows: minmax(0, 1fr);
+    padding-block: var(--space-4) var(--space-3);
+  }
+
+  /* The ticket becomes a slim progress line under the stage. */
+  .assembly-ticket {
+    position: absolute;
+    inset-inline: var(--space-5);
+    inset-block-end: var(--space-2);
+    inline-size: auto;
+    padding: var(--space-2) var(--space-4);
+  }
+
+  .assembly-ticket .tick-rule,
+  .assembly-ticket-list {
+    display: none;
+  }
+
+  .assembly-ticket-head {
+    margin: 0;
+  }
+
+  .story-acts {
+    position: relative;
+    padding-inline: 1.75rem;
+  }
+
+  .story-act-slot {
+    min-block-size: 70svh;
+    padding-block: var(--space-7);
+    align-items: start;
+  }
+
+  .story-act {
+    opacity: 1;
+  }
+
+  .story-act-photo {
+    display: none;
+  }
+
+  .where-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .ig-strip-grid {
+    grid-template-columns: repeat(5, 42vw);
+    overflow-x: auto;
+    scroll-snap-type: x mandatory;
+    padding-block-end: var(--space-3);
+  }
+
+  .ig-strip-grid > li {
+    scroll-snap-align: start;
+  }
+}

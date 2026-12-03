@@ -128,12 +128,12 @@ describe('Crema Lab — Multi-Page Application Integration', () => {
   it('renders Home page and navigates across Sabores, Unidades, and Contato', async () => {
     render(<App initialRoute="/" />);
 
-    // Home Hero
+    // Home: overture and the first act of "A Montagem"
     expect(
-      screen.getByRole('heading', { name: /Tradição italiana/i })
+      screen.getByRole('heading', { level: 1, name: /Gelato é pausa, é vida/i })
     ).toBeInTheDocument();
     expect(
-      screen.getByRole('heading', { name: /Uma história de paixão/i })
+      screen.getByRole('heading', { name: /Da economia ao laboratório/i })
     ).toBeInTheDocument();
 
     // Navigate to Sabores

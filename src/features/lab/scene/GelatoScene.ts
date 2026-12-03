@@ -49,7 +49,7 @@ interface SceneScoop {
   readonly id: string;
 }
 
-interface SceneState {
+export interface SceneState {
   readonly vesselId: VesselId;
   readonly catalystId: CatalystId;
   readonly scoops: ReadonlyArray<SceneScoop>;
@@ -61,8 +61,20 @@ export interface LayoutPoint {
   readonly y: number;
 }
 
-interface GelatoSceneOptions {
+/** Camera framing. Defaults are the Lab's (scene pushed left to leave room for the callouts). */
+export interface SceneFraming {
+  /** Fraction of the canvas width the scene is pushed left. */
+  readonly viewShift?: number;
+  readonly cameraDistance?: number;
+  /** Height the camera looks at. */
+  readonly targetY?: number;
+}
+
+export interface GelatoSceneOptions {
   readonly reducedMotion: boolean;
+  readonly framing?: SceneFraming;
+  /** When false the turntable cannot be dragged (the canvas never captures the pointer). */
+  readonly interactive?: boolean;
   readonly onLayout: (points: ReadonlyArray<LayoutPoint>) => void;
   readonly onContextLost?: () => void;
 }
@@ -173,6 +185,7 @@ export class GelatoScene {
   private readonly clock = { last: 0 };
   private readonly options: GelatoSceneOptions;
   private readonly canvas: HTMLCanvasElement;
+  private readonly viewShift: number;
 
   // shared, cached resources (disposed with the scene)
   private readonly disposables: Array<{ dispose(): void }> = [];
@@ -277,6 +290,9 @@ export class GelatoScene {
     this.canvas = canvas;
     this.options = options;
     this.reducedMotion = options.reducedMotion;
+    this.viewShift = options.framing?.viewShift ?? VIEW_SHIFT;
+    const targetY = options.framing?.targetY ?? CAMERA_TARGET_Y;
+    const distance = options.framing?.cameraDistance ?? CAMERA_DISTANCE;
 
     this.renderer = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: true });
     this.renderer.setClearColor(0x000000, 0);
@@ -290,10 +306,10 @@ export class GelatoScene {
     this.camera = new THREE.PerspectiveCamera(28, 1, 0.5, 80);
     this.camera.position.set(
       0,
-      CAMERA_TARGET_Y + CAMERA_DISTANCE * Math.sin(CAMERA_ELEVATION),
-      CAMERA_DISTANCE * Math.cos(CAMERA_ELEVATION)
+      targetY + distance * Math.sin(CAMERA_ELEVATION),
+      distance * Math.cos(CAMERA_ELEVATION)
     );
-    this.camera.lookAt(0, CAMERA_TARGET_Y, 0);
+    this.camera.lookAt(0, targetY, 0);
 
     // --- light: soft studio env + warm key + rim
     const pmrem = new THREE.PMREMGenerator(this.renderer);
@@ -388,10 +404,12 @@ export class GelatoScene {
       ...(this.scene.environment ? [this.scene.environment] : [])
     );
 
-    canvas.addEventListener('pointerdown', this.pointerDown);
-    canvas.addEventListener('pointermove', this.pointerMove);
-    canvas.addEventListener('pointerup', this.pointerUp);
-    canvas.addEventListener('pointercancel', this.pointerUp);
+    if (options.interactive !== false) {
+      canvas.addEventListener('pointerdown', this.pointerDown);
+      canvas.addEventListener('pointermove', this.pointerMove);
+      canvas.addEventListener('pointerup', this.pointerUp);
+      canvas.addEventListener('pointercancel', this.pointerUp);
+    }
     canvas.addEventListener('webglcontextlost', this.contextLost);
   }
 
@@ -425,7 +443,7 @@ export class GelatoScene {
     if (width < 2 || height < 2) return;
     this.renderer.setSize(width, height, false);
     this.camera.aspect = width / height;
-    this.camera.setViewOffset(width, height, width * VIEW_SHIFT, 0, width, height);
+    this.camera.setViewOffset(width, height, width * this.viewShift, 0, width, height);
     this.camera.updateProjectionMatrix();
     this.emitLayout();
     this.renderer.render(this.scene, this.camera);

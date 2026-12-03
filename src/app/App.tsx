@@ -26,12 +26,11 @@ const AboutPage = lazy(() =>
 
 /** Blocks that softly fade up once they scroll into view. */
 const REVEAL_SELECTORS = [
-  // Home
-  '.value-prop-item',
-  '.home-about-inner',
-  '.home-flavors-inner',
-  '.instagram-heading',
-  '.instagram-grid',
+  // Home (the story acts reveal through DisplayTitle and the active-act fade)
+  '.where-card',
+  '.collab-teaser-inner',
+  '.ig-strip-head',
+  '.ig-strip-grid',
   // Sabores
   '.flavors-filter-bar',
   '.seasonal-banner-inner',

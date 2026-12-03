@@ -64,23 +64,6 @@ export interface LocationUnit {
   readonly coords: { readonly lat: number; readonly lng: number };
 }
 
-export interface HeroSlide {
-  readonly indexLabel: string;
-  readonly eyebrow: string;
-  readonly titleLine1: string;
-  readonly titleLine2: string;
-  readonly description: string;
-  readonly ctaLabel: string;
-  readonly ctaRoute: '/sabores' | '/lab' | '/unidades' | '/contato' | '/sobre';
-}
-
-export interface ValueProposition {
-  readonly id: string;
-  readonly icon: 'leaf' | 'flask' | 'heart' | 'star';
-  readonly title: string;
-  readonly description: string;
-}
-
 export interface InstagramItem {
   readonly id: string;
   readonly image: string;
