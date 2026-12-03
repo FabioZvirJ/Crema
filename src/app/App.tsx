@@ -78,18 +78,31 @@ function getSiblingIndex(el: Element): number {
  * changes: a MutationObserver registers it as soon as it is mounted (a one-off query would
  * miss it and the page would just pop in with no animation).
  */
+function supportsScrollDrivenReveal(): boolean {
+  return (
+    typeof CSS !== 'undefined' &&
+    typeof CSS.supports === 'function' &&
+    CSS.supports('animation-timeline: view()')
+  );
+}
+
 function useScrollReveal(routeKey: string) {
   useLayoutEffect(() => {
     const root = document.getElementById('main-content');
-    if (!root || typeof IntersectionObserver === 'undefined') return;
+    if (!root) return;
+
+    // Browsers with scroll-driven animations do it all in CSS (`.reveal-sd`, styles/brand):
+    // no observer callbacks on the main thread, and scrolling back up reverses the reveal.
+    const scrollDriven = supportsScrollDrivenReveal();
+    if (!scrollDriven && typeof IntersectionObserver === 'undefined') return;
 
     const registered = new Set<HTMLElement>();
-    const observer = new IntersectionObserver(
+    const observer = scrollDriven ? null : new IntersectionObserver(
       (entries) => {
         for (const entry of entries) {
           if (entry.isIntersecting) {
             entry.target.classList.add('is-visible');
-            observer.unobserve(entry.target);
+            observer?.unobserve(entry.target);
           }
         }
       },
@@ -99,9 +112,13 @@ function useScrollReveal(routeKey: string) {
     const register = (el: HTMLElement) => {
       if (registered.has(el)) return;
       registered.add(el);
+      if (scrollDriven) {
+        el.classList.add('reveal-sd');
+        return;
+      }
       el.style.setProperty('--reveal-delay', `${Math.min(getSiblingIndex(el), 5) * 90}ms`);
       el.classList.add('reveal');
-      observer.observe(el);
+      observer?.observe(el);
     };
 
     const registerWithin = (scope: HTMLElement) => {
@@ -121,9 +138,9 @@ function useScrollReveal(routeKey: string) {
 
     return () => {
       mutations.disconnect();
-      observer.disconnect();
+      observer?.disconnect();
       for (const el of registered) {
-        el.classList.remove('reveal', 'is-visible');
+        el.classList.remove('reveal', 'reveal-sd', 'is-visible');
         el.style.removeProperty('--reveal-delay');
       }
     };

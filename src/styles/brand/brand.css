@@ -1,0 +1,215 @@
+/*
+ * Brand elements: arch, tick band, chapter mark, display title, tinted sections.
+ * Components live in src/components/brand/.
+ */
+
+/* ---------- Tint (registered so a change cross-fades instead of snapping) ---------- */
+@property --section-tint {
+  syntax: '<color>';
+  inherits: true;
+  initial-value: oklch(94.9% 0.014 74.4);
+}
+
+.tint-section {
+  background-color: color-mix(in oklch, var(--section-tint) var(--tint-strength, 14%), var(--bg-cream));
+  transition: --section-tint var(--dur-4) var(--ease-melt), background-color var(--dur-4) var(--ease-melt);
+}
+
+/* ---------- Tick band ---------- */
+.tick-rule {
+  --tick-color: currentColor;
+  inline-size: 100%;
+  block-size: 15px;
+  background-image: repeating-linear-gradient(
+    90deg,
+    var(--tick-color) 0 var(--tick-width),
+    transparent var(--tick-width) var(--tick-gap)
+  );
+  background-clip: content-box;
+}
+
+.tick-rule--band {
+  padding-block: 3px;
+  border-block: 1px solid var(--tick-color);
+}
+
+.tick-rule--ruler {
+  block-size: 9px;
+}
+
+.tick-rule--soft {
+  opacity: 0.38;
+}
+
+.tick-rule--strong {
+  opacity: 0.85;
+}
+
+/* ---------- Chapter mark ---------- */
+.chapter-mark {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.85em;
+  font-family: var(--font-sans);
+  font-size: var(--type-mark);
+  font-weight: 600;
+  letter-spacing: var(--tracking-mark);
+  text-transform: uppercase;
+  color: var(--accent-terracotta);
+}
+
+.chapter-mark-num {
+  font-variant-numeric: tabular-nums lining-nums;
+}
+
+.chapter-mark-sep {
+  inline-size: 2.5em;
+  block-size: 1px;
+  background: currentColor;
+  opacity: 0.5;
+}
+
+/* ---------- Arch frame ---------- */
+.arch-frame {
+  --arch-width: 22rem;
+  position: relative;
+  inline-size: min(var(--arch-width), 100%);
+  margin: 0;
+}
+
+.arch-frame--sm {
+  --arch-width: 13rem;
+}
+
+.arch-frame--md {
+  --arch-width: 22rem;
+}
+
+.arch-frame--lg {
+  --arch-width: 30rem;
+}
+
+.arch-frame--xl {
+  --arch-width: 40rem;
+}
+
+.arch-frame-window {
+  aspect-ratio: 3 / 4;
+  overflow: hidden;
+  border-radius: var(--radius-arch);
+  background: var(--bg-sand-strip);
+}
+
+/* The thin outline that follows the arch at a distance, as on the collab slide. */
+.arch-frame--outlined .arch-frame-window {
+  outline: 1px solid color-mix(in oklch, var(--accent-terracotta) 45%, transparent);
+  outline-offset: 0.6rem;
+}
+
+.arch-frame-img {
+  inline-size: 100%;
+  block-size: 100%;
+  object-fit: cover;
+  transition: transform var(--dur-4) var(--ease-gelato);
+}
+
+.arch-frame:hover .arch-frame-img {
+  transform: scale(1.03);
+}
+
+.arch-frame-caption {
+  margin-block-start: 1.1rem;
+  font-family: var(--font-serif);
+  font-style: italic;
+  font-size: 1.05rem;
+  color: var(--text-muted);
+  text-align: center;
+}
+
+/* ---------- Display title ---------- */
+.display-title {
+  font-family: var(--font-serif);
+  font-weight: 500;
+  line-height: var(--leading-display);
+  letter-spacing: -0.02em;
+  color: var(--text-primary);
+  text-wrap: balance;
+}
+
+.display-title em {
+  font-style: italic;
+  font-weight: 400;
+  color: var(--accent-terracotta);
+}
+
+.display-title--xl {
+  font-size: var(--type-display-xl);
+}
+
+.display-title--l {
+  font-size: var(--type-display-l);
+}
+
+.display-title--m {
+  font-size: var(--type-display-m);
+}
+
+.display-line {
+  display: block;
+  overflow: clip;
+  overflow-clip-margin: 0.12em;
+  padding-block-end: 0.06em;
+}
+
+.display-line-inner {
+  display: inline-block;
+}
+
+@keyframes display-line-rise {
+  from {
+    translate: 0 105%;
+    opacity: 0;
+  }
+  to {
+    translate: 0 0;
+    opacity: 1;
+  }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .display-title--reveal-load .display-line-inner {
+    animation: display-line-rise var(--dur-4) var(--ease-gelato) both;
+    animation-delay: calc(120ms + var(--line-index, 0) * 110ms);
+  }
+
+  /* Browsers without scroll-driven animations simply show the title. */
+  @supports (animation-timeline: view()) {
+    .display-title--reveal-scroll .display-line-inner {
+      animation: display-line-rise linear both;
+      animation-timeline: view();
+      animation-range: entry calc(var(--line-index, 0) * 4%) entry calc(55% + var(--line-index, 0) * 8%);
+    }
+  }
+}
+
+/* ---------- Scroll reveal (scroll-driven path used by useScrollReveal) ---------- */
+@keyframes reveal-rise {
+  from {
+    opacity: 0;
+    translate: 0 22px;
+  }
+  to {
+    opacity: 1;
+    translate: 0 0;
+  }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  @supports (animation-timeline: view()) {
+    .reveal-sd {
+      animation: reveal-rise linear both;
+      animation-timeline: view();
+      animation-range: entry 0 entry 200px;
+    }
+  }
+}

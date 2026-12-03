@@ -1,0 +1,26 @@
+/*
+ * Stylesheet entry. Cascade layers make the order explicit, so specificity never has to fight:
+ * later layers win over earlier ones regardless of selector weight.
+ *
+ *   vendor     third-party CSS (Leaflet)
+ *   tokens     design tokens (custom properties only)
+ *   legacy     the pre-redesign stylesheet, removed page by page as each page is rebuilt
+ *   base       element defaults for the new design
+ *   brand      arch, tick band, chapter mark, display title, tints
+ *   components shared UI (header, footer, modals, cards)
+ *   pages      one file per route
+ *   utilities  single-purpose helpers
+ */
+@layer vendor, tokens, legacy, base, brand, components, pages, utilities;
+
+@import '@fontsource-variable/cormorant-garamond/wght.css';
+@import '@fontsource-variable/cormorant-garamond/wght-italic.css';
+@import '@fontsource-variable/plus-jakarta-sans/wght.css';
+@import '@fontsource-variable/caveat/wght.css';
+/* Allura is only used by the old inner-page hero scripts; it goes away with them. */
+@import '@fontsource/allura/latin-400.css';
+
+@import 'leaflet/dist/leaflet.css' layer(vendor);
+@import './tokens.css' layer(tokens);
+@import './legacy.css' layer(legacy);
+@import './brand/brand.css' layer(brand);

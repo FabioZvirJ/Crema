@@ -1,7 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { ExternalLink, MapPin } from 'lucide-react';
 import type { Map as LeafletMap, Marker } from 'leaflet';
-import 'leaflet/dist/leaflet.css';
 import { CURITIBA_UNITS } from '@/domain/locations';
 import { SafeExternalLink } from '@/components/ui/SafeExternalLink';
 

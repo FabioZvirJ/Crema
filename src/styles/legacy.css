@@ -1,36 +1,4 @@
-:root {
-  --bg-cream: #f4ede4;
-  --bg-cream-light: #f8f3ec;
-  --bg-cream-card: #fbf7f0;
-  --bg-white-card: #fffdf9;
-  --bg-sand-strip: #eee5d9;
-  --bg-terracotta: #9e4c3b;
-  --bg-burgundy: #480914;
-  --bg-footer: #26060b;
-
-  --text-primary: #1e1514;
-  --text-secondary: #4e3f3a;
-  --text-muted: #78665e;
-  --text-on-dark: #f9f3eb;
-  --text-on-dark-muted: rgba(249, 243, 235, 0.84);
-
-  --accent-coral: #d55a47;
-  --accent-coral-hover: #be4937;
-  --accent-terracotta: #9c4a38;
-  --accent-olive: #8b7b62;
-  --border-warm: rgba(94, 70, 60, 0.22);
-  --border-warm-strong: rgba(94, 70, 60, 0.42);
-
-  --font-serif: 'Cormorant Garamond', Georgia, 'Times New Roman', serif;
-  --font-sans: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, 'Segoe UI',
-    Roboto, sans-serif;
-  --font-script: 'Caveat', cursive;
-
-  --shadow-soft: 0 12px 32px rgba(45, 20, 15, 0.08);
-  --shadow-card: 0 10px 26px rgba(52, 24, 18, 0.07);
-  --shadow-scoop: 0 12px 24px rgba(38, 16, 12, 0.18);
-  --shadow-coral: 0 8px 20px rgba(213, 90, 71, 0.28);
-}
+/* Design tokens now live in styles/tokens.css. */
 
 *,
 *::before,

@@ -1,0 +1,91 @@
+/*
+ * Crema Lab design tokens. Single source of truth for color, type, space and motion.
+ * See DESIGN.md for how each token is meant to be used.
+ */
+:root {
+  color-scheme: light;
+
+  /* ---------- Surfaces ---------- */
+  --bg-cream: oklch(94.9% 0.014 74.4);
+  --bg-cream-light: oklch(96.6% 0.011 76.6);
+  --bg-cream-card: oklch(97.7% 0.01 81.8);
+  --bg-white-card: oklch(99.4% 0.006 84.6);
+  --bg-sand-strip: oklch(92.6% 0.019 75.3);
+  --bg-terracotta: oklch(51.6% 0.113 33.1);
+  --bg-burgundy: oklch(26.5% 0.092 17.2);
+  --bg-footer: oklch(18.5% 0.055 14.2);
+
+  /* ---------- Text ---------- */
+  --text-primary: oklch(20.7% 0.015 25.7);
+  --text-secondary: oklch(38.2% 0.023 39.3);
+  --text-muted: oklch(52.5% 0.026 45.4);
+  --text-on-dark: oklch(96.7% 0.012 75.4);
+  --text-on-dark-muted: oklch(96.7% 0.012 75.4 / 0.84);
+
+  /* ---------- Accents ---------- */
+  --accent-coral: oklch(62.1% 0.159 30.9);
+  --accent-coral-hover: oklch(56% 0.154 31.2);
+  --accent-terracotta: oklch(50.9% 0.114 33.7);
+  --accent-olive: oklch(59.1% 0.041 78.8);
+  --border-warm: oklch(41.7% 0.037 43.7 / 0.22);
+  --border-warm-strong: oklch(41.7% 0.037 43.7 / 0.42);
+
+  /* ---------- Flavor tints (one per botanical motif) ----------
+   * Used as soft section washes (mixed with cream) and as card accents.
+   * Never put body text directly on a full-strength tint: mix it first. */
+  --tint-pistachio: oklch(69.5% 0.085 130.6);
+  --tint-caramel: oklch(74.6% 0.11 70);
+  --tint-cacao: oklch(40.6% 0.074 38.8);
+  --tint-amarena: oklch(52.9% 0.168 15.7);
+  --tint-lemon: oklch(86.4% 0.128 97.7);
+  --tint-berries: oklch(55% 0.15 5);
+  --tint-terracotta: var(--accent-terracotta);
+  --tint-burgundy: var(--bg-burgundy);
+
+  /* ---------- Type ---------- */
+  --font-serif: 'Cormorant Garamond Variable', 'Cormorant Garamond', Georgia, 'Times New Roman', serif;
+  --font-sans: 'Plus Jakarta Sans Variable', 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont,
+    'Segoe UI', Roboto, sans-serif;
+  --font-script: 'Caveat Variable', 'Caveat', cursive;
+
+  --type-display-xl: clamp(3.5rem, 11vw, 12rem);
+  --type-display-l: clamp(2.75rem, 7vw, 7rem);
+  --type-display-m: clamp(2.1rem, 4.4vw, 4.25rem);
+  --type-lead: clamp(1.05rem, 1.4vw, 1.3rem);
+  --type-body: 1rem;
+  --type-mark: 0.72rem;
+  --leading-display: 0.92;
+  --tracking-mark: 0.22em;
+
+  /* ---------- Space ---------- */
+  --space-1: 0.25rem;
+  --space-2: 0.5rem;
+  --space-3: 0.75rem;
+  --space-4: 1rem;
+  --space-5: 1.5rem;
+  --space-6: 2rem;
+  --space-7: 3rem;
+  --space-8: 4.5rem;
+  --space-9: 7rem;
+  --space-section: clamp(4.5rem, 10vw, 9rem);
+
+  /* ---------- Shape ---------- */
+  --radius-arch: 999px 999px 0 0;
+  --radius-card: 1.25rem;
+  --tick-gap: 6px;
+  --tick-width: 1px;
+
+  /* ---------- Shadows ---------- */
+  --shadow-soft: 0 12px 32px oklch(22.7% 0.042 32.4 / 0.08);
+  --shadow-card: 0 10px 26px oklch(22.7% 0.042 32.4 / 0.07);
+  --shadow-scoop: 0 12px 24px oklch(18.7% 0.04 30 / 0.18);
+  --shadow-coral: 0 8px 20px oklch(62.1% 0.159 30.9 / 0.28);
+
+  /* ---------- Motion: viscous, never bouncy ---------- */
+  --ease-gelato: cubic-bezier(0.22, 1, 0.36, 1);
+  --ease-melt: cubic-bezier(0.65, 0, 0.35, 1);
+  --dur-1: 180ms;
+  --dur-2: 420ms;
+  --dur-3: 800ms;
+  --dur-4: 1200ms;
+}
