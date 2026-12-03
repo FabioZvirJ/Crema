@@ -202,243 +202,6 @@ textarea {
 }
 
 /* ==========================================================================
-   HEADER NAVIGATION
-   ========================================================================== */
-.site-header {
-  position: sticky;
-  top: 0;
-  z-index: 40;
-  padding: 0.95rem 0 0.85rem;
-  view-transition-name: site-header;
-  transition:
-    transform 0.38s cubic-bezier(0.22, 1, 0.36, 1),
-    background-color 0.32s ease,
-    box-shadow 0.32s ease,
-    padding 0.32s ease;
-}
-
-/* After leaving the top: solid cream bar that slides away on scroll down and returns on scroll up */
-.site-header.is-scrolled {
-  background-color: rgba(244, 237, 228, 0.92);
-  backdrop-filter: blur(12px);
-  box-shadow: 0 6px 22px rgba(58, 22, 14, 0.08);
-}
-
-.site-header.is-hidden {
-  transform: translateY(-110%);
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .site-header {
-    transition: none;
-  }
-}
-
-.header-inner {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 1.5rem;
-}
-
-.brand-logo-link {
-  display: inline-flex;
-  align-items: center;
-  gap: 0.68rem;
-  text-decoration: none;
-  color: var(--text-primary);
-  transition: transform 0.22s ease;
-}
-
-.brand-logo-link:hover {
-  transform: translateY(-1px);
-}
-
-.header-logo-badge {
-  width: 2.45rem;
-  height: 2.45rem;
-  flex-shrink: 0;
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  border-radius: 50%;
-  box-shadow: 0 4px 12px rgba(60, 24, 14, 0.1);
-  transition: transform 0.3s ease;
-}
-
-.brand-logo-link:hover .header-logo-badge {
-  transform: rotate(-6deg) scale(1.04);
-}
-
-.header-logo-badge-svg {
-  width: 100%;
-  height: 100%;
-  display: block;
-}
-
-.brand-logo-text {
-  display: flex;
-  flex-direction: column;
-}
-
-.brand-logo-main {
-  font-family: var(--font-serif);
-  font-size: 2rem;
-  font-weight: 600;
-  line-height: 0.92;
-  letter-spacing: -0.015em;
-}
-
-.brand-logo-wordmark {
-  width: 7.4rem;
-  height: auto;
-  display: block;
-  color: var(--text-primary);
-}
-
-.brand-logo-sub {
-  font-size: 0.47rem;
-  font-weight: 600;
-  letter-spacing: 0.21em;
-  color: var(--text-secondary);
-  margin-top: 0.26rem;
-}
-
-.header-nav {
-  display: inline-flex;
-  align-items: center;
-  gap: 0.25rem;
-  padding: 0.3rem 0.38rem;
-  border-radius: 9999px;
-  background: rgba(255, 250, 243, 0.78);
-  backdrop-filter: blur(10px);
-  border: 1px solid rgba(186, 150, 120, 0.32);
-  box-shadow:
-    0 8px 22px rgba(58, 22, 14, 0.06),
-    inset 0 1px 0 rgba(255, 255, 255, 0.85);
-}
-
-.header-nav-link {
-  display: inline-flex;
-  align-items: center;
-  gap: 0.32rem;
-  font-size: 0.8rem;
-  font-weight: 500;
-  letter-spacing: 0.01em;
-  color: var(--text-primary);
-  text-decoration: none;
-  padding: 0.38rem 0.95rem;
-  border-radius: 9999px;
-  transition:
-    background-color 0.26s cubic-bezier(0.22, 1, 0.36, 1),
-    color 0.24s ease,
-    transform 0.26s cubic-bezier(0.22, 1, 0.36, 1),
-    box-shadow 0.26s cubic-bezier(0.22, 1, 0.36, 1);
-}
-
-.header-nav-link:hover {
-  background-color: rgba(176, 85, 63, 0.11);
-  color: #5c0a1e;
-  transform: translateY(-1px);
-}
-
-.header-nav-link:active {
-  transform: scale(0.97);
-}
-
-.header-nav-link.active {
-  background: linear-gradient(135deg, #d4654f 0%, #b54834 100%);
-  color: #ffffff;
-  font-weight: 600;
-  box-shadow: 0 4px 12px rgba(181, 72, 52, 0.32);
-}
-
-.header-nav-spark {
-  width: 0.55rem;
-  height: 0.55rem;
-  flex-shrink: 0;
-  opacity: 0.92;
-}
-
-.header-actions {
-  display: flex;
-  align-items: center;
-  gap: 0.65rem;
-}
-
-.header-ig-link {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  width: 2.2rem;
-  height: 2.2rem;
-  border-radius: 9999px;
-  color: var(--text-primary);
-  background-color: rgba(255, 250, 243, 0.78);
-  border: 1px solid rgba(186, 150, 120, 0.32);
-  backdrop-filter: blur(8px);
-  box-shadow: 0 4px 12px rgba(58, 22, 14, 0.06);
-  transition:
-    background-color 0.2s ease,
-    border-color 0.2s ease,
-    color 0.2s ease,
-    transform 0.2s ease;
-}
-
-.header-ig-link:hover {
-  background-color: #ffffff;
-  border-color: var(--accent-coral);
-  color: var(--accent-coral);
-  transform: translateY(-1px) scale(1.04);
-}
-
-.btn-header-cta {
-  padding: 0.58rem 1.2rem;
-  font-size: 0.68rem;
-  box-shadow:
-    0 6px 16px rgba(201, 91, 72, 0.28),
-    inset 0 1px 0 rgba(255, 255, 255, 0.28);
-}
-
-.mobile-menu-toggle {
-  display: none;
-  background: rgba(255, 255, 255, 0.65);
-  border: 1px solid var(--border-warm);
-  border-radius: 0.5rem;
-  padding: 0.375rem;
-  color: var(--text-primary);
-  cursor: pointer;
-}
-
-.mobile-nav-drawer {
-  background-color: var(--bg-cream-card);
-  border-bottom: 1px solid var(--border-warm);
-  padding: 1rem 1.75rem;
-  box-shadow: var(--shadow-soft);
-  animation: drawer-slide-down 0.28s cubic-bezier(0.22, 1, 0.36, 1) both;
-}
-
-.mobile-nav-list {
-  display: flex;
-  flex-direction: column;
-  gap: 0.5rem;
-}
-
-.mobile-nav-item {
-  text-decoration: none;
-  color: var(--text-primary);
-  font-size: 0.95rem;
-  font-weight: 500;
-  padding: 0.5rem 0.75rem;
-  border-radius: 0.5rem;
-}
-
-.mobile-nav-item.active {
-  background-color: var(--accent-coral);
-  color: #ffffff;
-}
-
-/* ==========================================================================
    SUBPAGE HERO BANNERS
    ========================================================================== */
 .subpage-seal-hero {
@@ -2444,144 +2207,6 @@ textarea {
 }
 
 /* ==========================================================================
-   FOOTER
-   ========================================================================== */
-.site-footer {
-  background-color: var(--bg-footer);
-  color: var(--text-on-dark);
-  padding: 2.125rem 0 1.375rem;
-}
-
-.footer-top {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  flex-wrap: wrap;
-  gap: 1.5rem;
-  padding-bottom: 1.5rem;
-  border-bottom: 1px solid rgba(255, 255, 255, 0.1);
-}
-
-.footer-logo-link {
-  display: flex;
-  flex-direction: column;
-  text-decoration: none;
-  color: var(--text-on-dark);
-}
-
-.footer-logo-main {
-  font-family: var(--font-serif);
-  font-size: 1.65rem;
-  font-weight: 600;
-  line-height: 0.95;
-}
-
-.footer-logo-wordmark {
-  width: 6.8rem;
-  height: auto;
-  display: block;
-  color: var(--text-on-dark);
-}
-
-.footer-logo-sub {
-  font-size: 0.44rem;
-  letter-spacing: 0.2em;
-  opacity: 0.72;
-  margin-top: 0.25rem;
-}
-
-.footer-nav {
-  display: flex;
-  align-items: center;
-  flex-wrap: wrap;
-  gap: 1.15rem;
-}
-
-.footer-nav-link {
-  font-size: 0.75rem;
-  color: var(--text-on-dark-muted);
-  text-decoration: none;
-  transition: color 0.2s ease;
-}
-
-.footer-nav-link:hover {
-  color: #ffffff;
-}
-
-.footer-socials {
-  display: flex;
-  align-items: center;
-  gap: 0.65rem;
-}
-
-.footer-social-icon {
-  color: var(--text-on-dark-muted);
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  transition: color 0.2s ease;
-}
-
-.footer-social-icon:hover {
-  color: #ffffff;
-}
-
-.footer-newsletter {
-  min-width: 15rem;
-}
-
-.footer-newsletter-label {
-  display: block;
-  font-size: 0.7rem;
-  color: var(--text-on-dark-muted);
-  margin-bottom: 0.25rem;
-}
-
-.footer-newsletter-input-wrap {
-  display: flex;
-  align-items: center;
-  border-bottom: 1px solid rgba(255, 255, 255, 0.28);
-  padding-bottom: 3px;
-}
-
-.footer-newsletter-input {
-  flex: 1;
-  background: transparent;
-  border: none;
-  color: #ffffff;
-  font-size: 0.75rem;
-  outline: none;
-}
-
-.footer-newsletter-input::placeholder {
-  color: rgba(255, 255, 255, 0.42);
-}
-
-.footer-newsletter-btn {
-  background: transparent;
-  border: none;
-  color: var(--text-on-dark-muted);
-  cursor: pointer;
-  padding: 2px 0.25rem;
-}
-
-.footer-newsletter-feedback {
-  font-size: 0.68rem;
-  margin-top: 0.25rem;
-}
-
-.footer-bottom {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  flex-wrap: wrap;
-  gap: 1rem;
-  padding-top: 1rem;
-  font-size: 0.68rem;
-  color: rgba(249, 243, 235, 0.56);
-}
-
-/* ==========================================================================
    RESPONSIVE BREAKPOINTS
    ========================================================================== */
 /* Flavors / units without a real photo yet: flat brand-colored fallbacks */
@@ -2777,13 +2402,6 @@ textarea {
 }
 
 @media (max-width: 960px) {
-  .header-nav {
-    display: none;
-  }
-
-  .mobile-menu-toggle {
-    display: inline-flex;
-  }
 
   /* aspect-ratio + min-height turns the min-height into a min-width (858px wide on a phone) */
   .contact-events-wave-section {
@@ -2846,27 +2464,6 @@ textarea {
 
 @media (max-width: 640px) {
   /* compact header: one-line logo, one-line CTA */
-  .brand-logo-sub {
-    display: none;
-  }
-
-  .brand-logo-main {
-    font-size: 1.6rem;
-    white-space: nowrap;
-  }
-
-  .brand-logo-wordmark {
-    width: 6.2rem;
-  }
-
-  .header-actions {
-    gap: 0.45rem;
-  }
-
-  .btn-header-cta {
-    white-space: nowrap;
-    padding: 0.5rem 0.9rem;
-  }
 
   .flavors-cards-grid,
   .experience-photos-grid,
@@ -2890,46 +2487,6 @@ textarea {
 
   .sabores-hero-scroll-btn:hover {
     transform: translateX(50%) translateY(3px);
-  }
-}
-
-@media (max-width: 400px) {
-  /* Instagram stays reachable from the footer; the header has no room for it on small phones */
-  .header-ig-link {
-    display: none;
-  }
-
-  .site-header .site-container {
-    padding: 0 1rem;
-  }
-
-  .header-inner {
-    gap: 0.75rem;
-  }
-
-  .brand-logo-link {
-    gap: 0.5rem;
-  }
-
-  .header-logo-badge {
-    width: 2.1rem;
-    height: 2.1rem;
-  }
-
-  .brand-logo-main {
-    font-size: 1.4rem;
-  }
-
-  .brand-logo-wordmark {
-    width: 5.5rem;
-  }
-
-  .btn-header-cta {
-    padding: 0.5rem 0.75rem;
-  }
-
-  .btn-header-cta svg {
-    display: none;
   }
 }
 
@@ -3097,10 +2654,6 @@ textarea {
    A lingering translate/filter would become the containing block of the position:fixed modals. */
 .page-fade {
   animation: page-enter 0.6s cubic-bezier(0.22, 1, 0.36, 1) backwards;
-}
-
-.site-header {
-  animation: soft-fade 0.55s ease both;
 }
 
 /* Hero copy rises in, decorations fade in after it */
@@ -4823,10 +4376,8 @@ html:has(.site-header.is-hidden) .lab-chamber-panel {
 
 @media (prefers-reduced-motion: reduce) {
   .page-fade,
-  .site-header,
   .modal-backdrop,
   .modal-card,
-  .mobile-nav-drawer,
   .subpage-seal-copy,
   .sabores-hero-copy,
   .sobre-hero-copy,

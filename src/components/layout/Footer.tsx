@@ -9,6 +9,9 @@ import { rateLimiter } from '@/security/rateLimiter';
 import { SafeExternalLink } from '@/components/ui/SafeExternalLink';
 import { InstagramIcon, TikTokIcon } from '@/components/visuals/BotanicalVectors';
 import { CremaWordmark } from '@/components/visuals/BrandLogo';
+import { TickRule } from '@/components/brand';
+import { CURITIBA_UNITS } from '@/domain/locations';
+import { NAV_ITEMS } from './Header';
 
 export function Footer() {
   const [email, setEmail] = useState('');
@@ -41,107 +44,120 @@ export function Footer() {
 
   return (
     <footer className="site-footer">
-      <div className="site-container footer-top">
-        <div className="footer-brand">
-          <AppLink to="/" className="footer-logo-link" aria-label="Crema Lab — Página Inicial">
-            <CremaWordmark className="footer-logo-wordmark" />
-            <span className="footer-logo-sub">{BRAND_CONFIG.tagline}</span>
-          </AppLink>
-        </div>
-
-        <nav className="footer-nav" aria-label="Links do Rodapé">
-          <AppLink to="/" className="footer-nav-link">
-            Home
-          </AppLink>
-          <AppLink to="/sabores" className="footer-nav-link">
-            Sabores
-          </AppLink>
-          <AppLink to="/lab" className="footer-nav-link">
-            Lab
-          </AppLink>
-          <AppLink to="/sobre" className="footer-nav-link">
-            Sobre
-          </AppLink>
-          <AppLink to="/unidades" className="footer-nav-link">
-            Unidades
-          </AppLink>
-          <AppLink to="/contato" className="footer-nav-link">
-            Contato
-          </AppLink>
-        </nav>
-
-        <div className="footer-socials">
-          <SafeExternalLink
-            href={BRAND_CONFIG.instagramUrl}
-            className="footer-social-icon"
-            aria-label="Instagram da Crema Lab"
-          >
-            <InstagramIcon size={15} />
-          </SafeExternalLink>
-          <SafeExternalLink
-            href={BRAND_CONFIG.tiktokUrl}
-            className="footer-social-icon"
-            aria-label="TikTok da Crema Lab"
-          >
-            <TikTokIcon size={15} />
-          </SafeExternalLink>
-        </div>
-
-        <form
-          className="footer-newsletter"
-          onSubmit={handleNewsletterSubmit}
-          noValidate
-        >
-          <label htmlFor="footer-newsletter-email" className="footer-newsletter-label">
-            Receba novidades da Crema
-          </label>
-          <div className="footer-newsletter-input-wrap">
-            <input
-              id="footer-newsletter-email"
-              type="email"
-              inputMode="email"
-              autoComplete="email"
-              placeholder="Seu e-mail"
-              value={email}
-              maxLength={SECURITY_LIMITS.MAX_EMAIL_LENGTH}
-              onChange={(e) => {
-                setEmail(
-                  sanitizeLiveInput(e.target.value, {
-                    maxLength: SECURITY_LIMITS.MAX_EMAIL_LENGTH,
-                  })
-                );
-                if (statusMessage) setStatusMessage(null);
-              }}
-              className="footer-newsletter-input"
-            />
-            <button
-              type="submit"
-              className="footer-newsletter-btn"
-              aria-label="Inscrever-se na newsletter"
-            >
-              {isSuccess ? <Check size={14} /> : <ArrowRight size={14} />}
-            </button>
+      <div className="site-container">
+        <div className="footer-ticket">
+          <TickRule tone="strong" />
+          <div className="footer-ticket-head">
+            <span>Ficha da casa</span>
+            <span>Curitiba · PR</span>
           </div>
-          {statusMessage && (
-            <p
-              role="status"
-              className={`footer-newsletter-feedback ${
-                isSuccess ? 'text-emerald-300' : 'text-amber-300'
-              }`}
-            >
-              {statusMessage}
-            </p>
-          )}
-        </form>
+
+          <div className="footer-grid">
+            <div className="footer-col footer-col-brand">
+              <AppLink to="/" className="footer-brand" aria-label="Crema Lab — Página Inicial">
+                <CremaWordmark className="footer-brand-wordmark" />
+              </AppLink>
+              <p className="footer-motto">{BRAND_CONFIG.handwrittenMotto}</p>
+              <p className="footer-tagline">{BRAND_CONFIG.tagline}</p>
+              <div className="footer-socials">
+                <SafeExternalLink
+                  href={BRAND_CONFIG.instagramUrl}
+                  className="footer-social-icon"
+                  aria-label="Instagram da Crema Lab"
+                >
+                  <InstagramIcon size={15} />
+                </SafeExternalLink>
+                <SafeExternalLink
+                  href={BRAND_CONFIG.tiktokUrl}
+                  className="footer-social-icon"
+                  aria-label="TikTok da Crema Lab"
+                >
+                  <TikTokIcon size={15} />
+                </SafeExternalLink>
+              </div>
+            </div>
+
+            <div className="footer-col">
+              <p className="footer-col-title">Endereços</p>
+              <ul className="footer-units">
+                {CURITIBA_UNITS.map((unit) => (
+                  <li key={unit.id}>
+                    <strong>{unit.name}</strong>
+                    <span>{unit.hoursPrimary}</span>
+                  </li>
+                ))}
+              </ul>
+            </div>
+
+            <nav className="footer-col" aria-label="Links do Rodapé">
+              <p className="footer-col-title">Navegar</p>
+              <ul className="footer-nav">
+                {NAV_ITEMS.map((item) => (
+                  <li key={item.to}>
+                    <AppLink to={item.to} className="footer-nav-link">
+                      {item.label}
+                    </AppLink>
+                  </li>
+                ))}
+              </ul>
+            </nav>
+
+            <form className="footer-col footer-newsletter" onSubmit={handleNewsletterSubmit} noValidate>
+              <label htmlFor="footer-newsletter-email" className="footer-col-title">
+                Receba novidades da Crema
+              </label>
+              <p className="footer-newsletter-hint">Sabores sazonais e encontros, sem excesso.</p>
+              <div className="footer-newsletter-input-wrap">
+                <input
+                  id="footer-newsletter-email"
+                  type="email"
+                  inputMode="email"
+                  autoComplete="email"
+                  placeholder="Seu e-mail"
+                  value={email}
+                  maxLength={SECURITY_LIMITS.MAX_EMAIL_LENGTH}
+                  onChange={(e) => {
+                    setEmail(
+                      sanitizeLiveInput(e.target.value, {
+                        maxLength: SECURITY_LIMITS.MAX_EMAIL_LENGTH,
+                      })
+                    );
+                    if (statusMessage) setStatusMessage(null);
+                  }}
+                  className="footer-newsletter-input"
+                />
+                <button
+                  type="submit"
+                  className="footer-newsletter-btn"
+                  aria-label="Inscrever-se na newsletter"
+                >
+                  {isSuccess ? <Check size={14} /> : <ArrowRight size={14} />}
+                </button>
+              </div>
+              {statusMessage && (
+                <p
+                  role="status"
+                  className={`footer-newsletter-feedback ${isSuccess ? 'is-success' : 'is-error'}`}
+                >
+                  {statusMessage}
+                </p>
+              )}
+            </form>
+          </div>
+
+          <div className="footer-perforation" aria-hidden="true" />
+
+          <div className="footer-bottom">
+            <span>{BRAND_CONFIG.city}</span>
+            <span>© {BRAND_CONFIG.copyrightYear} Crema Lab. Todos os direitos reservados.</span>
+            <span>Feito com calor, em pequenos lotes.</span>
+          </div>
+        </div>
       </div>
 
-      <div className="site-container footer-bottom">
-        <span>{BRAND_CONFIG.city}</span>
-        <span>
-          © {BRAND_CONFIG.copyrightYear} Crema Lab. Todos os direitos reservados.
-        </span>
-        <span>Feito com calor ♥</span>
-      </div>
+      <p className="footer-giant" aria-hidden="true">
+        crema lab
+      </p>
     </footer>
   );
 }

@@ -3,6 +3,7 @@ import { ErrorBoundary } from './ErrorBoundary';
 import { RouterProvider, useRouter, type AppRoute } from './router';
 import { Header } from '@/components/layout/Header';
 import { Footer } from '@/components/layout/Footer';
+import { MobileDock } from '@/components/layout/MobileDock';
 import { FlavorModal } from '@/components/ui/FlavorModal';
 import { OrderDrawerModal } from '@/components/ui/OrderDrawerModal';
 import { HomePage } from '@/features/home/HomePage';
@@ -209,6 +210,7 @@ export function App({ initialRoute }: { readonly initialRoute?: AppRoute }) {
             <AppRoutes onSelectFlavor={setSelectedFlavor} />
           </main>
           <Footer />
+          <MobileDock onOpenOrderModal={() => setOrderModalOpen(true)} />
 
           <FlavorModal
             flavor={selectedFlavor}

@@ -24,4 +24,6 @@
 @import './tokens.css' layer(tokens);
 @import './legacy.css' layer(legacy);
 @import './brand/brand.css' layer(brand);
+@import './components/header.css' layer(components);
+@import './components/footer.css' layer(components);
 @import './pages/home.css' layer(pages);
