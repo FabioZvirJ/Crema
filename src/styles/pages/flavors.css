@@ -1,0 +1,505 @@
+/* Sabores — "A Vitrine". */
+
+.vitrine-eyebrow {
+  font-size: var(--type-mark);
+  font-weight: 600;
+  letter-spacing: var(--tracking-mark);
+  text-transform: uppercase;
+  color: var(--accent-terracotta);
+}
+
+/* ---------- Hero ---------- */
+.vitrine-hero {
+  margin-top: -4.75rem;
+  padding-block: calc(4.75rem + var(--space-8)) var(--space-7);
+  background:
+    radial-gradient(50rem 30rem at 80% 70%, color-mix(in oklch, var(--tint-berries) 10%, transparent), transparent 70%),
+    var(--bg-cream);
+}
+
+.vitrine-hero-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  align-items: end;
+  gap: var(--space-7);
+}
+
+.vitrine-hero-copy {
+  display: grid;
+  gap: var(--space-5);
+}
+
+.vitrine-lead {
+  max-width: 30rem;
+  font-size: var(--type-lead);
+  line-height: 1.6;
+  color: var(--text-secondary);
+}
+
+.vitrine-stats {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-6);
+  margin-block-start: var(--space-3);
+}
+
+.vitrine-stats div {
+  display: flex;
+  flex-direction: column-reverse;
+  gap: 0.2rem;
+}
+
+.vitrine-stats dd {
+  font-family: var(--font-serif);
+  font-size: 3rem;
+  line-height: 1;
+  color: var(--text-primary);
+  font-variant-numeric: lining-nums;
+}
+
+.vitrine-stats dt {
+  font-size: 0.75rem;
+  color: var(--text-muted);
+}
+
+/* Three scoops on the counter, standing on the tick band. */
+.vitrine-counter {
+  color: var(--accent-terracotta);
+}
+
+.vitrine-counter-scoops {
+  display: flex;
+  justify-content: center;
+  align-items: flex-end;
+  gap: clamp(0.5rem, 2vw, 1.5rem);
+  padding-inline: var(--space-4);
+}
+
+.vitrine-counter-scoop {
+  inline-size: clamp(6rem, 12vw, 11rem);
+  aspect-ratio: 1;
+  object-fit: contain;
+  filter: drop-shadow(0 14px 16px oklch(25% 0.05 30 / 0.22));
+}
+
+.vitrine-counter-scoop:nth-child(2) {
+  inline-size: clamp(7.5rem, 15vw, 13.5rem);
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .vitrine-counter-scoop {
+    animation: vitrine-scoop-in var(--dur-4) var(--ease-gelato) both;
+    animation-delay: calc(250ms + var(--i, 0) * 140ms);
+  }
+}
+
+@keyframes vitrine-scoop-in {
+  from {
+    opacity: 0;
+    translate: 0 -2.5rem;
+  }
+}
+
+.vitrine-counter-rule {
+  margin-block-start: -0.4rem;
+}
+
+/* ---------- Catalog ---------- */
+.vitrine-catalog {
+  padding-block: var(--space-6) var(--space-section);
+}
+
+.vitrine-toolbar {
+  position: sticky;
+  top: 0.75rem;
+  z-index: 5;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3) var(--space-5);
+  margin-block-end: var(--space-6);
+  padding: 0.5rem 0.5rem 0.5rem 0.5rem;
+  border-radius: 999px;
+  background: color-mix(in oklch, var(--bg-cream) 86%, transparent);
+  backdrop-filter: blur(12px);
+}
+
+.vitrine-filters {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.45rem;
+}
+
+.vitrine-chip {
+  display: inline-flex;
+  align-items: baseline;
+  gap: 0.4rem;
+  padding: 0.6rem 1.05rem;
+  border: 1px solid var(--border-warm-strong);
+  border-radius: 999px;
+  background: var(--bg-white-card);
+  font: inherit;
+  font-size: 0.72rem;
+  font-weight: 600;
+  letter-spacing: 0.1em;
+  color: var(--text-secondary);
+  cursor: pointer;
+  transition:
+    background-color var(--dur-1) ease,
+    color var(--dur-1) ease,
+    border-color var(--dur-1) ease;
+}
+
+.vitrine-chip:hover {
+  border-color: var(--accent-terracotta);
+  color: var(--accent-terracotta);
+}
+
+.vitrine-chip.is-active {
+  background: var(--bg-burgundy);
+  border-color: var(--bg-burgundy);
+  color: var(--text-on-dark);
+}
+
+.vitrine-chip-sub {
+  font-size: 0.66rem;
+  font-weight: 400;
+  letter-spacing: 0.02em;
+  opacity: 0.8;
+}
+
+.vitrine-count {
+  padding-inline-end: 0.75rem;
+  font-family: var(--font-serif);
+  font-style: italic;
+  font-size: 1.1rem;
+  color: var(--text-muted);
+}
+
+/* Mosaic: the first card is the big vitrine tile. */
+.vitrine-grid {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  grid-auto-flow: dense;
+  gap: var(--space-5);
+}
+
+.vitrine-card {
+  --card-tint: var(--tint-caramel);
+  position: relative;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  grid-template-rows: auto 1fr;
+  padding: var(--space-5);
+  border-radius: var(--radius-card);
+  background: color-mix(in oklch, var(--card-tint) 13%, var(--bg-white-card));
+  border: 1px solid color-mix(in oklch, var(--card-tint) 24%, transparent);
+  transition:
+    translate var(--dur-2) var(--ease-gelato),
+    box-shadow var(--dur-2) var(--ease-gelato);
+}
+
+.vitrine-card:hover,
+.vitrine-card:focus-within {
+  translate: 0 -4px;
+  box-shadow: var(--shadow-soft);
+}
+
+.vitrine-card.is-featured {
+  grid-column: span 2;
+  grid-row: span 2;
+  align-content: center;
+  padding: var(--space-6) var(--space-7);
+}
+
+.vitrine-card.is-featured .vitrine-card-scoop {
+  aspect-ratio: 16 / 9;
+}
+
+.vitrine-card-scoop {
+  display: grid;
+  place-items: center;
+  aspect-ratio: 1;
+  margin-block-end: var(--space-3);
+}
+
+.vitrine-card-scoop-img {
+  inline-size: 82%;
+  block-size: 82%;
+  object-fit: contain;
+  filter: drop-shadow(0 12px 14px oklch(25% 0.05 30 / 0.2));
+  transition:
+    translate var(--dur-3) var(--ease-gelato),
+    rotate var(--dur-3) var(--ease-gelato);
+}
+
+.vitrine-card:hover .vitrine-card-scoop-img {
+  translate: 0 -8px;
+  rotate: -4deg;
+}
+
+.vitrine-card-body {
+  display: grid;
+  align-content: start;
+  gap: 0.45rem;
+}
+
+.vitrine-card-cat {
+  font-size: 0.64rem;
+  font-weight: 600;
+  letter-spacing: 0.18em;
+  text-transform: uppercase;
+  color: color-mix(in oklch, var(--card-tint) 55%, var(--text-primary));
+}
+
+.vitrine-card-title {
+  font-family: var(--font-serif);
+  font-size: 1.45rem;
+  font-weight: 600;
+  line-height: 1.05;
+  letter-spacing: 0.01em;
+  color: var(--text-primary);
+}
+
+.vitrine-card.is-featured .vitrine-card-title {
+  font-size: clamp(1.9rem, 3vw, 2.8rem);
+}
+
+.vitrine-card-desc {
+  font-size: 0.86rem;
+  line-height: 1.5;
+  color: var(--text-secondary);
+}
+
+.vitrine-card-ingredients {
+  font-size: 0.75rem;
+  line-height: 1.45;
+  color: var(--text-muted);
+}
+
+.vitrine-card-story {
+  margin-block-start: var(--space-2);
+  font-family: var(--font-serif);
+  font-style: italic;
+  font-size: 1.1rem;
+  line-height: 1.45;
+  color: var(--text-secondary);
+}
+
+.vitrine-card-off {
+  justify-self: start;
+  margin-block-start: 0.3rem;
+  padding: 0.2rem 0.6rem;
+  border-radius: 999px;
+  border: 1px dashed var(--border-warm-strong);
+  font-size: 0.68rem;
+  color: var(--text-muted);
+}
+
+.vitrine-card.is-off {
+  background: var(--bg-cream-card);
+  border-color: var(--border-warm);
+}
+
+.vitrine-card.is-off .vitrine-card-scoop-img {
+  filter: grayscale(0.55) opacity(0.75);
+}
+
+.vitrine-card-open {
+  position: static;
+  padding: 0;
+  border: 0;
+  background: none;
+  cursor: pointer;
+}
+
+/* Stretched over the whole card, so the card is one big accessible target. */
+.vitrine-card-open::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  border-radius: var(--radius-card);
+}
+
+.vitrine-card-open:focus-visible {
+  outline: none;
+}
+
+.vitrine-card-open:focus-visible::after {
+  outline: 2px solid var(--accent-terracotta);
+  outline-offset: 3px;
+}
+
+.vitrine-card-open-icon {
+  position: absolute;
+  inset-block-start: var(--space-4);
+  inset-inline-end: var(--space-4);
+  z-index: 2;
+  display: grid;
+  place-items: center;
+  inline-size: 2.2rem;
+  block-size: 2.2rem;
+  border-radius: 50%;
+  border: 1px solid var(--border-warm-strong);
+  background: var(--bg-white-card);
+  color: var(--text-primary);
+  pointer-events: none;
+  transition:
+    background-color var(--dur-1) ease,
+    color var(--dur-1) ease,
+    rotate var(--dur-2) var(--ease-gelato);
+}
+
+.vitrine-card:hover .vitrine-card-open-icon,
+.vitrine-card-open:focus-visible .vitrine-card-open-icon {
+  background: var(--accent-coral);
+  border-color: var(--accent-coral);
+  color: oklch(100% 0 0);
+  rotate: 90deg;
+}
+
+/* ---------- Seasonal ---------- */
+.vitrine-seasonal {
+  padding-block: var(--space-5);
+  background: var(--bg-burgundy);
+  color: var(--text-on-dark);
+}
+
+.vitrine-seasonal .tick-rule {
+  color: var(--text-on-dark);
+}
+
+.vitrine-seasonal-grid {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  align-items: center;
+  gap: var(--space-8);
+  padding-block: var(--space-8);
+}
+
+.vitrine-seasonal .arch-frame--outlined .arch-frame-window {
+  outline-color: color-mix(in oklch, var(--text-on-dark) 40%, transparent);
+}
+
+.vitrine-seasonal-copy {
+  display: grid;
+  justify-items: start;
+  gap: var(--space-4);
+  max-width: 34rem;
+  font-size: var(--type-lead);
+  line-height: 1.6;
+  color: var(--text-on-dark-muted);
+}
+
+.vitrine-seasonal .vitrine-eyebrow {
+  color: var(--tint-caramel);
+}
+
+.vitrine-seasonal-title {
+  font-family: var(--font-serif);
+  font-weight: 500;
+  font-size: var(--type-display-m);
+  line-height: 1;
+  color: var(--text-on-dark);
+}
+
+.vitrine-seasonal-title em {
+  font-weight: 400;
+  color: var(--tint-caramel);
+}
+
+/* ---------- Credits ---------- */
+.vitrine-credits {
+  padding-block: var(--space-6);
+  font-size: 0.78rem;
+  color: var(--text-muted);
+}
+
+.vitrine-credits summary {
+  cursor: pointer;
+  font-weight: 600;
+  color: var(--text-secondary);
+}
+
+.vitrine-credits ul {
+  list-style: none;
+  display: grid;
+  gap: 0.3rem;
+  margin-block-start: var(--space-3);
+}
+
+.vitrine-credits a {
+  color: var(--accent-terracotta);
+}
+
+/* ---------- Shared morph: card scoop → modal photo ---------- */
+::view-transition-group(flavor-photo) {
+  animation-duration: var(--dur-3);
+  animation-timing-function: var(--ease-gelato);
+}
+
+/* ---------- Responsive ---------- */
+@media (max-width: 1100px) {
+  .vitrine-grid {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 960px) {
+  .vitrine-hero-grid,
+  .vitrine-seasonal-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .vitrine-seasonal-grid {
+    justify-items: center;
+    gap: var(--space-6);
+  }
+
+  .vitrine-toolbar {
+    position: static;
+    border-radius: var(--radius-card);
+    background: none;
+    backdrop-filter: none;
+    padding: 0;
+  }
+
+  .vitrine-filters {
+    flex-wrap: nowrap;
+    overflow-x: auto;
+    padding-block-end: 0.25rem;
+    scrollbar-width: none;
+  }
+
+  .vitrine-chip {
+    flex: none;
+  }
+
+  .vitrine-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: var(--space-3);
+  }
+
+  .vitrine-card {
+    padding: var(--space-4);
+  }
+
+  .vitrine-card-title {
+    font-size: 1.15rem;
+  }
+
+  .vitrine-card-ingredients {
+    display: none;
+  }
+
+  .vitrine-card.is-featured {
+    grid-row: auto;
+    padding: var(--space-5);
+  }
+
+  .vitrine-card.is-featured .vitrine-card-ingredients {
+    display: block;
+  }
+}

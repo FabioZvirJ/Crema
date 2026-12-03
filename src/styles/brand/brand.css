@@ -73,7 +73,10 @@
 .arch-frame {
   --arch-width: 22rem;
   position: relative;
-  inline-size: min(var(--arch-width), 100%);
+  /* A fixed width capped by the container (not min(…, 100%), which turns cyclic inside
+     auto-sized grid tracks and lets the arch blow the track up). */
+  inline-size: var(--arch-width);
+  max-inline-size: 100%;
   margin: 0;
 }
 

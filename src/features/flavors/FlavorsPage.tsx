@@ -3,16 +3,25 @@ import { ArrowRight } from 'lucide-react';
 import { FLAVOR_CATEGORIES, FLAVORS_CATALOG } from '@/domain/flavors';
 import type { FlavorCategory, FlavorItem } from '@/domain/types';
 import { buildSafeWhatsAppUrl } from '@/security/safeUrl';
-import { SubpageHero } from '@/components/layout/SubpageHero';
+import { FLAVOR_PHOTO_TRANSITION, morphInto } from '@/app/viewTransition';
+import { ArchFrame, DisplayTitle, TickRule } from '@/components/brand';
 import { SafeExternalLink } from '@/components/ui/SafeExternalLink';
-import {
-  DiamondLatticePattern,
-  GelatoBowlIllustration,
-} from '@/components/visuals/BotanicalVectors';
-import { FlavorsCarousel } from './FlavorsCarousel';
+import { FlavorCard } from './FlavorCard';
+import { PhotoCredits } from './PhotoCredits';
 
 interface FlavorsPageProps {
   readonly onSelectFlavor: (flavor: FlavorItem) => void;
+}
+
+/** The three scoops standing on the counter in the hero. */
+const COUNTER_FLAVORS = ['pistacchio', 'frutas-vermelhas', 'cioccolato'] as const;
+
+function inCategory(flavor: FlavorItem, category: FlavorCategory): boolean {
+  return (
+    category === 'todos' ||
+    flavor.category === category ||
+    Boolean(flavor.secondaryCategories?.includes(category as Exclude<FlavorCategory, 'todos'>))
+  );
 }
 
 export function FlavorsPage({ onSelectFlavor }: FlavorsPageProps) {
@@ -27,110 +36,157 @@ export function FlavorsPage({ onSelectFlavor }: FlavorsPageProps) {
     []
   );
 
-  const filteredFlavors = useMemo(() => {
-    if (selectedCategory === 'todos') {
-      return orderedFlavors;
-    }
-    return orderedFlavors.filter(
-      (flavor) =>
-        flavor.category === selectedCategory ||
-        flavor.secondaryCategories?.includes(selectedCategory)
-    );
-  }, [orderedFlavors, selectedCategory]);
+  const filteredFlavors = useMemo(
+    () => orderedFlavors.filter((flavor) => inCategory(flavor, selectedCategory)),
+    [orderedFlavors, selectedCategory]
+  );
+
+  const stats = useMemo(
+    () => ({
+      total: FLAVORS_CATALOG.length,
+      onMenu: FLAVORS_CATALOG.filter((f) => f.onMenu).length,
+      sorbets: FLAVORS_CATALOG.filter((f) => inCategory(f, 'sorbets')).length,
+    }),
+    []
+  );
+
+  const counter = COUNTER_FLAVORS.map((id) => FLAVORS_CATALOG.find((f) => f.id === id)).filter(
+    (flavor): flavor is FlavorItem => Boolean(flavor?.scoopImage)
+  );
 
   const seasonalWhatsappHref = buildSafeWhatsAppUrl(
     'Olá, Crema Lab! Quais são as Criações Sazonais da Semana disponíveis hoje?'
   );
 
+  const openFlavor = (flavor: FlavorItem, scoop: HTMLElement | null) =>
+    morphInto(scoop, FLAVOR_PHOTO_TRANSITION, () => onSelectFlavor(flavor));
+
   return (
-    <div className="flavors-page">
-      <SubpageHero
-        variant="sabores-waves"
-        title="Nossos Sabores"
-        subtitle="Gelato artesanal, fresco e autoral feito todos os dias em pequenos lotes."
-      />
-
-      <section
-        id="sabores-catalogo"
-        className="flavors-catalog-section"
-        aria-label="Catálogo de Sabores"
-      >
-        <DiamondLatticePattern className="flavors-lattice-right" />
-        <DiamondLatticePattern className="flavors-lattice-left" />
-
-        <div className="site-container">
-          {/* Category Filter Pills */}
-          <div
-            className="flavors-filter-bar"
-            role="tablist"
-            aria-label="Filtrar sabores por categoria"
-          >
-            {FLAVOR_CATEGORIES.map((cat) => {
-              const isActive = selectedCategory === cat.id;
-              return (
-                <button
-                  key={cat.id}
-                  type="button"
-                  role="tab"
-                  aria-selected={isActive}
-                  onClick={() => setSelectedCategory(cat.id)}
-                  className={`flavor-filter-pill ${isActive ? 'active' : ''}`}
-                >
-                  <span className="filter-pill-main">{cat.label}</span>
-                  {cat.sublabel && (
-                    <span className="filter-pill-sub">{cat.sublabel}</span>
-                  )}
-                </button>
-              );
-            })}
+    <div className="vitrine-page">
+      <section className="vitrine-hero" aria-labelledby="vitrine-title">
+        <div className="site-container vitrine-hero-grid">
+          <div className="vitrine-hero-copy">
+            <p className="vitrine-eyebrow">A vitrine · feita hoje</p>
+            <DisplayTitle
+              as="h1"
+              id="vitrine-title"
+              size="l"
+              reveal="load"
+              lines={['Nossos', <em key="sabores">Sabores</em>]}
+            />
+            <p className="vitrine-lead">
+              Gelato artesanal, fresco e autoral feito todos os dias em pequenos lotes.
+            </p>
+            <dl className="vitrine-stats">
+              <div>
+                <dt>sabores na casa</dt>
+                <dd>{stats.total}</dd>
+              </div>
+              <div>
+                <dt>na vitrine hoje</dt>
+                <dd>{stats.onMenu}</dd>
+              </div>
+              <div>
+                <dt>sorbets sem laticínios</dt>
+                <dd>{stats.sorbets}</dd>
+              </div>
+            </dl>
           </div>
 
-          {/* Six flavors per slide; a carousel when there are more */}
-          <FlavorsCarousel flavors={filteredFlavors} onSelectFlavor={onSelectFlavor} />
+          <div className="vitrine-counter" aria-hidden="true">
+            <div className="vitrine-counter-scoops">
+              {counter.map((flavor, index) => (
+                <img
+                  key={flavor.id}
+                  src={flavor.scoopImage}
+                  alt=""
+                  className="vitrine-counter-scoop"
+                  style={{ '--i': index } as React.CSSProperties}
+                  decoding="async"
+                />
+              ))}
+            </div>
+            <TickRule tone="strong" className="vitrine-counter-rule" />
+          </div>
         </div>
       </section>
 
-      {/* CRIAÇÕES SAZONAIS DA SEMANA BANNER */}
-      <section
-        className="seasonal-creations-banner"
-        aria-labelledby="seasonal-heading"
-      >
-        <svg
-          viewBox="0 0 1440 80"
-          preserveAspectRatio="none"
-          aria-hidden="true"
-          className="seasonal-top-wave"
-        >
-          <path
-            d="M0,48 C180,82 340,72 520,42 C720,8 920,62 1140,32 C1280,12 1380,18 1440,48 L1440,80 L0,80 Z"
-            fill="#9E4734"
-          />
-          <path
-            d="M0,62 C210,18 410,65 650,55 C890,45 1110,75 1440,58 L1440,80 L0,80 Z"
-            fill="#3B0912"
-          />
-        </svg>
-
-        <div className="site-container seasonal-banner-inner">
-          <div className="seasonal-banner-copy">
-            <h2 id="seasonal-heading" className="seasonal-banner-title">
-              Criações Sazonais da Semana
-            </h2>
-            <p className="seasonal-banner-subtitle">
-              Feitos em pequenos lotes no nosso laboratório
+      <section id="sabores-catalogo" className="vitrine-catalog" aria-label="Catálogo de Sabores">
+        <div className="site-container">
+          <div className="vitrine-toolbar">
+            <div className="vitrine-filters" role="tablist" aria-label="Filtrar sabores por categoria">
+              {FLAVOR_CATEGORIES.map((cat) => {
+                const isActive = selectedCategory === cat.id;
+                return (
+                  <button
+                    key={cat.id}
+                    id={`vitrine-tab-${cat.id}`}
+                    type="button"
+                    role="tab"
+                    aria-selected={isActive}
+                    aria-controls="vitrine-grid"
+                    onClick={() => setSelectedCategory(cat.id)}
+                    className={`vitrine-chip ${isActive ? 'is-active' : ''}`}
+                  >
+                    <span>{cat.label}</span>
+                    {cat.sublabel && <span className="vitrine-chip-sub">{cat.sublabel}</span>}
+                  </button>
+                );
+              })}
+            </div>
+            <p className="vitrine-count" aria-live="polite">
+              {filteredFlavors.length} {filteredFlavors.length === 1 ? 'sabor' : 'sabores'}
             </p>
           </div>
 
-          <GelatoBowlIllustration className="seasonal-bowl-svg" />
-
-          <div className="seasonal-banner-cta">
-            <SafeExternalLink href={seasonalWhatsappHref} className="btn-coral">
-              <span>PEDIR PELO WHATSAPP</span>
-              <ArrowRight size={14} />
-            </SafeExternalLink>
+          <div
+            id="vitrine-grid"
+            className="vitrine-grid"
+            role="tabpanel"
+            aria-labelledby={`vitrine-tab-${selectedCategory}`}
+          >
+            {filteredFlavors.map((flavor, index) => (
+              <FlavorCard
+                key={flavor.id}
+                flavor={flavor}
+                featured={index === 0}
+                onSelect={openFlavor}
+              />
+            ))}
           </div>
         </div>
       </section>
+
+      <section className="vitrine-seasonal" aria-labelledby="seasonal-heading">
+        <TickRule tone="strong" />
+        <div className="site-container vitrine-seasonal-grid">
+          <ArchFrame
+            src="/assets/images/real/cremalab-outubro.webp"
+            alt="Copinho artesanal Crema Lab com gelato sazonal de Zucca Caramellata"
+            width={1024}
+            height={1536}
+            size="sm"
+            position="50% 45%"
+          />
+          <div className="vitrine-seasonal-copy">
+            <p className="vitrine-eyebrow">Edição limitada</p>
+            <h2 id="seasonal-heading" className="vitrine-seasonal-title">
+              Criações <em>sazonais</em> da semana
+            </h2>
+            <p>
+              Feitas em pequenos lotes no nosso laboratório, enquanto dura a fruta. Pergunte o que
+              está na vitrine hoje.
+            </p>
+            <SafeExternalLink href={seasonalWhatsappHref} className="btn-coral">
+              <span>PEDIR PELO WHATSAPP</span>
+              <ArrowRight size={14} aria-hidden="true" />
+            </SafeExternalLink>
+          </div>
+        </div>
+        <TickRule tone="strong" />
+      </section>
+
+      <PhotoCredits />
     </div>
   );
 }

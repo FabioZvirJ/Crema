@@ -27,3 +27,4 @@
 @import './components/header.css' layer(components);
 @import './components/footer.css' layer(components);
 @import './pages/home.css' layer(pages);
+@import './pages/flavors.css' layer(pages);

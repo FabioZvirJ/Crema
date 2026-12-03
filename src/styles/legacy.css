@@ -771,280 +771,6 @@ textarea {
 }
 
 /* ==========================================================================
-   SABORES PAGE: FILTER & CARDS
-   ========================================================================== */
-.flavors-catalog-section {
-  position: relative;
-  padding: 1.625rem 0 4.25rem;
-  background-color: var(--bg-cream);
-  overflow: hidden;
-}
-
-.flavors-lattice-right {
-  position: absolute;
-  right: -1.875rem;
-  top: -1.25rem;
-  width: 16.25rem;
-  height: 16.25rem;
-  color: #bfa992;
-  pointer-events: none;
-}
-
-.flavors-lattice-left {
-  position: absolute;
-  left: -2.5rem;
-  bottom: 5rem;
-  width: 15rem;
-  height: 15rem;
-  color: #bfa992;
-  pointer-events: none;
-}
-
-.flavors-filter-bar {
-  display: flex;
-  flex-wrap: wrap;
-  justify-content: center;
-  gap: 0.72rem;
-  margin-bottom: 2.5rem;
-}
-
-.flavor-filter-pill {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  justify-content: center;
-  min-width: 8.5rem;
-  padding: 0.56rem 1.25rem;
-  border-radius: 9999px;
-  border: 1px solid rgba(94, 70, 60, 0.34);
-  background-color: rgba(255, 252, 247, 0.72);
-  color: var(--text-primary);
-  cursor: pointer;
-  transition:
-    background-color 0.26s cubic-bezier(0.22, 1, 0.36, 1),
-    border-color 0.26s cubic-bezier(0.22, 1, 0.36, 1),
-    color 0.26s cubic-bezier(0.22, 1, 0.36, 1),
-    transform 0.26s cubic-bezier(0.22, 1, 0.36, 1),
-    box-shadow 0.26s cubic-bezier(0.22, 1, 0.36, 1);
-}
-
-.flavor-filter-pill:hover {
-  border-color: var(--accent-coral);
-  background-color: #ffffff;
-  transform: translateY(-2px);
-}
-
-.flavor-filter-pill:active {
-  transform: scale(0.97);
-}
-
-.flavor-filter-pill.active {
-  background-color: #d65b45;
-  border-color: #d65b45;
-  color: #ffffff;
-  box-shadow: var(--shadow-coral);
-}
-
-.filter-pill-main {
-  font-size: 0.71rem;
-  font-weight: 700;
-  letter-spacing: 0.05em;
-  text-transform: uppercase;
-}
-
-.filter-pill-sub {
-  font-size: 0.58rem;
-  opacity: 0.82;
-  line-height: 1.15;
-  margin-top: 1px;
-}
-
-.flavors-cards-grid {
-  display: grid;
-  grid-template-columns: repeat(3, 1fr);
-  column-gap: 1.85rem;
-  row-gap: 3.15rem;
-  max-width: 60rem;
-  margin: 0 auto;
-}
-
-.flavor-card {
-  position: relative;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-}
-
-.flavor-card-scoop-stage {
-  position: relative;
-  width: 16.5rem;
-  height: 10.8rem;
-  margin-bottom: -4.55rem;
-  z-index: 3;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-}
-
-.flavor-motif-svg {
-  position: absolute;
-  inset: -0.25rem -0.5rem 0;
-  width: calc(100% + 1rem);
-  height: 100%;
-  pointer-events: none;
-  z-index: 1;
-}
-
-.flavor-card-scoop-wrap {
-  /* No frame: the photo is cut to a scoop silhouette with a ruffled base */
-  width: 11.2rem;
-  height: 11.2rem;
-  position: relative;
-  z-index: 2;
-  filter: drop-shadow(0 9px 9px rgba(45, 20, 12, 0.24));
-  transition:
-    transform 0.42s cubic-bezier(0.22, 1, 0.36, 1),
-    filter 0.42s cubic-bezier(0.22, 1, 0.36, 1);
-}
-
-.flavors-slide .flavor-card:nth-child(even) .flavor-card-scoop-wrap {
-  transform: rotate(2deg);
-}
-
-.flavor-card:hover .flavor-card-scoop-wrap {
-  transform: translateY(-6px) scale(1.045);
-  filter: drop-shadow(0 16px 16px rgba(45, 20, 12, 0.28));
-}
-
-.flavor-card-scoop-img {
-  width: 100%;
-  height: 100%;
-  object-fit: cover;
-  display: block;
-}
-
-/* Transparent cut-out scoops keep their own outline. */
-.flavor-card-scoop-img.is-cutout {
-  object-fit: contain;
-}
-
-.flavor-card-plus-btn {
-  position: absolute;
-  right: 1.45rem;
-  bottom: 0.65rem;
-  z-index: 4;
-  width: 1.95rem;
-  height: 1.95rem;
-  border-radius: 50%;
-  border: 2px solid #fbf7f0;
-  background-color: #d0624d;
-  color: #ffffff;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  cursor: pointer;
-  box-shadow: 0 4px 12px rgba(176, 85, 63, 0.42);
-  transition:
-    transform 0.32s cubic-bezier(0.22, 1, 0.36, 1),
-    background-color 0.22s ease,
-    box-shadow 0.28s ease;
-}
-
-.flavor-card:hover .flavor-card-plus-btn,
-.flavor-card-plus-btn:hover,
-.flavor-card-plus-btn:focus-visible {
-  background-color: var(--accent-coral-hover);
-  transform: scale(1.1) rotate(90deg);
-  box-shadow: 0 6px 16px rgba(176, 85, 63, 0.48);
-}
-
-.flavor-card-surface {
-  position: relative;
-  width: 100%;
-  background-color: #fbf7f0;
-  border-radius: 1.15rem;
-  padding: 5.1rem 1.35rem 1.45rem;
-  text-align: center;
-  box-shadow: 0 10px 26px rgba(45, 20, 12, 0.08);
-  border: 1px solid rgba(255, 255, 255, 0.85);
-  cursor: pointer;
-  transition:
-    box-shadow 0.38s cubic-bezier(0.22, 1, 0.36, 1),
-    transform 0.38s cubic-bezier(0.22, 1, 0.36, 1),
-    border-color 0.32s ease;
-}
-
-.flavor-card:hover .flavor-card-surface {
-  box-shadow: 0 18px 36px rgba(45, 20, 12, 0.13);
-  border-color: rgba(207, 177, 140, 0.65);
-  transform: translateY(-4px);
-}
-
-.flavor-card-title {
-  font-family: var(--font-serif);
-  font-size: 1.42rem;
-  font-weight: 700;
-  letter-spacing: 0.02em;
-  text-transform: uppercase;
-  color: #3d1f18;
-  line-height: 1.1;
-}
-
-.flavor-card-desc {
-  font-size: 0.8rem;
-  color: var(--text-secondary);
-  margin-top: 0.45rem;
-  line-height: 1.42;
-}
-
-/* Seasonal Creations Banner */
-.seasonal-creations-banner {
-  position: relative;
-  background-color: #3b0912;
-  color: var(--text-on-dark);
-  padding: 6.25rem 0 3.5rem;
-  overflow: hidden;
-}
-
-.seasonal-top-wave {
-  position: absolute;
-  top: 0;
-  left: 0;
-  width: 100%;
-  height: 5.25rem;
-  pointer-events: none;
-  background-color: #ece1d3;
-}
-
-.seasonal-banner-inner {
-  position: relative;
-  z-index: 2;
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 2rem;
-}
-
-.seasonal-banner-title {
-  font-family: var(--font-serif);
-  font-size: clamp(2.1rem, 3.7vw, 3.3rem);
-  font-weight: 500;
-  line-height: 1.1;
-}
-
-.seasonal-banner-subtitle {
-  font-size: 1.05rem;
-  color: var(--text-on-dark-muted);
-  margin-top: 0.25rem;
-}
-
-.seasonal-bowl-svg {
-  width: 10rem;
-  height: 8.3rem;
-  flex-shrink: 0;
-}
-
-/* ==========================================================================
    UNIDADES PAGE
    ========================================================================== */
 .units-showcase-section {
@@ -2237,60 +1963,6 @@ textarea {
   opacity: 0.92;
 }
 
-/* Flavors carousel (six per slide) */
-.flavors-carousel {
-  max-width: 64rem;
-  margin: 0 auto;
-}
-
-.flavors-carousel-label {
-  text-align: center;
-  margin-bottom: 1.4rem;
-  font-size: 0.7rem;
-  font-weight: 600;
-  letter-spacing: 0.16em;
-  text-transform: uppercase;
-  color: var(--accent-terracotta);
-  animation: flavors-fade 0.7s ease both;
-}
-
-.flavors-carousel-viewport {
-  overflow: hidden;
-  padding: 0.5rem 1.25rem 1.5rem;
-}
-
-.flavors-carousel-track {
-  display: flex;
-  transition: transform 0.68s cubic-bezier(0.22, 1, 0.36, 1);
-  will-change: transform;
-}
-
-.flavors-slide {
-  flex: 0 0 100%;
-  /* Fill the whole track step (so slides line up), keep the cards 60rem wide */
-  max-width: none;
-  margin: 0;
-  padding-inline: max(0px, calc((100% - 60rem) / 2));
-  min-width: 0;
-  align-content: start;
-  align-items: stretch;
-  grid-auto-rows: auto;
-}
-
-.flavors-slide .flavor-card-surface {
-  flex: 1;
-}
-
-.flavors-slide .flavor-card {
-  opacity: 0;
-  transform: translateY(1.4rem);
-}
-
-.flavors-slide.is-active .flavor-card {
-  animation: flavors-rise 0.62s cubic-bezier(0.22, 1, 0.36, 1) both;
-  animation-delay: calc(var(--i, 0) * 55ms + 120ms);
-}
-
 @keyframes flavors-rise {
   from {
     opacity: 0;
@@ -2313,68 +1985,6 @@ textarea {
   }
 }
 
-.flavors-carousel-controls {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  gap: 1.1rem;
-  margin-top: 0.5rem;
-}
-
-.flavors-carousel-arrow {
-  width: 2.5rem;
-  height: 2.5rem;
-  border-radius: 50%;
-  border: 1px solid var(--border-warm-strong);
-  background: var(--bg-white-card);
-  color: var(--text-primary);
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  cursor: pointer;
-  transition: background-color 0.25s ease, color 0.25s ease, transform 0.25s ease;
-}
-
-.flavors-carousel-arrow:hover,
-.flavors-carousel-arrow:focus-visible {
-  background: var(--accent-coral);
-  border-color: var(--accent-coral);
-  color: #fff;
-  transform: scale(1.06);
-}
-
-.flavors-carousel-dots {
-  display: flex;
-  align-items: center;
-  gap: 0.55rem;
-}
-
-.flavors-carousel-dot {
-  width: 0.55rem;
-  height: 0.55rem;
-  border: 0;
-  padding: 0;
-  border-radius: 9999px;
-  background: rgba(94, 70, 60, 0.28);
-  cursor: pointer;
-  transition: width 0.45s cubic-bezier(0.22, 1, 0.36, 1), background-color 0.3s ease;
-}
-
-.flavors-carousel-dot.is-active {
-  width: 2rem;
-  background: var(--accent-coral);
-}
-
-.flavor-card-past {
-  margin-top: 0.55rem;
-  font-size: 0.64rem;
-  font-weight: 600;
-  letter-spacing: 0.1em;
-  text-transform: uppercase;
-  color: var(--accent-terracotta);
-  opacity: 0.85;
-}
-
 .modal-past-note {
   padding: 0.75rem 1rem;
   margin-bottom: 1rem;
@@ -2383,22 +1993,6 @@ textarea {
   color: var(--text-secondary);
   font-size: 0.8rem;
   line-height: 1.5;
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .flavors-carousel-track {
-    transition: none;
-  }
-
-  .flavors-slide .flavor-card {
-    opacity: 1;
-    transform: none;
-    animation: none !important;
-  }
-
-  .flavors-carousel-label {
-    animation: none;
-  }
 }
 
 @media (max-width: 960px) {
@@ -2449,10 +2043,6 @@ textarea {
     display: none;
   }
 
-  .flavors-cards-grid {
-    grid-template-columns: repeat(2, 1fr);
-  }
-
   .units-cards-grid,
   .contact-faq-grid {
     grid-template-columns: 1fr;
@@ -2465,7 +2055,6 @@ textarea {
 @media (max-width: 640px) {
   /* compact header: one-line logo, one-line CTA */
 
-  .flavors-cards-grid,
   .experience-photos-grid,
   .contact-row-two,
   .order-unit-grid,
@@ -2473,8 +2062,7 @@ textarea {
     grid-template-columns: 1fr;
   }
 
-  .sabores-hero-inner,
-  .seasonal-banner-inner {
+  .sabores-hero-inner {
     flex-direction: column;
     text-align: center;
   }
@@ -4495,16 +4083,6 @@ html:has(.site-header.is-hidden) .lab-chamber-panel {
 /* ==========================================================================
    Details added after the site audit
    ========================================================================== */
-
-/* Sabores card: ingredients line under the description */
-.flavor-card-ingredients {
-  margin-top: 0.5rem;
-  font-size: 0.7rem;
-  line-height: 1.4;
-  font-style: italic;
-  color: var(--accent-terracotta);
-  opacity: 0.88;
-}
 
 /* Home: secondary call-to-action that leads to the 3D Lab */
 

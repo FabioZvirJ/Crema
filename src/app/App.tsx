@@ -33,8 +33,7 @@ const REVEAL_SELECTORS = [
   '.ig-strip-head',
   '.ig-strip-grid',
   // Sabores
-  '.flavors-filter-bar',
-  '.seasonal-banner-inner',
+  '.vitrine-seasonal-grid',
   // Lab
   '.lab-protocol-bar',
   '.lab-presets-strip',
