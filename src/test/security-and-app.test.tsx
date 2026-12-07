@@ -57,9 +57,9 @@ describe('Crema Lab — Security Hardening Suite', () => {
     expect(getSafeHref('javascript:void(0)')).toBe('#');
 
     expect(isSafeExternalUrl('https://www.instagram.com/cremalabgelato')).toBe(true);
-    expect(isSafeExternalUrl('https://wa.me/5541999887766?text=Ola')).toBe(true);
+    expect(isSafeExternalUrl('https://wa.me/5541996528031?text=Ola')).toBe(true);
     expect(isSafeExternalUrl('mailto:financeiro@cremalab.com.br')).toBe(true);
-    expect(isSafeExternalUrl('tel:+5541999887766')).toBe(true);
+    expect(isSafeExternalUrl('tel:+5541996528031')).toBe(true);
 
     expect(isSafeExternalUrl('https://user:pass@www.instagram.com/cremalab')).toBe(false);
     expect(isSafeExternalUrl('https://www.instagram.com:8443/cremalab')).toBe(false);
@@ -71,7 +71,7 @@ describe('Crema Lab — Security Hardening Suite', () => {
     expect(sanitizeLiveInput('Oi <script>alert(1)</script> Mundo')).toBe('Oi alert(1) Mundo');
 
     const waUrl = buildSafeWhatsAppUrl('Olá <script>evil</script> Pistacchio');
-    expect(waUrl).toContain('https://wa.me/5541999887766?text=');
+    expect(waUrl).toContain('https://wa.me/5541996528031?text=');
     expect(waUrl).not.toContain('<script>');
   });
 
@@ -103,7 +103,7 @@ describe('Crema Lab — Security Hardening Suite', () => {
       category: 'eventos-casamentos',
       name: 'Bot User',
       email: 'bot@example.com',
-      phone: '41999887766',
+      phone: '41996528031',
       eventDetails: 'Casamento 100 pessoas',
       message: 'Quero orçamento completo para casamento.',
       websiteHoneypot: 'http://spam-bot.ru',
@@ -114,7 +114,7 @@ describe('Crema Lab — Security Hardening Suite', () => {
       category: 'eventos-casamentos',
       name: 'Maria Clara',
       email: 'maria.clara@exemplo.com.br',
-      phone: '(41) 99988-7766',
+      phone: '(41) 99652-8031',
       eventDetails: '15/12, Batel, 80 convidados',
       message: 'Gostaria de orçamento do carrinho para casamento em Curitiba.',
       websiteHoneypot: '',
