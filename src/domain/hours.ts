@@ -23,8 +23,8 @@ export type WeekHours = readonly [
 const range = (open: string, close: string): DayHours => ({ open, close });
 
 export const UNIT_HOURS: Readonly<Record<string, WeekHours>> = Object.freeze({
-  // Terça a sábado, 11h às 22h
-  batel: [null, null, range('11:00', '22:00'), range('11:00', '22:00'), range('11:00', '22:00'), range('11:00', '22:00'), range('11:00', '22:00')],
+  // Todos os dias, 11h às 21h
+  batel: [range('11:00', '21:00'), range('11:00', '21:00'), range('11:00', '21:00'), range('11:00', '21:00'), range('11:00', '21:00'), range('11:00', '21:00'), range('11:00', '21:00')],
   // Segunda a sábado, 10h às 22h; domingo, 12h às 20h
   barigui: [range('12:00', '20:00'), range('10:00', '22:00'), range('10:00', '22:00'), range('10:00', '22:00'), range('10:00', '22:00'), range('10:00', '22:00'), range('10:00', '22:00')],
   // Todos os dias, 10h às 22h

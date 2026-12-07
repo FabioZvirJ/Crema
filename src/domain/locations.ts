@@ -6,7 +6,7 @@ export const CURITIBA_UNITS: ReadonlyArray<LocationUnit> = Object.freeze([
     headerLabel: 'BATEL',
     name: 'Unidade Batel',
     address: 'Rua Deputado Antônio Baby, 18 - Batel, Curitiba - PR',
-    hoursPrimary: 'Terça a Sábado das 11h às 22h',
+    hoursPrimary: 'Diariamente, das 11h às 21h',
     image: '/assets/images/real/fachada-batel-juan.webp',
     imagePosition: '50% 40%',
     tags: [

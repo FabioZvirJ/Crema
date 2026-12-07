@@ -1,5 +1,16 @@
 import { describe, expect, it } from 'vitest';
-import { UNIT_HOURS, formatHour, localTime, networkStatus, openStatus } from '@/domain/hours';
+import {
+  UNIT_HOURS,
+  formatHour,
+  localTime,
+  networkStatus,
+  openStatus,
+  type WeekHours,
+} from '@/domain/hours';
+
+const day = { open: '11:00', close: '22:00' };
+/** Closed on Sunday and Monday. */
+const TUESDAY_TO_SATURDAY: WeekHours = [null, null, day, day, day, day, day];
 
 /** Builds a Date for a Curitiba wall-clock moment (UTC-3, no DST). 2026-12-07 is a Monday. */
 function curitiba(day: 'dom' | 'seg' | 'ter' | 'qua' | 'qui' | 'sex' | 'sab', hhmm: string): Date {
@@ -24,29 +35,29 @@ describe('formatHour', () => {
 });
 
 describe('openStatus', () => {
-  const batel = UNIT_HOURS.batel!;
+  const week = TUESDAY_TO_SATURDAY;
 
   it('is open during service and says when it closes', () => {
-    const status = openStatus(batel, localTime(curitiba('qua', '15:00')));
+    const status = openStatus(week, localTime(curitiba('qua', '15:00')));
     expect(status.open).toBe(true);
     expect(status.label).toBe('Aberto até 22h');
   });
 
   it('opens exactly on the opening minute and closes exactly on the closing minute', () => {
-    expect(openStatus(batel, localTime(curitiba('qua', '11:00'))).open).toBe(true);
-    expect(openStatus(batel, localTime(curitiba('qua', '10:59'))).open).toBe(false);
-    expect(openStatus(batel, localTime(curitiba('qua', '21:59'))).open).toBe(true);
-    expect(openStatus(batel, localTime(curitiba('qua', '22:00'))).open).toBe(false);
+    expect(openStatus(week, localTime(curitiba('qua', '11:00'))).open).toBe(true);
+    expect(openStatus(week, localTime(curitiba('qua', '10:59'))).open).toBe(false);
+    expect(openStatus(week, localTime(curitiba('qua', '21:59'))).open).toBe(true);
+    expect(openStatus(week, localTime(curitiba('qua', '22:00'))).open).toBe(false);
   });
 
   it('says "hoje" before opening, and "amanhã" after closing', () => {
-    expect(openStatus(batel, localTime(curitiba('qua', '09:00'))).label).toBe('Fechado, abre hoje às 11h');
-    expect(openStatus(batel, localTime(curitiba('qua', '23:00'))).label).toBe('Fechado, abre amanhã às 11h');
+    expect(openStatus(week, localTime(curitiba('qua', '09:00'))).label).toBe('Fechado, abre hoje às 11h');
+    expect(openStatus(week, localTime(curitiba('qua', '23:00'))).label).toBe('Fechado, abre amanhã às 11h');
   });
 
-  it('skips closed days: Batel is closed on Sunday and Monday', () => {
-    expect(openStatus(batel, localTime(curitiba('sab', '23:00'))).label).toBe('Fechado, abre terça às 11h');
-    expect(openStatus(batel, localTime(curitiba('seg', '12:00'))).open).toBe(false);
+  it('skips closed days', () => {
+    expect(openStatus(week, localTime(curitiba('sab', '23:00'))).label).toBe('Fechado, abre terça às 11h');
+    expect(openStatus(week, localTime(curitiba('seg', '12:00'))).open).toBe(false);
   });
 
   it('uses the Sunday hours of Barigui (12h às 20h)', () => {
@@ -59,7 +70,7 @@ describe('openStatus', () => {
 
 describe('networkStatus', () => {
   it('is open while any unit is, using the latest closing time', () => {
-    // Sunday 20:30: Batel closed, Barigui closed (20h), Mueller open until 22h
+    // Sunday 20:30: Batel open until 21h, Barigui closed (20h), Mueller open until 22h
     const status = networkStatus(localTime(curitiba('dom', '20:30')));
     expect(status.open).toBe(true);
     expect(status.label).toBe('Aberto até 22h');
