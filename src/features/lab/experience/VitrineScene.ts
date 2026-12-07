@@ -33,7 +33,8 @@ import {
 import { damp } from '../scene/math';
 import { FrameBudget } from '../scene/frameBudget';
 import { createKitchen, createLamps, createPothos } from '../scene/set/props';
-import { createCounter } from '../scene/set/counter';
+import { createCounter, createGlassSweep } from '../scene/set/counter';
+import { createSweepTexture } from '../scene/set/textures';
 import { createTubRow, type Tub } from '../scene/set/tubs';
 import { serveDuration, servePose } from './serveMotion';
 
@@ -791,25 +792,7 @@ export class VitrineScene {
   private buildVitrine(): void {
     const counter = createCounter(this.disposables);
     this.scene.add(counter);
-    const glass = counter.userData.glass as THREE.Mesh | undefined;
-    if (glass) {
-      const sweep = new THREE.Mesh(
-        glass.geometry,
-        new THREE.MeshBasicMaterial({
-          map: this.own(createSweepTexture()),
-          transparent: true,
-          blending: THREE.AdditiveBlending,
-          depthWrite: false,
-          opacity: 0,
-        })
-      );
-      sweep.rotation.copy(glass.rotation);
-      sweep.position.copy(glass.position);
-      sweep.scale.copy(glass.scale).multiplyScalar(1.004);
-      sweep.renderOrder = 4;
-      this.sweep = sweep;
-      counter.add(sweep);
-    }
+    this.sweep = createGlassSweep(counter, this.own(createSweepTexture()));
 
     // the tubs: two rows, tilted towards the guest, heaped like in an Italian vitrine
     const row = createTubRow({
@@ -953,25 +936,6 @@ function createSpillTexture(): THREE.CanvasTexture {
   ctx.fillRect(-128, -128, 256, 400);
   const tex = new THREE.CanvasTexture(canvas);
   tex.colorSpace = THREE.SRGBColorSpace;
-  return tex;
-}
-
-/** One soft band across the glass, moved along the counter by its offset. */
-function createSweepTexture(): THREE.CanvasTexture {
-  const canvas = document.createElement('canvas');
-  canvas.width = 8;
-  canvas.height = 256;
-  const ctx = canvas.getContext('2d')!;
-  const band = ctx.createLinearGradient(0, 96, 0, 160);
-  band.addColorStop(0, 'rgba(255,250,240,0)');
-  band.addColorStop(0.5, 'rgba(255,250,240,0.9)');
-  band.addColorStop(1, 'rgba(255,250,240,0)');
-  ctx.fillStyle = band;
-  ctx.fillRect(0, 96, 8, 64);
-  const tex = new THREE.CanvasTexture(canvas);
-  tex.colorSpace = THREE.SRGBColorSpace;
-  tex.wrapS = THREE.ClampToEdgeWrapping;
-  tex.wrapT = THREE.ClampToEdgeWrapping;
   return tex;
 }
 

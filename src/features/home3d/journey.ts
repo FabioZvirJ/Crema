@@ -4,7 +4,10 @@
  * can jump to any moment (reduced motion, a screenshot, the back button).
  *
  * World units: the facade is on the plane z = 0 facing +z, the door is at x = 0, the street is
- * at z > 0 and the room goes back to negative z. The gelatiere stands behind the counter.
+ * at z > 0 and the room goes back to negative z, to the counter and then the arch of the lab.
+ *
+ * Four acts in one continuous take: the pavement and the facade, the arch of the door, a lateral
+ * travelling along the vitrine, and the invitation at the arch of the lab.
  */
 
 export type Vec3 = readonly [number, number, number];
@@ -24,20 +27,22 @@ export const COUNTER_Z = -5.6;
  * never bounces, and it is slowest exactly at the first and the last frame.
  */
 export const SHOTS: ReadonlyArray<Shot> = Object.freeze([
-  // the whole house, a little from above and to the side: a model on a table
+  // 01 the whole house, a little from above and to the side: a model on a table
   { p: 0, position: [7, 7.4, 26.5], target: [0.8, 2.6, 0], fov: 26 },
-  // walking up the street
-  { p: 0.22, position: [2.4, 3.7, 11], target: [0, 2.5, -0.5], fov: 31 },
-  // in front of the door
-  { p: 0.38, position: [0.3, 2.5, 5.2], target: [0, 2.2, -3], fov: 37 },
+  // closer to the facade, from the side, where the relief of the panels reads
+  { p: 0.2, position: [-3.4, 3.8, 12.6], target: [-1.2, 3.1, 0], fov: 30 },
+  // 02 in front of the door
+  { p: 0.34, position: [0.2, 2.5, 5.6], target: [0, 2.2, -3], fov: 37 },
   // through the arch
-  { p: 0.5, position: [0, 2.5, 1.7], target: [0, 2.1, -5], fov: 40 },
-  // inside the doorway: the whole vitrine
-  { p: 0.64, position: [0, 3.1, -0.1], target: [0, 2.15, -5.6], fov: 36 },
-  // closer to the ledge
-  { p: 0.82, position: [-0.55, 3.3, -0.6], target: [-0.5, 2.8, -6], fov: 34 },
-  // the gelatiere and the cone
-  { p: 1, position: [-0.45, 3.35, -1.0], target: [-0.45, 3.0, -6.1], fov: 34 },
+  { p: 0.44, position: [0, 2.5, 1.7], target: [0, 2.1, -5], fov: 40 },
+  // just inside, turning to the left end of the vitrine
+  { p: 0.52, position: [-0.5, 2.9, -0.5], target: [-1.4, 2.1, -5.6], fov: 38 },
+  // 03 the travelling: from one end of the vitrine to the other
+  { p: 0.61, position: [-2.0, 3.2, -1.5], target: [-2.2, 1.85, -5.6], fov: 36 },
+  { p: 0.81, position: [2.0, 3.2, -1.5], target: [2.2, 1.85, -5.6], fov: 36 },
+  // 04 back to the middle, looking up to the lit arch of the lab
+  { p: 0.93, position: [0, 3.2, -0.8], target: [0, 3.05, -8.8], fov: 38 },
+  { p: 1, position: [0, 3.2, -1.5], target: [0, 3.1, -8.8], fov: 38 },
 ]);
 
 export interface CameraState {
@@ -119,32 +124,21 @@ export function lampGlowAt(progress: number, index: number): number {
   return smooth(start, start + 0.07, progress);
 }
 
-/**
- * The pinned hero has two parts: the walk (the camera, from the street to the counter) and then the
- * serve (the gelatiere makes a cone while the camera holds). Both follow the scroll, so the section
- * never lets go before the cone is done; the serve gets a long stretch of its own so it never rushes
- * (BatelScene also caps its pace), and a short hold at the very end shows the finished cone.
- */
-export const WALK_SHARE = 0.55;
-export const SERVE_SHARE = 0.4;
-
-export function splitProgress(section: number): { readonly walk: number; readonly serve: number } {
-  const s = Math.min(1, Math.max(0, section));
-  return {
-    walk: Math.min(1, s / WALK_SHARE),
-    serve: Math.min(1, Math.max(0, (s - WALK_SHARE) / SERVE_SHARE)),
-  };
-}
-
-/** The four beats of text laid over the scene, each fading in and out by progress. */
+/** The title and one line of text per act, each fading in and out by progress. */
 export const BEATS = Object.freeze([
-  { id: 'title', from: 0, fadeIn: 0.0, hold: 0.08, fadeOut: 0.17 },
-  { id: 'escola', from: 0.28, fadeIn: 0.33, hold: 0.45, fadeOut: 0.5 },
-  { id: 'vitrine', from: 0.56, fadeIn: 0.6, hold: 0.74, fadeOut: 0.79 },
-  { id: 'entrar', from: 0.84, fadeIn: 0.89, hold: 1.1, fadeOut: 1.2 },
+  { id: 'title', from: 0, fadeIn: 0.0, hold: 0.06, fadeOut: 0.12 },
+  { id: 'fachada', from: 0.12, fadeIn: 0.16, hold: 0.23, fadeOut: 0.28 },
+  { id: 'escola', from: 0.3, fadeIn: 0.34, hold: 0.47, fadeOut: 0.52 },
+  { id: 'vitrine', from: 0.58, fadeIn: 0.62, hold: 0.77, fadeOut: 0.82 },
+  { id: 'entrar', from: 0.86, fadeIn: 0.91, hold: 1.1, fadeOut: 1.2 },
 ] as const);
 
 export type BeatId = (typeof BEATS)[number]['id'];
+
+/** Which of the four acts is on screen: 0 pavement, 1 arch, 2 vitrine, 3 invitation. */
+export function actAt(progress: number): 0 | 1 | 2 | 3 {
+  return progress < 0.29 ? 0 : progress < 0.55 ? 1 : progress < 0.84 ? 2 : 3;
+}
 
 export function beatOpacity(progress: number, id: BeatId): number {
   const b = BEATS.find((beat) => beat.id === id)!;

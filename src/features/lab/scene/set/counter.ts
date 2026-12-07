@@ -8,6 +8,22 @@ import { createFacadeTexture, createGlassGlintTexture } from './textures';
  * band, steel inside, honed ledge and the curved glass with its long reflections. Origin on the
  * floor, centred on the counter, front towards +z.
  */
+/** A second skin over the curved glass, for the band of light that runs along it. Starts invisible. */
+export function createGlassSweep(counter: THREE.Group, map: THREE.Texture): THREE.Mesh | null {
+  const glass = counter.userData.glass as THREE.Mesh | undefined;
+  if (!glass) return null;
+  const sweep = new THREE.Mesh(
+    glass.geometry,
+    new THREE.MeshBasicMaterial({ map, transparent: true, blending: THREE.AdditiveBlending, depthWrite: false, opacity: 0 })
+  );
+  sweep.rotation.copy(glass.rotation);
+  sweep.position.copy(glass.position);
+  sweep.scale.copy(glass.scale).multiplyScalar(1.004);
+  sweep.renderOrder = 4;
+  counter.add(sweep);
+  return sweep;
+}
+
 /**
  * `glare` scales the reflections on the curved glass: 1 in the Lab, where the camera stands back,
  * lower when the camera comes close enough for the reflection to read as fog over the gelato.

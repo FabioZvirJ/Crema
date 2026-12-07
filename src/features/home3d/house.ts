@@ -4,10 +4,10 @@ import { WORDMARK_PATH } from '@/components/visuals/BrandLogo';
 import { getFlavorLook } from '@/features/lab/scene/flavorLook';
 import { createGelatoMaterial } from '@/features/lab/scene/gelatoMaterial';
 import { buildConeGeometry } from '@/features/lab/scene/geometry';
-import { createCounter } from '@/features/lab/scene/set/counter';
-import { PALETTE, STATION_X, GLASS_TOP, LEDGE_Z } from '@/features/lab/scene/set/palette';
+import { createCounter, createGlassSweep } from '@/features/lab/scene/set/counter';
+import { PALETTE } from '@/features/lab/scene/set/palette';
 import { createKitchen, createLamps, createPothos } from '@/features/lab/scene/set/props';
-import { createFacadeTexture } from '@/features/lab/scene/set/textures';
+import { createFacadeTexture, createSweepTexture } from '@/features/lab/scene/set/textures';
 import { createTubRow, type Tub } from '@/features/lab/scene/set/tubs';
 import {
   createCrystalNormal,
@@ -24,7 +24,7 @@ import { mergeStatic } from './mergeStatic';
 /**
  * "A casa em miniatura": the Batel house as a model on a table. A terracotta facade with the
  * diamond relief, ochre awnings and arches, a cutaway room with the cacos floor, the vitrine and
- * the gelatiere. Soft shapes, matte "clay" materials, only the colours of the brand.
+ * the arch of the lab at the back. Soft shapes, matte "clay" materials, only the colours of the brand.
  *
  * `buildHouse` only builds objects; the scene (light, camera, loop) lives in BatelScene.
  */
@@ -57,8 +57,10 @@ export interface House {
   readonly sunbeam: THREE.Mesh;
   /** Soft floating dust motes catching the salon light as you step inside. */
   readonly motes: THREE.Points;
-  /** Where the served cone waits on the ledge, in the world. */
-  readonly station: THREE.Vector3;
+  /** The band of light that runs along the vitrine's glass while the camera travels past it. */
+  readonly sweep: THREE.Mesh | null;
+  /** The lit arch of the lab on the back wall, which brightens at the end of the walk. */
+  readonly labArch: THREE.MeshStandardMaterial;
   setBoard(lines: ReadonlyArray<string>): void;
   readonly disposables: Array<{ dispose(): void }>;
 }
@@ -357,6 +359,7 @@ export function buildHouse(options: HouseOptions): House {
   wainscot.position.set(0, 0.65, BACK_Z + 0.01);
   root.add(wainscot);
 
+  let labArch: THREE.MeshStandardMaterial | null = null;
   // vaulted niches on the back wall: the middle one is the doorway to the lab
   for (const [x, w, h] of [
     [0, 3.4, 4.9],
@@ -382,9 +385,18 @@ export function buildHouse(options: HouseOptions): House {
       )
     );
     niche.position.z = BACK_Z + 0.03;
+    if (doorway) labArch = niche.material as THREE.MeshStandardMaterial;
     root.add(outline, niche);
   }
   root.add(createKitchen(BACK_Z));
+
+  // the sign hung in the middle arch: this is the way to the lab
+  const labSign = new THREE.Mesh(
+    own(new THREE.CircleGeometry(0.62, 48)),
+    own(new THREE.MeshBasicMaterial({ map: own(createLabSignTexture()), transparent: true }))
+  );
+  labSign.position.set(0, 2.95, BACK_Z + 0.06);
+  root.add(labSign);
 
   // shelves of cones in the side niches
   const waffle = createWaffleTextures();
@@ -430,12 +442,14 @@ export function buildHouse(options: HouseOptions): House {
     }
   });
 
-  // ------------------------------------------------------------------ the counter, the tubs, the gelatiere
+  // ------------------------------------------------------------------ the counter and the tubs
   const inner = new THREE.Group();
   inner.position.z = COUNTER_Z;
   root.add(inner);
   // the camera walks up to the glass here: a softer reflection, so it never fogs the gelato
-  inner.add(createCounter(disposables, 0.3));
+  const counter = createCounter(disposables, 0.3);
+  inner.add(counter);
+  const sweep = createGlassSweep(counter, own(createSweepTexture()));
 
   const surface = createGelatoSurface();
   own(surface.normal);
@@ -533,7 +547,8 @@ export function buildHouse(options: HouseOptions): House {
   root.add(motes);
 
   // bake what never moves: fewer draw calls (the awnings, lamps, glass, sunbeam and motes stay apart)
-  for (const geometry of mergeStatic(root, [lamps, ...awnings, sunbeam, motes, tableShadow])) own(geometry);
+  const apart = [lamps, ...awnings, sunbeam, motes, tableShadow, ...(sweep ? [sweep] : [])];
+  for (const geometry of mergeStatic(root, apart)) own(geometry);
 
   return {
     root,
@@ -542,7 +557,8 @@ export function buildHouse(options: HouseOptions): House {
     steam,
     sunbeam,
     motes,
-    station: new THREE.Vector3(STATION_X, GLASS_TOP + 0.05, COUNTER_Z + LEDGE_Z),
+    sweep,
+    labArch: labArch!,
     setBoard: board.setText,
     disposables,
   };
@@ -673,6 +689,32 @@ function createWordmarkTexture(): THREE.CanvasTexture {
 }
 
 /** Ochre and cream stripes with a scalloped hem (the hem is the alpha). */
+/** The round ochre "lab" plate, the same as on the door of the Lab section. */
+function createLabSignTexture(): THREE.CanvasTexture {
+  const canvas = document.createElement('canvas');
+  canvas.width = 256;
+  canvas.height = 256;
+  const ctx = canvas.getContext('2d')!;
+  ctx.fillStyle = PALETTE.ochre;
+  ctx.beginPath();
+  ctx.arc(128, 128, 126, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.strokeStyle = PALETTE.cream;
+  ctx.lineWidth = 6;
+  ctx.beginPath();
+  ctx.arc(128, 128, 108, 0, Math.PI * 2);
+  ctx.stroke();
+  ctx.fillStyle = PALETTE.ink;
+  ctx.textAlign = 'center';
+  ctx.textBaseline = 'middle';
+  ctx.font = 'italic 600 112px "Cormorant Garamond Variable", "Cormorant Garamond", Georgia, serif';
+  ctx.fillText('lab', 128, 120);
+  const tex = new THREE.CanvasTexture(canvas);
+  tex.colorSpace = THREE.SRGBColorSpace;
+  tex.anisotropy = 4;
+  return tex;
+}
+
 function createAwningTexture(): THREE.CanvasTexture {
   const W = 512;
   const H = 256;

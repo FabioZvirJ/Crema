@@ -11,7 +11,6 @@ declare global {
   interface Window {
     __batel?: {
       setProgress: (p: number) => void;
-      setServe: (q: number) => void;
       setOpen: (open: boolean) => void;
       advance: (seconds: number) => void;
       stop: () => void;
@@ -32,7 +31,6 @@ export function BatelBench() {
     const ids = FLAVORS_CATALOG.map((f) => f.id);
     const scene = new BatelScene(canvas, {
       flavorIds: ids,
-      serveIds: ['frutas-vermelhas', 'cuca-doce-de-leite'],
       reducedMotion: false,
       lowPower: false,
     });
@@ -41,7 +39,6 @@ export function BatelBench() {
     window.addEventListener('resize', fit);
     window.__batel = {
       setProgress: (p) => scene.setProgress(p, true),
-      setServe: (q) => scene.setServe(q),
       setOpen: (open) => scene.setOpen(open),
       advance: (seconds) => scene.advance(seconds),
       stop: () => scene.stop(),

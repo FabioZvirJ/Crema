@@ -26,6 +26,23 @@ export function createGlassGlintTexture(): THREE.CanvasTexture {
 }
 
 
+/** One soft band across the curved glass, moved along the counter by the texture's offset. */
+export function createSweepTexture(): THREE.CanvasTexture {
+  const canvas = document.createElement('canvas');
+  canvas.width = 8;
+  canvas.height = 256;
+  const ctx = canvas.getContext('2d')!;
+  const band = ctx.createLinearGradient(0, 96, 0, 160);
+  band.addColorStop(0, 'rgba(255,250,240,0)');
+  band.addColorStop(0.5, 'rgba(255,250,240,0.9)');
+  band.addColorStop(1, 'rgba(255,250,240,0)');
+  ctx.fillStyle = band;
+  ctx.fillRect(0, 96, 8, 64);
+  const tex = new THREE.CanvasTexture(canvas);
+  tex.colorSpace = THREE.SRGBColorSpace;
+  return tex;
+}
+
 /** Terracotta with the pressed diamond relief of the Batel facade. */
 export function createFacadeTexture(repeatX: number, repeatY: number): THREE.CanvasTexture {
   const size = 128;

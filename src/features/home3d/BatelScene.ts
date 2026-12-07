@@ -1,42 +1,19 @@
 import * as THREE from 'three';
-import { getFlavorLook } from '@/features/lab/scene/flavorLook';
-import { createGelatoMaterial } from '@/features/lab/scene/gelatoMaterial';
-import {
-  BALL_CENTER,
-  CONE_H,
-  CONE_R,
-  VESSEL_TOP,
-  buildConeGeometry,
-  buildScoopGeometry,
-  scoopRestY,
-} from '@/features/lab/scene/geometry';
 import { springTo, type Spring } from '@/features/lab/scene/math';
 import { FrameBudget } from '@/features/lab/scene/frameBudget';
-import { CHEF_STATION_X, PALETTE, SERVE_SCALE } from '@/features/lab/scene/set/palette';
 import { createStudioEnvironment } from '@/features/lab/scene/studio';
-import {
-  createCrystalNormal,
-  createGelatoSurface,
-  createScoopTexture,
-  createShadowTexture,
-  createWaffleTextures,
-  hashString,
-} from '@/features/lab/scene/textures';
-import { PRESENT_DURATION, SCOOP_DURATION, servePose } from '@/features/lab/experience/serveMotion';
 import { buildHouse, type House } from './house';
 import { Post } from './post';
-import { cameraAt, lampGlowAt } from './journey';
+import { actAt, cameraAt, lampGlowAt } from './journey';
 
 /**
- * "A casa em miniatura": the Batel house as a model, a camera that walks through it as `p` goes
- * from 0 to 1, and the gelatiere serving a cone at the end. Pure function of the scroll progress
- * (plus a slow clock for the little things that breathe), so any moment can be rendered on demand.
+ * "A casa em miniatura": the Batel house as a model and a camera that walks through it as `p` goes
+ * from 0 to 1. Pure function of the scroll progress (plus a slow clock for the little things that
+ * breathe), so any moment can be rendered on demand.
  */
 
 export interface BatelOptions {
   readonly flavorIds: ReadonlyArray<string>;
-  /** The flavors of the cone that is served, in order. */
-  readonly serveIds: ReadonlyArray<string>;
   readonly reducedMotion: boolean;
   readonly lowPower: boolean;
 }
@@ -51,13 +28,7 @@ const NIGHT_SKY = new THREE.Color('#5d5566');
 const STREET_KEY_COLOR = new THREE.Color(0xfff4ea);
 const SALON_KEY_COLOR = new THREE.Color(0xffebd0);
 
-const SERVE_AT = { x: 0, y: 2.05, z: -6.22 } as const;
 const clamp = THREE.MathUtils.clamp;
-/** The performance runs a little slower than in the Lab: here it is watched, not waited for. */
-/** The serve follows the scroll, but never faster than this (seconds of choreography per second). */
-const SERVE_PACE_MAX = 1.6;
-/** Scrolling back up puts things away quicker. */
-const SERVE_REWIND_MAX = 4;
 const smooth = (a: number, b: number, x: number) => {
   const t = clamp((x - a) / (b - a), 0, 1);
   return t * t * (3 - 2 * t);
@@ -73,14 +44,8 @@ export class BatelScene {
   private readonly fill: THREE.DirectionalLight;
   private readonly hemi: THREE.HemisphereLight;
   private readonly background = new THREE.Color();
-  private readonly served = new THREE.Group();
-  private readonly carry: THREE.Mesh;
-  private readonly stack: THREE.Mesh[] = [];
-  private readonly scoopGeometry = buildScoopGeometry(47);
-  private readonly serveIds: ReadonlyArray<string>;
-  private readonly materials = new Map<string, THREE.MeshPhysicalMaterial>();
-  private readonly surface = createGelatoSurface();
-  private readonly crystal = createCrystalNormal();
+  /** A low warm light that grazes the facade, so the pressed relief of the panels reads. */
+  private readonly rake = new THREE.PointLight(0xffe6c4, 0, 9, 1.4);
   private readonly options: BatelOptions;
   private post: Post | null = null;
   private debugShot: { position: [number, number, number]; target: [number, number, number]; fov: number } | null = null;
@@ -96,9 +61,6 @@ export class BatelScene {
   private pointer = new THREE.Vector2();
   private awning = 1;
   private time = 0;
-  /** Seconds into the serving performance: it plays in real time once the camera is at the counter. */
-  private serveClock = 0;
-  private serveTarget = 0;
   private raf = 0;
   private running = false;
   private lastFrame = 0;
@@ -149,32 +111,8 @@ export class BatelScene {
     });
     this.scene.add(this.house.root);
 
-    // the gelato being served, on the ledge behind the glass
-    this.served.position.set(SERVE_AT.x, SERVE_AT.y, SERVE_AT.z);
-    this.served.scale.setScalar(SERVE_SCALE);
-    this.served.add(this.buildCone());
-    this.scene.add(this.served);
-    this.buildServedShadow();
-
-    const wanted = options.serveIds.filter((id) => options.flavorIds.includes(id));
-    this.serveIds = wanted.length > 0 ? wanted : options.flavorIds.slice(0, 2);
-    for (const id of this.serveIds) {
-      const mesh = new THREE.Mesh(this.scoopGeometry, this.gelatoMaterial(id));
-      mesh.castShadow = true;
-      mesh.receiveShadow = true;
-      mesh.rotation.y = (hashString(id) % 628) / 100;
-      mesh.visible = false;
-      this.served.add(mesh);
-      this.stack.push(mesh);
-    }
-    this.stack.forEach((mesh, i) => {
-      mesh.position.set(0, scoopRestY(VESSEL_TOP['casquinha-artesanal'], i), 0);
-      if (mesh.morphTargetInfluences) mesh.morphTargetInfluences[0] = i > 0 ? 0.85 : 0;
-    });
-    this.carry = new THREE.Mesh(this.scoopGeometry, this.gelatoMaterial(this.serveIds[0] ?? 'pistacchio'));
-    this.carry.castShadow = true;
-    this.carry.visible = false;
-    this.scene.add(this.carry);
+    this.rake.position.set(-3, 3.4, 1.1);
+    this.scene.add(this.rake);
 
     this.post = new Post(this.renderer, this.scene, this.camera, { lowPower: options.lowPower });
     this.apply();
@@ -208,13 +146,6 @@ export class BatelScene {
       this.walk.x = this.target;
       this.walk.v = 0;
     }
-    if (!this.running) this.render();
-  }
-
-  /** How far the gelatiere is in serving the cone, 0…1 (the second part of the pinned hero). */
-  setServe(q: number, immediate = false): void {
-    this.serveTarget = clamp(q, 0, 1);
-    if (immediate || this.options.reducedMotion) this.serveClock = this.serveTarget * this.serveTotal();
     if (!this.running) this.render();
   }
 
@@ -305,11 +236,6 @@ export class BatelScene {
     });
     for (const item of this.house.disposables) item.dispose();
     for (const item of this.disposables) item.dispose();
-    this.scoopGeometry.dispose();
-    this.surface.normal.dispose();
-    this.surface.roughness.dispose();
-    this.crystal.dispose();
-    for (const m of this.materials.values()) m.dispose();
     this.scene.environment?.dispose();
     this.renderer.dispose();
     this.renderer.forceContextLoss();
@@ -354,17 +280,6 @@ export class BatelScene {
     this.night += ((this.open ? 0 : 1) - this.night) * settle;
     this.awning += ((this.open ? 1 : 0) - this.awning) * settle;
     this.pointer.lerp(this.pointerTarget, 1 - Math.exp(-dt * 3));
-    // the gelatiere serves as you scroll, easing towards where the scroll is, never faster than a calm
-    // pace (a quick flick plays out over a few seconds instead of jumping)
-    const goal = this.serveTarget * this.serveTotal();
-    if (this.options.reducedMotion) {
-      this.serveClock = goal;
-    } else {
-      const gap = goal - this.serveClock;
-      const cap = (gap > 0 ? SERVE_PACE_MAX : SERVE_REWIND_MAX) * dt;
-      const step = gap * (1 - Math.exp(-dt * 2.5));
-      this.serveClock += Math.abs(gap) < 0.002 ? gap : clamp(step, -cap, cap);
-    }
     this.apply();
   }
 
@@ -381,7 +296,7 @@ export class BatelScene {
     const side = aspect >= 1.2;
     // the copy keeps the left column from start to end, so the scene always leans right
     const shiftX = side ? 0.13 + 0.03 * smooth(0.25, 0.5, p) : 0;
-    const shiftY = side ? 0 : 0.13 * (1 - smooth(0.78, 1, p));
+    const shiftY = side ? 0 : 0.13 * (1 - 0.5 * smooth(0.86, 1, p));
     // the whole-house shot needs more room on a phone than the shots inside
     const widenMax = THREE.MathUtils.lerp(2.9, 2.1, smooth(0.15, 0.4, p));
     const widen = clamp(1.78 / aspect, 1, widenMax) * (1 + shiftX * 1.5 * (1 - smooth(0.15, 0.4, p)));
@@ -397,8 +312,7 @@ export class BatelScene {
     this.camera.position.set(
       cam.position[0] + (this.pointer.x * 0.9 + breath) * wide,
       cam.position[1] - this.pointer.y * 0.4 * wide,
-      // while she serves, the camera leans in a little towards the cone
-      cam.position[2] - 0.35 * smooth(0, 1, this.serveClock / this.serveTotal())
+      cam.position[2]
     );
     this.camera.lookAt(...cam.target);
     // the copy sits beside the house on wide screens (the house moves right while the title is
@@ -470,90 +384,30 @@ export class BatelScene {
     this.post?.setBloom(0.42 + 0.22 * inside + 0.32 * this.night);
     this.post?.setVignette(0.08 + 0.14 * inside);
 
-    this.applyServe();
+    this.applyActs(p, open, wide);
   }
 
-  private applyServe(): void {
-    const tubXs = this.serveIds.map((id) => this.house.tubs.find((t) => t.id === id)?.top.x ?? 0);
-    const pose = servePose(this.serveClock, tubXs, CHEF_STATION_X);
+  /** The light of each act: on the facade, along the glass, and in the arch of the lab. */
+  private applyActs(p: number, open: number, wide: number): void {
+    // 01: the grazing light crosses the facade, following the pointer while the house is still far
+    const street = (1 - smooth(0.24, 0.36, p)) * open;
+    const along = smooth(0.04, 0.24, p);
+    const drift = this.options.reducedMotion ? 0 : Math.sin(this.time * 0.45) * 1.2 * (1 - along);
+    this.rake.position.x = THREE.MathUtils.lerp(-4.6 + this.pointer.x * 3 * wide + drift, 1.5, along);
+    this.rake.intensity = (7 + 9 * smooth(0.08, 0.18, p)) * street;
 
-    this.stack.forEach((mesh, i) => {
-      mesh.visible = i < pose.placed;
-    });
-    const id = this.serveIds[pose.scoop];
-    if (id && (pose.ball > 0 || (pose.placing > 0 && pose.placing < 1))) {
-      this.carry.visible = true;
-      this.carry.material = this.gelatoMaterial(id);
-      const tub = this.house.tubs.find((t) => t.id === id);
-      const from = tub
-        ? tub.top.clone().add(new THREE.Vector3(0, 0.32, 0))
-        : new THREE.Vector3(0, SERVE_AT.y + 0.3, SERVE_AT.z);
-      this.served.updateMatrixWorld(true);
-      const rest = scoopRestY(VESSEL_TOP['casquinha-artesanal'], pose.scoop) + BALL_CENTER;
-      const to = this.served.localToWorld(new THREE.Vector3(0, rest, 0));
-      const e = pose.placing < 0.5 ? 4 * pose.placing ** 3 : 1 - (-2 * pose.placing + 2) ** 3 / 2;
-      this.carry.position.lerpVectors(from, to, e);
-      this.carry.position.y += Math.sin(Math.PI * e) * 0.45;
-      const size = pose.placing > 0 ? 1 : pose.ball;
-      this.carry.scale.setScalar(SERVE_SCALE * Math.max(0.001, size));
-      this.carry.scale.y *= 0.75 + 0.25 * size;
-    } else {
-      this.carry.visible = false;
+    // 03: a sheen runs along the curved glass, a step ahead of the travelling
+    const sweep = this.house.sweep;
+    if (sweep) {
+      const run = smooth(0.58, 0.84, p);
+      const material = sweep.material as THREE.MeshBasicMaterial;
+      material.opacity = actAt(p) === 2 && !this.options.reducedMotion ? 0.5 * Math.sin(Math.PI * run) : 0;
+      if (material.map) material.map.offset.y = THREE.MathUtils.lerp(-0.7, 0.7, run);
     }
-  }
 
-  private serveTotal(): number {
-    return this.serveIds.length * SCOOP_DURATION + PRESENT_DURATION + 0.01;
-  }
-
-  // ================================================================ pieces
-
-  private gelatoMaterial(id: string): THREE.MeshPhysicalMaterial {
-    let material = this.materials.get(id);
-    if (!material) {
-      const look = getFlavorLook(id);
-      const map = createScoopTexture(look, hashString(id));
-      this.disposables.push(map);
-      material = createGelatoMaterial(look, map, this.surface, this.crystal);
-      this.materials.set(id, material);
-    }
-    return material;
-  }
-
-  private buildCone(): THREE.Group {
-    const group = new THREE.Group();
-    const waffle = createWaffleTextures();
-    this.disposables.push(waffle.map, waffle.bump);
-    const cone = new THREE.Mesh(
-      buildConeGeometry(),
-      new THREE.MeshStandardMaterial({ map: waffle.map, bumpMap: waffle.bump, bumpScale: 3, roughness: 0.82 })
-    );
-    cone.castShadow = true;
-    const lip = new THREE.Mesh(
-      new THREE.TorusGeometry(CONE_R + 0.005, 0.07, 12, 60),
-      new THREE.MeshStandardMaterial({ color: '#e0b073', roughness: 0.75 })
-    );
-    lip.rotation.x = Math.PI / 2;
-    lip.position.y = CONE_H;
-    const stand = new THREE.Mesh(
-      new THREE.CylinderGeometry(0.75, 0.95, 1.2, 32),
-      new THREE.MeshStandardMaterial({ color: PALETTE.ochre, roughness: 0.4, metalness: 0.15 })
-    );
-    stand.position.y = 0.6;
-    stand.castShadow = true;
-    group.add(cone, lip, stand);
-    return group;
-  }
-
-  private buildServedShadow(): void {
-    const tex = createShadowTexture();
-    this.disposables.push(tex);
-    const shadow = new THREE.Mesh(
-      new THREE.PlaneGeometry(0.9, 0.9),
-      new THREE.MeshBasicMaterial({ map: tex, transparent: true, depthWrite: false, opacity: 0.5 })
-    );
-    shadow.rotation.x = -Math.PI / 2;
-    shadow.position.set(SERVE_AT.x, SERVE_AT.y - 0.01, SERVE_AT.z);
-    this.scene.add(shadow);
+    // 04: the arch of the lab lights up, inviting
+    const invite = smooth(0.82, 0.97, p);
+    const pulse = this.options.reducedMotion ? 0 : Math.sin(this.time * 1.1) * 0.05 * invite;
+    this.house.labArch.emissiveIntensity = 0.5 + 0.45 * invite + pulse;
   }
 }

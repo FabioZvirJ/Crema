@@ -1,15 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import {
-  BEATS,
-  SERVE_SHARE,
-  SHOTS,
-  WALK_SHARE,
-  beatOpacity,
-  cameraAt,
-  lampGlowAt,
-  monotoneCubic,
-  splitProgress,
-} from '@/features/home3d/journey';
+import { BEATS, SHOTS, actAt, beatOpacity, cameraAt, lampGlowAt, monotoneCubic } from '@/features/home3d/journey';
 
 const STEP = 0.001;
 
@@ -103,14 +93,21 @@ describe('journey: the rest of the choreography', () => {
   });
 });
 
-describe('journey: the pinned hero is a walk, then a serve', () => {
-  it('walks first, serves after, and both reach the end before the section lets go', () => {
-    expect(splitProgress(0)).toEqual({ walk: 0, serve: 0 });
-    expect(splitProgress(WALK_SHARE).walk).toBe(1);
-    expect(splitProgress(WALK_SHARE).serve).toBe(0);
-    expect(splitProgress(WALK_SHARE + SERVE_SHARE).serve).toBeCloseTo(1, 9);
-    expect(splitProgress(1)).toEqual({ walk: 1, serve: 1 });
-    expect(WALK_SHARE + SERVE_SHARE).toBeLessThan(1);
+describe('journey: four acts in one take', () => {
+  it('walks pavement, arch, vitrine and invitation, in order', () => {
+    expect([0, 0.2, 0.4, 0.7, 0.95, 1].map(actAt)).toEqual([0, 0, 1, 2, 3, 3]);
+    // each line of copy is shown during its own act
+    const acts = { fachada: 0, escola: 1, vitrine: 2, entrar: 3 } as const;
+    for (const [id, act] of Object.entries(acts)) {
+      const beat = BEATS.find((b) => b.id === id)!;
+      expect(actAt(beat.fadeIn)).toBe(act);
+    }
+  });
+
+  it('travels along the vitrine from one end to the other', () => {
+    expect(cameraAt(0.61).position[0]).toBeLessThan(-1.5);
+    expect(cameraAt(0.81).position[0]).toBeGreaterThan(1.5);
+    for (let p = 0.61; p < 0.81; p += STEP) expect(cameraAt(p + STEP).position[0]).toBeGreaterThanOrEqual(cameraAt(p).position[0]);
   });
 });
 

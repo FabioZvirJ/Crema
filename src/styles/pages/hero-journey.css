@@ -8,8 +8,8 @@
 }
 
 .journey.is-pinned {
-  /* ~230svh of walk, ~170svh of serve, a short hold on the finished cone (see splitProgress) */
-  block-size: 520svh;
+  /* four acts in one take, about a screen each (see journey.ts) */
+  block-size: 460svh;
 }
 
 .journey-sticky {
@@ -172,6 +172,10 @@
   letter-spacing: var(--tracking-mark);
   text-transform: uppercase;
   color: var(--text-secondary);
+}
+
+/* the first invitation to scroll leaves as soon as you do; the last one stays with its line */
+.journey-beat--title .journey-scroll {
   opacity: calc(1 - clamp(0, var(--journey-p, 0) * 18, 1));
   transition: opacity 0.25s linear;
 }
@@ -290,9 +294,9 @@
 
 /* ---- phones and portrait: the house above, the copy under it ------------ */
 @media (max-width: 820px), (max-aspect-ratio: 6/5) {
-  /* a thumb is not a wheel: the same walk and serve in less scrolling */
+  /* a thumb is not a wheel: the same walk in less scrolling */
   .journey.is-pinned {
-    block-size: 380svh;
+    block-size: 360svh;
   }
 
   .journey-copy::before {

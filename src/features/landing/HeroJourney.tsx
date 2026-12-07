@@ -5,7 +5,7 @@ import { morphInto } from '@/app/viewTransition';
 import { DisplayTitle } from '@/components/brand';
 import { localTime, networkStatus } from '@/domain/hours';
 import { FLAVORS_CATALOG } from '@/domain/flavors';
-import { BEATS, beatOpacity, splitProgress } from '@/features/home3d/journey';
+import { BEATS, actAt, beatOpacity } from '@/features/home3d/journey';
 import { preloadLab } from '@/features/lab/experience/loadLab';
 import { supportsWebGL } from '@/features/lab/scene/useGelatoScene';
 import type { BatelScene } from '@/features/home3d/BatelScene';
@@ -16,7 +16,7 @@ const PORTAL = 'lab-portal';
 
 /** What the sighted see in the canvas, for everyone else. */
 const SCENE_DESCRIPTION =
-  'Maquete animada da casa da Crema Lab no Batel, em Curitiba: a fachada terracota com toldos ocre, a porta em arco, a vitrine com os gelatos e a gelatiere servindo uma casquinha.';
+  'Maquete animada da casa da Crema Lab no Batel, em Curitiba: a fachada terracota com toldos ocre, a porta em arco, a vitrine com os gelatos e, ao fundo, o arco iluminado do laboratório.';
 
 /** Low-memory devices and data-saver users get the picture instead of the 3D house. */
 function prefersLightweight(): boolean {
@@ -31,8 +31,8 @@ function isPhone(): boolean {
 
 /**
  * The first screen: "A casa em miniatura". A model of the Batel house on the page's own cream; as
- * you scroll, the camera walks up the street, through the arch and to the counter, where the
- * gelatiere serves a cone. The 3D is lazy (the poster is the LCP) and everything that matters is
+ * you scroll, the camera takes four acts in one take: the facade, the arch of the door, a travelling
+ * along the vitrine and the invitation at the arch of the lab. The 3D is lazy (the poster is the LCP) and everything that matters is
  * real HTML on top: the title, the line about the school, the count of flavors and the way in.
  *
  * Reduced motion, low-end devices and missing WebGL get the poster and the same copy, stacked.
@@ -66,16 +66,13 @@ export function HeroJourney() {
     sceneRef.current?.setOpen(status.open, board);
   }, [status.open, board]);
 
-  // the scroll drives the camera and the four lines of copy
+  // the scroll drives the camera and the lines of copy
   useScrollProgress(
     sectionRef,
     (scrolled) => {
       progressRef.current = scrolled;
-      // the walk to the counter, then the serve: both on the scroll, so the section never lets go
-      // before the cone is done
-      const { walk: p, serve } = splitProgress(scrolled);
+      const p = scrolled;
       sceneRef.current?.setProgress(p);
-      sceneRef.current?.setServe(serve);
       const section = sectionRef.current;
       if (!section) return;
       // the veil behind the copy is there only while a chapter is on screen
@@ -95,8 +92,7 @@ export function HeroJourney() {
       }
       section.style.setProperty('--veil', veil.toFixed(3));
       section.style.setProperty('--journey-p', p.toFixed(4));
-      const step = p < 0.24 ? 0 : p < 0.5 ? 1 : p < 0.78 ? 2 : 3;
-      section.dataset.step = String(step);
+      section.dataset.step = String(actAt(p));
     },
     !still
   );
@@ -121,7 +117,6 @@ export function HeroJourney() {
             const phone = isPhone();
             scene = new Scene(canvas, {
               flavorIds: FLAVORS_CATALOG.map((f) => f.id),
-              serveIds: ['frutas-vermelhas', 'cuca-doce-de-leite'],
               reducedMotion: false,
               lowPower: phone,
             });
@@ -146,9 +141,7 @@ export function HeroJourney() {
           };
           canvas.addEventListener('webglcontextlost', onLost);
           scene.setOpen(openRef.current.open, openRef.current.board);
-          const at = splitProgress(progressRef.current);
-          scene.setProgress(at.walk, true);
-          scene.setServe(at.serve, true);
+          scene.setProgress(progressRef.current, true);
           scene.start();
           setLive(true);
         })
@@ -239,10 +232,19 @@ export function HeroJourney() {
     </div>
   );
 
+  const facade = chapter(
+    'fachada',
+    '01',
+    'A calçada',
+    <>
+      Uma fachada de <em>micélio,</em> com textura de casquinha.
+    </>
+  );
+
   const school = chapter(
     'escola',
-    '01',
-    'A casa',
+    '02',
+    'O arco',
     <>
       Uma casa em Curitiba, <em>uma escola</em> de Brescia.
     </>
@@ -250,7 +252,7 @@ export function HeroJourney() {
 
   const vitrine = chapter(
     'vitrine',
-    '02',
+    '03',
     'A vitrine',
     <>
       {flavorCount} sabores na vitrine, <em>feitos aqui</em> todos os dias.
@@ -259,8 +261,8 @@ export function HeroJourney() {
 
   const enter = chapter(
     'entrar',
-    '03',
-    'O balcão',
+    '04',
+    'O convite',
     <>
       Agora é a sua vez <em>de montar o gelato.</em>
     </>,
@@ -269,6 +271,11 @@ export function HeroJourney() {
         <span>ENTRAR NO LABORATÓRIO</span>
         <ArrowRight size={13} aria-hidden="true" />
       </a>
+      {still ? null : (
+        <span className="journey-scroll" aria-hidden="true">
+          ou continue descendo
+        </span>
+      )}
     </div>
   );
 
@@ -302,6 +309,7 @@ export function HeroJourney() {
           {title}
           {still ? null : (
             <>
+              {facade}
               {school}
               {vitrine}
               {enter}
@@ -317,8 +325,8 @@ export function HeroJourney() {
             <ol className="journey-rail-steps">
               <li data-idx="0">01 Calçada</li>
               <li data-idx="1">02 Arco</li>
-              <li data-idx="2">03 Salão</li>
-              <li data-idx="3">04 Vitrine</li>
+              <li data-idx="2">03 Vitrine</li>
+              <li data-idx="3">04 Convite</li>
             </ol>
             <span className="journey-rail-temp">−12 °C</span>
           </div>
@@ -327,6 +335,7 @@ export function HeroJourney() {
 
       {still ? (
         <div className="site-container journey-stack">
+          {facade}
           {school}
           {vitrine}
           {enter}
