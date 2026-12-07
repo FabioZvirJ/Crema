@@ -14,10 +14,6 @@ export function Footer() {
     <footer className="site-footer">
       <div className="site-container">
         <div className="footer-ticket">
-          <div className="footer-ticket-head">
-            <span>Gelato · café · lab</span>
-            <span>Batel · Curitiba · PR</span>
-          </div>
 
           <div className="footer-grid">
             <div className="footer-col footer-col-brand">

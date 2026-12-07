@@ -22,20 +22,6 @@
   color: var(--text-on-dark);
 }
 
-.footer-ticket-head {
-  display: flex;
-  justify-content: space-between;
-  gap: var(--space-4);
-  margin-block-start: var(--space-3);
-  padding-block-end: var(--space-4);
-  border-block-end: 1px solid oklch(96% 0.02 75 / 0.16);
-  font-size: var(--type-mark);
-  font-weight: 600;
-  letter-spacing: var(--tracking-mark);
-  text-transform: uppercase;
-  color: var(--ochre-light);
-}
-
 .footer-grid {
   display: grid;
   grid-template-columns: 1.2fr 1.2fr 1fr;
