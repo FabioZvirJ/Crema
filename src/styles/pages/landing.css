@@ -995,9 +995,25 @@
   scale: 1;
 }
 
+/* the melting photographs, over the <img> stack and under the warm grade */
+.montagem-canvas {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  inline-size: 100%;
+  block-size: 100%;
+  opacity: 0;
+  transition: opacity 0.4s var(--ease-melt);
+}
+
+.montagem-canvas.is-ready {
+  opacity: 1;
+}
+
 .montagem-specs {
   position: absolute;
-  inset-block-start: 1.2rem;
+  /* low in the window, above the ticket: at the top the curve of the arch would cut them */
+  inset-block-end: 6rem;
   inset-inline: 1rem;
   z-index: 3;
   display: flex;
@@ -1018,9 +1034,8 @@
   letter-spacing: 0.13em;
   text-transform: uppercase;
   color: var(--bg-cream-light);
-  background: oklch(18% 0.04 28 / 0.66);
+  background: oklch(18% 0.04 28 / 0.78);
   border: 1px solid oklch(96% 0.02 75 / 0.22);
-  backdrop-filter: blur(8px);
 }
 
 /* delicate pistachio & golden crunch falling across the burgundy final act */

@@ -1,4 +1,5 @@
 import { useRef, useState } from 'react';
+import { CremaShaderCanvas, type CremaPhoto } from './CremaShaderCanvas';
 import { ArrowRight, Plus } from 'lucide-react';
 import { AppLink } from '@/app/router';
 import { ChapterMark, DisplayTitle, TintSection } from '@/components/brand';
@@ -29,18 +30,24 @@ const CRUMB_SPECS = [
   { x: '67%', delay: '1.3s', dur: '4.0s', size: '4.5px', hue: 'pistachio' },
 ] as const;
 
+/** The photographs the shader melts into one another, in chapter order. */
+const SHADER_PHOTOS: ReadonlyArray<CremaPhoto> = STORY_ACTS.flatMap((item) =>
+  item.photo ? [{ src: item.photo.src, position: item.photo.position }] : []
+);
+
 /** Extra scroll, in chapters, that the last chapter is held before the stage lets go (see .montagem). */
 const HOLD = 0.6;
 
 /**
- * "Um gelato, é simples": a pinned arch window where one authentic photograph per chapter takes over
- * via cinematic arch mask and macro drift while the five chapters go by.
+ * "Um gelato, é simples": a pinned arch window where one authentic photograph per chapter melts into
+ * the next (a WebGL shader over the <img> stack) while the five chapters go by.
  */
 export function Montagem({ onSelectFlavor }: { readonly onSelectFlavor: (flavor: FlavorItem) => void }) {
   const sectionRef = useRef<HTMLElement>(null);
   const [active, setActive] = useState(0);
   const count = STORY_ACTS.length;
   const inView = useNearViewport(sectionRef, '-14% 0px');
+  const near = useNearViewport(sectionRef, '60% 0px');
 
   useScrollProgress(sectionRef, (p) => {
     // the scroll runs HOLD chapters longer than the story: the last chapter is held on screen
@@ -154,6 +161,9 @@ export function Montagem({ onSelectFlavor }: { readonly onSelectFlavor: (flavor:
                   />
                 ) : null
               )}
+              {near && SHADER_PHOTOS.length === count ? (
+                <CremaShaderCanvas photos={SHADER_PHOTOS} active={active} />
+              ) : null}
               {isFinalAct ? (
                 <div className="montagem-crumbs" aria-hidden="true">
                   {CRUMB_SPECS.map((crumb, idx) => (
