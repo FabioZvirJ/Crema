@@ -326,16 +326,16 @@ export function ContactPage({ embedded: _embedded = true }: { readonly embedded?
                 <div className="contact-banner-success" role="status">
                   <div className="flex items-center gap-2 font-semibold">
                     <CheckCircle2 size={16} />
-                    <span>Mensagem recebida com sucesso!</span>
+                    <span>Mensagem pronta. Falta só enviar.</span>
                   </div>
                   <p className="text-xs mt-1">
-                    Nossa equipe responderá em breve. Se preferir atendimento imediato:
+                    O pedido vai pelo WhatsApp, já preenchido com o que você escreveu:
                   </p>
                   <SafeExternalLink
                     href={submittedWhatsappHref}
                     className="inline-flex items-center gap-1 text-xs font-semibold underline mt-1.5"
                   >
-                    <span>Enviar também pelo WhatsApp</span>
+                    <span>Enviar pelo WhatsApp</span>
                     <ArrowRight size={12} />
                   </SafeExternalLink>
                 </div>
@@ -343,7 +343,7 @@ export function ContactPage({ embedded: _embedded = true }: { readonly embedded?
 
               <div className="mt-4">
                 <button type="submit" className="btn-coral btn-contact-submit">
-                  ENVIAR MENSAGEM
+                  PREPARAR MENSAGEM
                 </button>
               </div>
             </form>

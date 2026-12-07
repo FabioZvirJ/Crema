@@ -40,10 +40,5 @@ export const RATE_LIMIT_POLICIES = Object.freeze({
     maxRequests: 3,
     windowMs: 60_000,
   },
-  NEWSLETTER: {
-    actionId: 'newsletter_subscribe',
-    maxRequests: 2,
-    windowMs: 60_000,
-  },
 } as const);
 

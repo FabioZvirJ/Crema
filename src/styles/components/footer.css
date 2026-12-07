@@ -145,63 +145,30 @@
   color: var(--accent-terracotta);
 }
 
-.footer-newsletter-hint {
+.footer-follow-hint {
   font-size: 0.82rem;
   color: var(--text-muted);
   margin-block-end: var(--space-4);
 }
 
-.footer-newsletter-input-wrap {
+.footer-follow-link {
   display: flex;
   align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+  min-block-size: 2.75rem;
   border-block-end: 1px solid var(--border-warm-strong);
-}
-
-.footer-newsletter-input {
-  flex: 1;
-  min-inline-size: 0;
-  padding: 0.6rem 0;
-  border: 0;
-  background: transparent;
   font-size: 0.9rem;
   color: var(--text-primary);
+  text-decoration: none;
+  transition:
+    color var(--dur-1) ease,
+    border-color var(--dur-1) ease;
 }
 
-.footer-newsletter-input::placeholder {
-  color: var(--text-muted);
-}
-
-.footer-newsletter-input:focus-visible {
-  outline: none;
-}
-
-.footer-newsletter-input-wrap:focus-within {
-  border-color: var(--accent-terracotta);
-}
-
-.footer-newsletter-btn {
-  display: inline-grid;
-  place-items: center;
-  inline-size: 2.2rem;
-  block-size: 2.2rem;
-  border: 0;
-  border-radius: 50%;
-  background: var(--accent-coral);
-  color: oklch(100% 0 0);
-  cursor: pointer;
-}
-
-.footer-newsletter-feedback {
-  margin-block-start: 0.5rem;
-  font-size: 0.78rem;
-}
-
-.footer-newsletter-feedback.is-success {
-  color: oklch(48% 0.09 145);
-}
-
-.footer-newsletter-feedback.is-error {
+.footer-follow-link:hover {
   color: var(--accent-terracotta);
+  border-color: var(--accent-terracotta);
 }
 
 /* Tear line with the two half-circle notches of a paper ticket. */
@@ -272,7 +239,7 @@
   }
 
   .footer-col-brand,
-  .footer-newsletter {
+  .footer-follow {
     grid-column: 1 / -1;
   }
 }

@@ -1,11 +1,7 @@
-import { useState, type FormEvent } from 'react';
-import { ArrowRight, Check } from 'lucide-react';
+import { ArrowRight } from 'lucide-react';
 import { AppLink } from '@/app/router';
 import { BRAND_CONFIG } from '@/config/brand';
-import { RATE_LIMIT_POLICIES, SECURITY_LIMITS } from '@/config/security';
-import { sanitizeLiveInput, sanitizePlainText } from '@/security/sanitizer';
-import { isValidEmail } from '@/security/validation';
-import { rateLimiter } from '@/security/rateLimiter';
+import { buildSafeWhatsAppUrl } from '@/security/safeUrl';
 import { SafeExternalLink } from '@/components/ui/SafeExternalLink';
 import { InstagramIcon, TikTokIcon } from '@/components/visuals/BotanicalVectors';
 import { CremaWordmark } from '@/components/visuals/BrandLogo';
@@ -14,33 +10,7 @@ import { CURITIBA_UNITS } from '@/domain/locations';
 import { NAV_ITEMS } from './Header';
 
 export function Footer() {
-  const [email, setEmail] = useState('');
-  const [statusMessage, setStatusMessage] = useState<string | null>(null);
-  const [isSuccess, setIsSuccess] = useState(false);
-
-  const handleNewsletterSubmit = (event: FormEvent<HTMLFormElement>) => {
-    event.preventDefault();
-    const cleaned = sanitizePlainText(email, {
-      maxLength: SECURITY_LIMITS.MAX_EMAIL_LENGTH,
-    }).toLowerCase();
-
-    if (!isValidEmail(cleaned)) {
-      setIsSuccess(false);
-      setStatusMessage('Informe um e-mail válido.');
-      return;
-    }
-
-    const rateCheck = rateLimiter.checkAndRecord(RATE_LIMIT_POLICIES.NEWSLETTER);
-    if (!rateCheck.allowed) {
-      setIsSuccess(false);
-      setStatusMessage('Aguarde alguns segundos antes de tentar novamente.');
-      return;
-    }
-
-    setIsSuccess(true);
-    setEmail('');
-    setStatusMessage('Inscrição confirmada com sucesso!');
-  };
+  const whatsappHref = buildSafeWhatsAppUrl('Olá, Crema Lab! Quero saber dos sabores da semana.');
 
   return (
     <footer className="site-footer">
@@ -102,47 +72,19 @@ export function Footer() {
               </ul>
             </nav>
 
-            <form className="footer-col footer-newsletter" onSubmit={handleNewsletterSubmit} noValidate>
-              <label htmlFor="footer-newsletter-email" className="footer-col-title">
-                Receba novidades da Crema
-              </label>
-              <p className="footer-newsletter-hint">Sabores sazonais e encontros, sem excesso.</p>
-              <div className="footer-newsletter-input-wrap">
-                <input
-                  id="footer-newsletter-email"
-                  type="email"
-                  inputMode="email"
-                  autoComplete="email"
-                  placeholder="Seu e-mail"
-                  value={email}
-                  maxLength={SECURITY_LIMITS.MAX_EMAIL_LENGTH}
-                  onChange={(e) => {
-                    setEmail(
-                      sanitizeLiveInput(e.target.value, {
-                        maxLength: SECURITY_LIMITS.MAX_EMAIL_LENGTH,
-                      })
-                    );
-                    if (statusMessage) setStatusMessage(null);
-                  }}
-                  className="footer-newsletter-input"
-                />
-                <button
-                  type="submit"
-                  className="footer-newsletter-btn"
-                  aria-label="Inscrever-se na newsletter"
-                >
-                  {isSuccess ? <Check size={14} /> : <ArrowRight size={14} />}
-                </button>
-              </div>
-              {statusMessage && (
-                <p
-                  role="status"
-                  className={`footer-newsletter-feedback ${isSuccess ? 'is-success' : 'is-error'}`}
-                >
-                  {statusMessage}
-                </p>
-              )}
-            </form>
+            {/* an invitation to the channels that exist, not a sign-up form with nowhere to send */}
+            <div className="footer-col footer-follow">
+              <p className="footer-col-title">Novidades da Crema</p>
+              <p className="footer-follow-hint">Sabores sazonais e encontros saem primeiro por aqui.</p>
+              <SafeExternalLink href={BRAND_CONFIG.instagramUrl} className="footer-follow-link">
+                <span>Seguir {BRAND_CONFIG.instagramHandle}</span>
+                <ArrowRight size={14} aria-hidden="true" />
+              </SafeExternalLink>
+              <SafeExternalLink href={whatsappHref} className="footer-follow-link">
+                <span>Chamar no WhatsApp</span>
+                <ArrowRight size={14} aria-hidden="true" />
+              </SafeExternalLink>
+            </div>
           </div>
 
           <div className="footer-perforation" aria-hidden="true" />
