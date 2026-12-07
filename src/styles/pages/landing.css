@@ -1575,6 +1575,26 @@ button.names-name:focus-visible {
   }
 }
 
+@media (max-width: 480px) {
+  .horarios-house {
+    grid-template-columns: 4.25rem minmax(0, 1fr);
+    gap: var(--space-4);
+  }
+
+  .horarios-thumb {
+    inline-size: 4.25rem;
+    block-size: 4.25rem;
+  }
+
+  .horarios-house-name {
+    font-size: 1.3rem;
+  }
+
+  .horarios-card-locate {
+    overflow-wrap: normal;
+  }
+}
+
 /* ===================================================================== */
 /* Responsive                                                              */
 /* ===================================================================== */
