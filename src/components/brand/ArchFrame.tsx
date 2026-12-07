@@ -9,6 +9,8 @@ interface ArchFrameProps {
   readonly caption?: string;
   /** Draws the thin offset outline around the arch, as on the collab slide. */
   readonly outlined?: boolean;
+  /** The arch is the signature of three places only; everywhere else a photo is a plain rectangle. */
+  readonly shape?: 'arch' | 'rect';
   readonly priority?: boolean;
   readonly className?: string;
   /** Shared-element name for View Transitions (e.g. a flavor photo moving into its modal). */
@@ -25,13 +27,14 @@ export function ArchFrame({
   position,
   caption,
   outlined = true,
+  shape = 'arch',
   priority = false,
   className = '',
   transitionName,
 }: ArchFrameProps) {
   return (
     <figure
-      className={`arch-frame arch-frame--${size} ${outlined ? 'arch-frame--outlined' : ''} ${className}`.trim()}
+      className={`arch-frame arch-frame--${size} ${outlined ? 'arch-frame--outlined' : ''} ${shape === 'rect' ? 'arch-frame--rect' : ''} ${className}`.trim()}
     >
       <div
         className="arch-frame-window"

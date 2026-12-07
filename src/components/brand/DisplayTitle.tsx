@@ -7,8 +7,12 @@ interface DisplayTitleProps {
   readonly lines: ReadonlyArray<ReactNode>;
   readonly as?: HeadingTag;
   readonly size?: 'xl' | 'l' | 'm';
-  /** `load` plays once on mount, `scroll` follows the scroll position, `none` is static. */
-  readonly reveal?: 'load' | 'scroll' | 'none';
+  /**
+   * `load` plays once on mount, `scroll` follows the scroll position,
+   * `inview` plays once when `.is-inview` is toggled on an ancestor/self (ideal for sticky stages),
+   * `none` is static.
+   */
+  readonly reveal?: 'load' | 'scroll' | 'inview' | 'none';
   readonly id?: string;
   readonly className?: string;
 }

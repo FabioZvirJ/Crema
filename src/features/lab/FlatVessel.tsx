@@ -1,4 +1,4 @@
-import type { VesselId } from './LabPage';
+import type { VesselId } from './labTypes';
 
 /** Flat vector vessel, used only when WebGL is unavailable (the 3D scene replaces it everywhere else). */
 export function FlatVessel({ vesselId }: { readonly vesselId: VesselId }) {

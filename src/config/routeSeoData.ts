@@ -1,4 +1,11 @@
-export type SeoAppRoute = '/' | '/sabores' | '/lab' | '/unidades' | '/contato' | '/sobre';
+export type SeoAppRoute =
+  | '/'
+  | '/sabores'
+  | '/lab'
+  | '/unidades'
+  | '/contato'
+  | '/sobre'
+  | '/collabs';
 
 export interface RouteSeoMetadata {
   readonly title: string;
@@ -6,7 +13,15 @@ export interface RouteSeoMetadata {
   readonly keywords: string;
   readonly ogTitle: string;
   readonly ogDescription: string;
+  /** Overrides the default robots directive (e.g. `noindex` for a page still in draft). */
+  readonly robots?: string;
 }
+
+export const DEFAULT_ROBOTS =
+  'index, follow, max-image-preview:large, max-snippet:-1, max-video-preview:-1';
+
+/** Encontros still waiting for the partner's official copy stay out of search engines. */
+export const DRAFT_ROBOTS = 'noindex, follow';
 
 export const DEFAULT_SITE_URL = 'https://cremalab.com.br';
 
@@ -70,5 +85,17 @@ export const ROUTE_SEO: Readonly<Record<SeoAppRoute, RouteSeoMetadata>> = Object
     ogTitle: 'Sobre a crema lab — História & Filosofia',
     ogDescription:
       'Da formação italiana em Bolonha e Carpigiani às lojas de Curitiba: conheça a filosofia artesanal da Crema Lab.',
+  },
+  '/collabs': {
+    title: 'Encontros: crema lab & Catherine Fine Teas | crema lab Curitiba',
+    description:
+      'Felicidade Atemporal: o encontro entre a cultura italiana do gelato da Crema Lab e a cultura inglesa do chá da Catherine Fine Teas, em Curitiba.',
+    keywords:
+      'crema lab catherine fine teas, felicidade atemporal, blend de cha curitiba, gelato e cha, collab crema lab',
+    ogTitle: 'crema lab & Catherine — Felicidade Atemporal',
+    ogDescription:
+      'O gelato italiano encontra o chá inglês: conheça o blend Felicidade Atemporal, criado pela Crema Lab com a Catherine Fine Teas.',
+    // Draft until the official copy and photos arrive (see domain/collabs.ts).
+    robots: DRAFT_ROBOTS,
   },
 });

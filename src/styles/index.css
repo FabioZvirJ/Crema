@@ -2,29 +2,28 @@
  * Stylesheet entry. Cascade layers make the order explicit, so specificity never has to fight:
  * later layers win over earlier ones regardless of selector weight.
  *
- *   vendor     third-party CSS (Leaflet)
+ *   vendor     third-party styles (the Leaflet map), first so every layer can restyle them
  *   tokens     design tokens (custom properties only)
- *   legacy     the pre-redesign stylesheet, removed page by page as each page is rebuilt
- *   base       element defaults for the new design
- *   brand      arch, tick band, chapter mark, display title, tints
- *   components shared UI (header, footer, modals, cards)
- *   pages      one file per route
- *   utilities  single-purpose helpers
+ *   base       element defaults, shell, buttons, utilities, root view transitions
+ *   brand      arch, tick band, chapter mark, display title, tints, Batel house motifs
+ *   components shared UI (header, mobile dock, sound toggle, footer, modals, mini scoops)
+ *   pages      one file per route / landing sections
  */
-@layer vendor, tokens, legacy, base, brand, components, pages, utilities;
+@layer vendor, tokens, base, brand, components, pages;
 
 @import '@fontsource-variable/cormorant-garamond/wght.css';
 @import '@fontsource-variable/cormorant-garamond/wght-italic.css';
 @import '@fontsource-variable/plus-jakarta-sans/wght.css';
 @import '@fontsource-variable/caveat/wght.css';
-/* Allura is only used by the old inner-page hero scripts; it goes away with them. */
-@import '@fontsource/allura/latin-400.css';
 
 @import 'leaflet/dist/leaflet.css' layer(vendor);
 @import './tokens.css' layer(tokens);
-@import './legacy.css' layer(legacy);
+@import './base.css' layer(base);
 @import './brand/brand.css' layer(brand);
 @import './components/header.css' layer(components);
 @import './components/footer.css' layer(components);
-@import './pages/home.css' layer(pages);
-@import './pages/flavors.css' layer(pages);
+@import './components/modals.css' layer(components);
+@import './pages/landing.css' layer(pages);
+@import './pages/hero-journey.css' layer(pages);
+@import './pages/contact.css' layer(pages);
+@import './pages/lab-experience.css' layer(pages);

@@ -1,5 +1,5 @@
-import { describe, expect, it, beforeEach } from 'vitest';
-import { render, screen, fireEvent, within } from '@testing-library/react';
+import { describe, expect, it, beforeEach, vi } from 'vitest';
+import { render, screen, fireEvent, within, waitFor } from '@testing-library/react';
 import {
   sanitizeLiveInput,
   sanitizePlainText,
@@ -124,67 +124,49 @@ describe('Crema Lab — Security Hardening Suite', () => {
   });
 });
 
-describe('Crema Lab — Multi-Page Application Integration', () => {
-  it('renders Home page and navigates across Sabores, Unidades, and Contato', async () => {
+describe('Crema Lab — Single-Page Application Integration', () => {
+  it('renders every section on one page, in order, and the menu scrolls to them', async () => {
+    const scrollIntoView = vi.fn();
+    Element.prototype.scrollIntoView = scrollIntoView;
     render(<App initialRoute="/" />);
 
-    // Home: overture and the first act of "A Montagem"
     expect(
       screen.getByRole('heading', { level: 1, name: /Gelato é pausa, é vida/i })
     ).toBeInTheDocument();
+    expect(screen.getByRole('heading', { name: /Um gelato,\s*é simples/i })).toBeInTheDocument();
+    expect(screen.getByRole('heading', { name: /sabores,\s*nenhuma pressa/i })).toBeInTheDocument();
+    expect(screen.getByRole('heading', { name: /Entre e monte\s*o seu gelato/i })).toBeInTheDocument();
+    expect(screen.getByRole('heading', { name: /Começou numa\s*cozinha de família/i })).toBeInTheDocument();
+    expect(screen.getByRole('heading', { level: 1, name: /Gelato é\s*pausa,\s*é vida/i })).toBeInTheDocument();
+    expect(screen.getByRole('heading', { name: 'Unidade Batel' })).toBeInTheDocument();
+    expect(screen.getByRole('heading', { name: 'ParkShoppingBarigui' })).toBeInTheDocument();
+    expect(screen.getByRole('heading', { name: 'Shopping Mueller' })).toBeInTheDocument();
+    expect(await screen.findByRole('heading', { name: /Vamos conversar/i }, { timeout: 4000 })).toBeInTheDocument();
     expect(
-      screen.getByRole('heading', { name: /Da economia ao laboratório/i })
+      await screen.findByRole('heading', { name: /Leve o nosso laboratório/i }, { timeout: 4000 })
     ).toBeInTheDocument();
 
-    // Navigate to Sabores
-    const saboresLinks = screen.getAllByRole('link', { name: /^sabores$/i });
-    fireEvent.click(saboresLinks[0]!);
+    const ids = [...document.querySelectorAll('main section[id]')].map((el) => el.id);
+    const order = ['inicio', 'sobre', 'historia', 'sabores', 'lab', 'unidades', 'encontros', 'contato'];
+    expect(ids).toEqual(order);
 
-    expect(
-      await screen.findByRole('heading', { name: /Nossos Sabores/i })
-    ).toBeInTheDocument();
-    expect(screen.getByText("PISTACCHIO L'ARTI")).toBeInTheDocument();
-    expect(screen.getByText('NOCCIOLOTTO')).toBeInTheDocument();
+    // The menu is a set of links to places on this page: it scrolls instead of swapping pages.
+    fireEvent.click(screen.getAllByRole('link', { name: /^unidades$/i })[0]!);
+    await waitFor(() => expect(scrollIntoView).toHaveBeenCalled());
+    expect(window.location.pathname).toBe('/unidades');
+  }, 10000);
 
-    // Filter by SORBETS
-    const sorbetsTab = screen.getByRole('tab', { name: /SORBETS/i });
-    fireEvent.click(sorbetsTab);
-    expect(screen.getByText('ROSSO FRAPONE')).toBeInTheDocument();
-    expect(screen.queryByText('CUCA DE DOCE DE LEITE')).not.toBeInTheDocument();
-
-    // Navigate to Unidades
-    const unidadesLinks = screen.getAllByRole('link', { name: /^unidades$/i });
-    fireEvent.click(unidadesLinks[0]!);
-    expect(
-      await screen.findByRole('heading', { name: /Nossas Unidades/i })
-    ).toBeInTheDocument();
-    expect(
-      screen.getByRole('heading', { name: 'Unidade Batel' })
-    ).toBeInTheDocument();
-    expect(
-      screen.getByRole('heading', { name: 'ParkShoppingBarigui' })
-    ).toBeInTheDocument();
-    expect(
-      screen.getByRole('heading', { name: 'Shopping Mueller' })
-    ).toBeInTheDocument();
-
-    // Navigate to Contato
-    const contatoLinks = screen.getAllByRole('link', { name: /^contato$/i });
-    fireEvent.click(contatoLinks[0]!);
-    expect(
-      await screen.findByRole('heading', { name: /Fale Conosco/i })
-    ).toBeInTheDocument();
-    expect(
-      screen.getByRole('heading', {
-        name: /Leve o nosso laboratório/i,
-      })
-    ).toBeInTheDocument();
+  it('shows the live status of the network in the header and on the units', () => {
+    render(<App initialRoute="/" />);
+    const section = document.getElementById('unidades')!;
+    expect(within(section).getAllByText(/^(Aberto até|Fechado, abre)/).length).toBeGreaterThanOrEqual(3);
   });
 
   it('opens FlavorModal on flavor card interaction and opens OrderDrawerModal from Header CTA', async () => {
-    render(<App initialRoute="/sabores" />);
+    render(<App initialRoute="/" />);
 
-    const pistacchioBtn = await screen.findByRole('button', {
+    const gallery = document.getElementById('sabores')!;
+    const pistacchioBtn = await within(gallery).findByRole('button', {
       name: /Ver detalhes de PISTACCHIO/i,
     });
     fireEvent.click(pistacchioBtn);
@@ -203,102 +185,86 @@ describe('Crema Lab — Multi-Page Application Integration', () => {
     ).toBeInTheDocument();
   });
 
-  it('renders the interactive Laboratório Crema (/lab) workbench and issues a prescription ticket', async () => {
-    render(<App initialRoute="/lab" />);
+  it('opens the Lab as a room of its own from the door of the home', async () => {
+    render(<App initialRoute="/" />);
+    const door = document.getElementById('lab')!;
+    fireEvent.click(within(door).getByRole('link', { name: /Entrar no laboratório/i }));
 
     expect(
-      await screen.findByRole('heading', { name: /Laboratório Crema/i })
+      await screen.findByRole('heading', { level: 1, name: /Escolha pela vitrine/i }, { timeout: 4000 })
     ).toBeInTheDocument();
-    expect(
-      screen.getByRole('heading', { name: /Escolha a Base da Fórmula/i })
-    ).toBeInTheDocument();
-
-    // Switch vessel to Copinho de Ensaio (allows up to 3 extractions)
-    const copinhoBtn = screen.getByRole('button', { name: /Copinho de Ensaio/i });
-    fireEvent.click(copinhoBtn);
-
-    // Add a 3rd flavor reagent (NOCCIOLOTTO)
-    const nocciolottoReagent = screen.getByRole('button', { name: /NOCCIOLOTTO/i });
-    fireEvent.click(nocciolottoReagent);
-
-    // Open the Lab Prescription Ticket modal
-    const ticketBtn = screen.getByRole('button', {
-      name: /EMITIR LAUDO DE BALCÃO/i,
-    });
-    fireEvent.click(ticketBtn);
-
-    expect(screen.getByRole('dialog')).toBeInTheDocument();
-    expect(
-      screen.getByText(/CREMA LAB · LABORATÓRIO DE GELATO/i)
-    ).toBeInTheDocument();
+    expect(window.location.pathname).toBe('/lab');
+    // full screen: no site header or footer, just the way back
+    expect(screen.queryByRole('navigation', { name: 'Navegação Principal' })).not.toBeInTheDocument();
+    fireEvent.click(screen.getByRole('link', { name: /Voltar para a casa/i }));
+    expect(await screen.findByRole('heading', { level: 1, name: /Gelato é\s*pausa,\s*é vida/i })).toBeInTheDocument();
   });
 
-  it('falls back to the flat chamber when WebGL is unavailable and still lets layers be removed', async () => {
-    // jsdom has no WebGL, so the lazy 3D scene is never loaded.
+  it('Lab: picks flavors from the vitrine up to what the vessel holds, then orders the gelato', async () => {
+    // jsdom has no WebGL: the flat vitrine takes over and every choice still works.
     render(<App initialRoute="/lab" />);
+    const flavors = await screen.findByRole('region', { name: /Na vitrine hoje/i }, { timeout: 4000 });
+    const serve = screen.getByRole('button', { name: /Montar meu gelato/i });
+    expect(serve).toBeDisabled();
 
-    const removePistachio = await screen.findByRole('button', { name: /Remover camada PISTACCHIO/i });
-    expect(
-      screen.getByRole('button', { name: /Remover camada ROSSO FRAPONE/i })
-    ).toBeInTheDocument();
+    // unavailable flavors stay in the vitrine, closed
+    for (const flavor of FLAVORS_CATALOG.filter((f) => !f.onMenu)) {
+      expect(within(flavors).getByRole('button', { name: new RegExp(flavor.name.slice(0, 8)) })).toBeDisabled();
+    }
 
-    fireEvent.click(removePistachio);
+    // the cone takes two balls
+    fireEvent.click(within(flavors).getByRole('button', { name: /PISTACCHIO/i }));
+    fireEvent.click(within(flavors).getByRole('button', { name: /NOCCIOLOTTO/i }));
+    expect(within(flavors).getByRole('button', { name: /BAUNILHA/i })).toBeDisabled();
+    expect(screen.getByText(/Casquinha completo/i)).toBeInTheDocument();
 
-    expect(
-      screen.queryByRole('button', { name: /Remover camada PISTACCHIO/i })
-    ).not.toBeInTheDocument();
+    // the cup takes three
+    fireEvent.click(screen.getByRole('radio', { name: /Copinho/i }));
+    fireEvent.click(within(flavors).getByRole('button', { name: /BAUNILHA/i }));
+    expect(screen.getAllByRole('button', { name: /^Remover / })).toHaveLength(3);
 
-    // The last layer can be removed too: the bench is only validated when ordering.
-    fireEvent.click(screen.getByRole('button', { name: /Remover camada ROSSO FRAPONE/i }));
-    expect(screen.queryByRole('button', { name: /Remover camada/i })).not.toBeInTheDocument();
-    expect(screen.getByRole('button', { name: /PEDIR ESTA FÓRMULA NO WHATSAPP/i })).toBeDisabled();
-    expect(screen.getByRole('button', { name: /EMITIR LAUDO DE BALCÃO/i })).toBeDisabled();
-    expect(screen.getByRole('status')).toHaveTextContent(/pelo menos 1 extração/i);
+    // back to the cone drops the last ball
+    fireEvent.click(screen.getByRole('radio', { name: /Casquinha/i }));
+    expect(screen.queryByRole('button', { name: /Remover BAUNILHA/i })).not.toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: /Remover NOCCIOLOTTO/i }));
+    expect(within(flavors).getByRole('button', { name: /NOCCIOLOTTO/i })).toHaveAttribute('aria-pressed', 'false');
 
-    // Picking a reagent again brings the order back.
-    fireEvent.click(screen.getByRole('button', { name: /DOPPIO DI LATTE/i }));
-    expect(screen.getByRole('link', { name: /PEDIR ESTA FÓRMULA NO WHATSAPP/i })).toBeInTheDocument();
+    fireEvent.click(serve);
+    expect(screen.getAllByText(/COMANDA Nº 042/i).length).toBeGreaterThanOrEqual(1);
+    const order = screen.getByRole('link', { name: /Pedir pelo WhatsApp/i });
+    const text = decodeURIComponent(order.getAttribute('href')!.split('text=')[1]!);
+    expect(text).toContain('Casquinha com 1 bola');
+    expect(text).toContain("PISTACCHIO L'ARTI");
+
+    fireEvent.click(screen.getByRole('button', { name: /Montar outro/i }));
+    expect(screen.getByRole('button', { name: /Montar meu gelato/i })).toBeDisabled();
   });
 
-  it('gives every gelato flavor its own symbol and number in the Lab periodic table', async () => {
+  it('Lab renders clean medallions without MiniScoop and keeps the Batel comanda intact', async () => {
     render(<App initialRoute="/lab" />);
-    await screen.findByRole('heading', { name: /Selecione os Reagentes de Sabor/i });
-
-    const cards = document.querySelectorAll('.lab-element-card');
-    expect(cards).toHaveLength(FLAVORS_CATALOG.length);
-
-    const symbols = [...cards].map((card) => card.querySelector('.lab-element-symbol')?.textContent);
-    const numbers = [...cards].map((card) => card.querySelector('.lab-element-num')?.textContent);
-    expect(symbols).not.toContain('Gl');
-    expect(new Set(symbols).size).toBe(cards.length);
-    expect(numbers).toEqual(FLAVORS_CATALOG.map((_, i) => String(i + 1).padStart(2, '0')));
+    const flavors = await screen.findByRole('region', { name: /Na vitrine hoje/i }, { timeout: 4000 });
+    expect(document.querySelector('.mini-scoop')).not.toBeInTheDocument();
+    expect(within(flavors).getAllByRole('button')).toHaveLength(14);
+    expect(document.querySelectorAll('.lab-medallion').length).toBeGreaterThanOrEqual(14);
   });
 
-  it('reads °Brix, pH and overrun from the chosen flavors (pH averaged on the [H+] scale)', async () => {
-    render(<App initialRoute="/lab" />);
-    await screen.findByRole('heading', { name: /Selecione os Reagentes de Sabor/i });
-    const readout = document.querySelector('.lab-spec-row') as HTMLElement;
-
-    // Default bench: pistacchio (32 °Bx, pH 6.3) + frutas vermelhas (29 °Bx, pH 3.4), both sorbets.
-    expect(readout).toHaveTextContent('31 °Bx');
-    expect(readout).toHaveTextContent('3.7');
-    expect(screen.getByText(/OVERRUN 22%/)).toBeInTheDocument();
-
-    // Swap the berries for a milk gelato: the mix gets less acidic and a bit more aerated.
-    fireEvent.click(screen.getByRole('button', { name: /Remover camada ROSSO FRAPONE/i }));
-    fireEvent.click(screen.getByRole('button', { name: /DOPPIO DI LATTE/i }));
-    expect(readout).toHaveTextContent('36 °Bx');
-    expect(screen.getByText(/OVERRUN 25%/)).toBeInTheDocument();
+  it('uses HeroJourney diorama on home and authentic Crema Lab photography on Montagem', () => {
+    render(<App initialRoute="/" />);
+    expect(document.querySelector('#inicio.journey')).toBeInTheDocument();
+    const historia = document.getElementById('historia')!;
+    const imgs = Array.from(historia.querySelectorAll('img'));
+    expect(imgs.length).toBe(5);
+    for (const img of imgs) {
+      expect(img.getAttribute('src')).toMatch(/^\/assets\/images\/real\//);
+    }
   });
 
-  it('shows the ingredients on the flavor card and in the flavor modal', async () => {
-    render(<App initialRoute="/sabores" />);
+  it('shows the ingredients in the flavor modal', async () => {
+    render(<App initialRoute="/" />);
 
     const first = FLAVORS_CATALOG.find((f) => f.id === 'pistacchio')!;
-    const card = (await screen.findByRole('heading', { name: first.name })).closest('article')!;
-    expect(within(card).getByText(first.ingredientsText)).toBeInTheDocument();
-
-    fireEvent.click(screen.getByRole('button', { name: /Ver detalhes de PISTACCHIO/i }));
+    const gallery = document.getElementById('sabores')!;
+    fireEvent.click(await within(gallery).findByRole('button', { name: /Ver detalhes de PISTACCHIO/i }));
     const dialog = screen.getByRole('dialog');
     expect(within(dialog).getByText('INGREDIENTES')).toBeInTheDocument();
     expect(
@@ -348,7 +314,6 @@ describe('Crema Lab — Multi-Page Application Integration', () => {
     render(<App initialRoute="/contato" />);
 
     const button = await screen.findByRole('button', { name: /SOLICITAR ORÇAMENTO/i });
-    expect(screen.queryByText(/NOSSA TRAJETÓRIA/i)).not.toBeInTheDocument();
 
     fireEvent.click(screen.getByRole('tab', { name: /Fale com o Lab/i }));
     fireEvent.click(button);
@@ -367,7 +332,8 @@ describe('Crema Lab — Multi-Page Application Integration', () => {
     }
   });
 
-  it('synchronizes document title, meta description, Open Graph, and canonical URL across routes', async () => {
+  it('synchronizes document title, meta description, Open Graph, and canonical URL with the section in view', async () => {
+    Element.prototype.scrollIntoView = vi.fn();
     render(<App initialRoute="/" />);
 
     expect(document.title).toContain('crema lab');
@@ -378,8 +344,7 @@ describe('Crema Lab — Multi-Page Application Integration', () => {
     const saboresLinks = screen.getAllByRole('link', { name: /^sabores$/i });
     fireEvent.click(saboresLinks[0]!);
 
-    await screen.findByRole('heading', { name: /Nossos Sabores/i });
-    expect(document.title).toContain('Nossos Sabores');
+    await waitFor(() => expect(document.title).toContain('Nossos Sabores'));
     expect(
       document.head.querySelector('meta[name="description"]')?.getAttribute('content')
     ).toContain('sabores autorais da Crema Lab');

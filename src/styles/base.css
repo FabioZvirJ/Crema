@@ -1,0 +1,272 @@
+/*
+ * Element defaults, container shell, buttons, error boundary, and lightweight utilities.
+ */
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+  margin: 0;
+  padding: 0;
+}
+
+html {
+  /* Scales the whole rem-based layout on wide screens (16px up to 1280px, ~20px at 1900px). */
+  font-size: clamp(1rem, calc(1rem + (100vw - 1280px) * 0.0065), 1.3rem);
+  scroll-behavior: smooth;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+}
+
+body {
+  font-family: var(--font-sans);
+  background-color: var(--bg-cream);
+  color: var(--text-primary);
+  line-height: 1.5;
+  overflow-x: hidden;
+}
+
+img {
+  max-width: 100%;
+  display: block;
+}
+
+button,
+input,
+textarea {
+  font-family: inherit;
+}
+
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+  border: 0;
+}
+
+/* ---------- Layout shell ---------- */
+.app-shell {
+  min-height: 100vh;
+  display: flex;
+  flex-direction: column;
+}
+
+.app-main {
+  flex: 1;
+}
+
+.site-container {
+  width: 100%;
+  max-width: 70rem;
+  margin: 0 auto;
+  padding: 0 1.75rem;
+}
+
+/* ---------- Common typography & action pills ---------- */
+.eyebrow-tag {
+  display: inline-block;
+  font-size: 0.7rem;
+  font-weight: 600;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--accent-terracotta);
+}
+
+.eyebrow-coral {
+  color: #dc7a69;
+}
+
+.btn-coral {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  background-color: var(--accent-coral);
+  color: #ffffff;
+  font-size: 0.72rem;
+  font-weight: 600;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  text-decoration: none;
+  padding: 0.72rem 1.45rem;
+  border-radius: 9999px;
+  border: none;
+  box-shadow: var(--shadow-coral);
+  cursor: pointer;
+  transition:
+    transform 0.28s var(--ease-gelato),
+    background-color 0.25s ease,
+    box-shadow 0.28s var(--ease-gelato);
+}
+
+.btn-coral:hover {
+  background-color: var(--accent-coral-hover);
+  transform: translateY(-2px);
+  box-shadow: 0 12px 26px rgba(212, 101, 79, 0.34);
+}
+
+.btn-coral:active {
+  transform: translateY(0) scale(0.98);
+}
+
+.btn-coral.is-disabled,
+.btn-coral:disabled {
+  background-color: #c9b9ab;
+  box-shadow: none;
+  cursor: not-allowed;
+  opacity: 0.75;
+  transform: none;
+}
+
+.btn-outline-cream {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  background: transparent;
+  color: var(--text-on-dark);
+  font-size: 0.68rem;
+  font-weight: 600;
+  letter-spacing: 0.09em;
+  text-transform: uppercase;
+  text-decoration: none;
+  padding: 0.62rem 1.25rem;
+  border-radius: 9999px;
+  border: 1px solid rgba(249, 243, 235, 0.52);
+  cursor: pointer;
+  transition:
+    background-color 0.25s ease,
+    border-color 0.25s ease,
+    transform 0.28s var(--ease-gelato);
+}
+
+.btn-outline-cream:hover {
+  background-color: rgba(249, 243, 235, 0.14);
+  border-color: var(--text-on-dark);
+  transform: translateY(-1px);
+}
+
+.btn-outline-terracotta {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  background: transparent;
+  color: var(--accent-terracotta);
+  font-size: 0.68rem;
+  font-weight: 600;
+  letter-spacing: 0.09em;
+  text-transform: uppercase;
+  text-decoration: none;
+  padding: 0.62rem 1.25rem;
+  border-radius: 9999px;
+  border: 1px solid currentColor;
+  cursor: pointer;
+  transition:
+    background-color 0.25s ease,
+    color 0.25s ease,
+    transform 0.25s ease;
+}
+
+.btn-outline-terracotta:hover {
+  background-color: var(--accent-terracotta);
+  color: #ffffff;
+  transform: translateY(-1px);
+}
+
+/* ---------- Root View Transitions ---------- */
+@keyframes vt-old {
+  from {
+    opacity: 1;
+    translate: 0 0;
+    scale: 1;
+  }
+  to {
+    opacity: 0;
+    translate: 0 -8px;
+    scale: 0.992;
+  }
+}
+
+@keyframes vt-new {
+  from {
+    opacity: 0;
+    translate: 0 12px;
+    scale: 0.994;
+  }
+  to {
+    opacity: 1;
+    translate: 0 0;
+    scale: 1;
+  }
+}
+
+::view-transition-old(root) {
+  animation: vt-old 0.26s cubic-bezier(0.4, 0, 1, 1) both;
+}
+
+::view-transition-new(root) {
+  animation: vt-new 0.38s var(--ease-gelato) both;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  ::view-transition-old(root),
+  ::view-transition-new(root) {
+    animation: none !important;
+  }
+}
+
+/* ---------- ErrorBoundary fallback ---------- */
+.error-boundary-fallback {
+  min-height: 100vh;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  padding: 2rem;
+  text-align: center;
+  background-color: var(--bg-cream);
+  color: var(--text-primary);
+}
+
+.error-boundary-kicker {
+  font-size: 0.72rem;
+  text-transform: uppercase;
+  letter-spacing: 0.14em;
+  color: var(--accent-terracotta);
+  margin-bottom: 0.5rem;
+}
+
+.error-boundary-title {
+  font-family: var(--font-serif);
+  font-size: clamp(1.85rem, 4vw, 2.5rem);
+  line-height: 1.15;
+  margin-bottom: 1rem;
+}
+
+.error-boundary-desc {
+  max-width: 28rem;
+  font-size: 0.9rem;
+  line-height: 1.6;
+  color: var(--text-secondary);
+  margin-bottom: 1.5rem;
+}
+
+/* ---------- Minimal utilities ---------- */
+.mt-1 { margin-top: 0.25rem; }
+.mt-1\.5 { margin-top: 0.375rem; }
+.mt-4 { margin-top: 1rem; }
+.mt-5 { margin-top: 1.25rem; }
+.mb-4 { margin-bottom: 1rem; }
+.w-full { width: 100%; }
+.flex { display: flex; }
+.inline-flex { display: inline-flex; }
+.items-center { align-items: center; }
+.justify-center { justify-content: center; }
+.gap-1 { gap: 0.25rem; }
+.gap-2 { gap: 0.5rem; }
+.text-xs { font-size: 0.75rem; }
+.font-semibold { font-weight: 600; }
+.underline { text-decoration: underline; }

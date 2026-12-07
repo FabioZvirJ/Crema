@@ -1,4 +1,4 @@
-import type { CSSProperties, ReactNode } from 'react';
+import type { CSSProperties, ReactNode, Ref } from 'react';
 
 export type BrandTint =
   | 'cream'
@@ -9,6 +9,7 @@ export type BrandTint =
   | 'lemon'
   | 'berries'
   | 'terracotta'
+  | 'ochre'
   | 'burgundy';
 
 /** CSS value for a tint token (`cream` means no wash). */
@@ -21,6 +22,8 @@ interface TintSectionProps extends React.HTMLAttributes<HTMLElement> {
   /** How much of the tint is mixed into the cream background, in percent. */
   readonly strength?: number;
   readonly children: ReactNode;
+  /** React 19 passes `ref` as a plain prop. */
+  readonly ref?: Ref<HTMLElement>;
 }
 
 /**

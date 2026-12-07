@@ -1,5 +1,5 @@
 import type { AppRoute } from '@/app/router';
-import { DEFAULT_SITE_URL, ROUTE_SEO } from './routeSeoData';
+import { DEFAULT_ROBOTS, DEFAULT_SITE_URL, ROUTE_SEO } from './routeSeoData';
 
 export { DEFAULT_SITE_URL, ROUTE_SEO } from './routeSeoData';
 export type { RouteSeoMetadata } from './routeSeoData';
@@ -54,6 +54,7 @@ export function applyRouteSeo(route: AppRoute): void {
 
   document.title = meta.title;
   upsertMeta('name', 'description', meta.description);
+  upsertMeta('name', 'robots', meta.robots ?? DEFAULT_ROBOTS);
   upsertMeta('name', 'keywords', meta.keywords);
   upsertMeta('property', 'og:title', meta.ogTitle);
   upsertMeta('property', 'og:description', meta.ogDescription);

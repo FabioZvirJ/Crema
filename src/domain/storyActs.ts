@@ -5,7 +5,8 @@
  * Title lines use `*word*` for the italic terracotta emphasis.
  */
 
-export type StoryTint = 'cream' | 'pistachio' | 'caramel' | 'terracotta' | 'burgundy';
+/** The four grounds of the house: cream, ochre, terracotta and burgundy. */
+export type StoryTint = 'cream' | 'ochre' | 'terracotta' | 'burgundy';
 
 export type StoryVesselId = 'casquinha-artesanal' | 'casquinha-premium' | 'copinho-lab' | 'pote-termico';
 export type StoryToppingId = 'puro' | 'farofinha-pistache';
@@ -35,6 +36,8 @@ export interface StoryAct {
   readonly scene: StoryScene;
   /** The layer this act adds, as listed on the assembly ticket. */
   readonly layer: { readonly label: string; readonly flavorId?: string };
+  /** Short technical tasting notes rendered discreetly on the macro stage. */
+  readonly specs?: readonly [string, string, string];
   readonly photo?: StoryPhoto;
   readonly cta?: { readonly label: string; readonly to: '/lab' | '/sabores' | '/sobre' };
 }
@@ -46,22 +49,23 @@ export const STORY_ACTS: ReadonlyArray<StoryAct> = Object.freeze([
     id: 'a-base',
     number: 1,
     mark: 'A base',
-    titleLines: ['Da economia', 'ao *laboratório*.'],
+    titleLines: ['Tudo começa', 'pela *base*.'],
     body: [
-      'Toda montagem começa pela base. A da Crema é uma escolha: a economista Harlen Brandão trocou os números pela alquimia dos sabores e foi aprender o gelato purista em Brescia, no norte da Itália.',
-      'De lá trouxe o rigor de formular cada receita do zero, sem bases prontas, e a casquinha artesanal que segura tudo o que vem a seguir.',
+      'A casquinha segura o gelato sem roubar a cena: crocante, leve, sem glúten e sem lactose.',
+      'É o mesmo princípio de cada receita da casa: balanceada do zero, sem base pronta, com a precisão que a chef trouxe de Brescia.',
     ],
     tint: 'cream',
     scene: { vesselId: VESSEL, catalystId: 'puro', scoops: [] },
     layer: { label: 'Casquinha artesanal' },
+    specs: ['−12 °C', 'Massa crocante', 'Sem glúten e lactose'],
     photo: {
-      src: '/assets/images/real/interna-mahani.webp',
-      alt: 'Interior da Crema Lab, com o arco de vidro e a vitrine de gelatos',
+      src: '/assets/images/real/pistacchio-creminio.webp',
+      alt: 'Casquinha artesanal da Crema Lab com gelato de pistache e borda crocante de granella',
       width: 801,
       height: 1200,
-      position: '50% 60%',
+      position: '50% 58%',
     },
-    cta: { label: 'NOSSA TRAJETÓRIA', to: '/sobre' },
+    cta: { label: 'A HISTÓRIA DA CASA', to: '/sobre' },
   },
   {
     id: 'ingredientes-reais',
@@ -72,15 +76,16 @@ export const STORY_ACTS: ReadonlyArray<StoryAct> = Object.freeze([
       'Nada de gorduras hidrogenadas ou aromatizantes sintéticos: cada sabor nasce da matéria-prima viva.',
       "A primeira bola é o Pistacchio L'Arti, sorbet de pistache com farofinha de pistache, um dos clássicos fixos da vitrine.",
     ],
-    tint: 'pistachio',
+    tint: 'ochre',
     scene: { vesselId: VESSEL, catalystId: 'puro', scoops: ['pistacchio'] },
     layer: { label: "Pistacchio L'Arti", flavorId: 'pistacchio' },
+    specs: ['−12 °C', 'Sorbet de pistache', 'Pasta pura'],
     photo: {
       src: '/assets/images/real/gelato-juan.webp',
-      alt: 'Copinho de gelato de Pistacchio com crocante de pistache',
+      alt: 'Copinho kraft da Crema Lab com Pistacchio L’Arti coroado com farofinha dourada de pistache',
       width: 801,
       height: 1200,
-      position: '50% 58%',
+      position: '50% 42%',
     },
   },
   {
@@ -92,15 +97,16 @@ export const STORY_ACTS: ReadonlyArray<StoryAct> = Object.freeze([
       'A cuca, clássica das padarias de Curitiba, virou gelato: fior di latte com fios de doce de leite mineiro e farofa doce artesanal.',
       'É assim que a casa cria: a escola italiana na técnica, os afetos brasileiros no sabor.',
     ],
-    tint: 'caramel',
+    tint: 'terracotta',
     scene: { vesselId: VESSEL, catalystId: 'puro', scoops: ['pistacchio', 'cuca-doce-de-leite'] },
     layer: { label: 'Cuca de doce de leite', flavorId: 'cuca-doce-de-leite' },
+    specs: ['−12 °C', 'Fior di latte & doce de leite', 'Farofa doce da casa'],
     photo: {
       src: '/assets/images/real/novos-sabores-2.webp',
-      alt: 'Copinho de gelato cremoso com farofinha crocante',
+      alt: 'Gelato Cuca de Doce de Leite da Crema Lab com fios de doce de leite e farofa dourada',
       width: 1024,
       height: 683,
-      position: '50% 50%',
+      position: '50% 44%',
     },
   },
   {
@@ -112,18 +118,19 @@ export const STORY_ACTS: ReadonlyArray<StoryAct> = Object.freeze([
       'Nos três endereços, a produção é diária: gelatos autorais, sorbets veganos e edições sazonais que duram enquanto dura a fruta.',
       'A terceira bola é o Creme de la Crema, a receita genuína italiana de crema que dá nome à casa.',
     ],
-    tint: 'terracotta',
+    tint: 'ochre',
     scene: {
       vesselId: VESSEL,
       catalystId: 'puro',
       scoops: ['pistacchio', 'cuca-doce-de-leite', 'creme-de-la-crema'],
     },
     layer: { label: 'Creme de la Crema', flavorId: 'creme-de-la-crema' },
+    specs: ['−12 °C', 'Batido no dia', 'Textura acetinada'],
     photo: {
-      src: '/assets/images/real/cremalab-outubro.webp',
-      alt: 'Copinho artesanal Crema Lab com gelato sazonal de Zucca Caramellata',
+      src: '/assets/images/real/novos-sabores-1.webp',
+      alt: 'Colherada macro de gelato artesanal direto da cuba com pedaços tostados de castanha',
       width: 1024,
-      height: 1536,
+      height: 683,
       position: '50% 45%',
     },
   },
@@ -134,7 +141,7 @@ export const STORY_ACTS: ReadonlyArray<StoryAct> = Object.freeze([
     titleLines: ['Agora é a', '*sua* vez.'],
     body: [
       'Uma chuva de farofinha de pistache fecha a receita.',
-      'No Lab 3D você escolhe a casquinha, combina até três sabores e leva a ficha técnica da sua criação para o balcão.',
+      'No laboratório, você escolhe os sabores olhando a vitrine e vê o seu gelato ser montado, bola por bola.',
     ],
     tint: 'burgundy',
     scene: {
@@ -142,8 +149,16 @@ export const STORY_ACTS: ReadonlyArray<StoryAct> = Object.freeze([
       catalystId: 'farofinha-pistache',
       scoops: ['pistacchio', 'cuca-doce-de-leite', 'creme-de-la-crema'],
     },
+    specs: ['−12 °C', 'Batel · Curitiba', 'Finalizado na hora'],
+    photo: {
+      src: '/assets/images/real/sobremesa-juan.webp',
+      alt: 'Copa artesanal da Crema Lab com três bolas servidas na hora, creme e cereja amarena',
+      width: 801,
+      height: 1201,
+      position: '50% 48%',
+    },
     layer: { label: 'Farofinha de pistache' },
-    cta: { label: 'MONTAR O MEU NO LAB 3D', to: '/lab' },
+    cta: { label: 'ENTRAR NO LABORATÓRIO', to: '/lab' },
   },
 ]);
 

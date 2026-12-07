@@ -4,9 +4,10 @@ import { AppLink, useRouter, type AppRoute } from '@/app/router';
 import { BRAND_CONFIG } from '@/config/brand';
 import { CURITIBA_UNITS } from '@/domain/locations';
 import { TickRule } from '@/components/brand';
-import { SafeExternalLink } from '@/components/ui/SafeExternalLink';
-import { InstagramIcon } from '@/components/visuals/BotanicalVectors';
+import { SoundToggle } from '@/components/ui/SoundToggle';
 import { CremaMonogramBadge, CremaWordmark } from '@/components/visuals/BrandLogo';
+import { localTime, networkStatus } from '@/domain/hours';
+import { useNow } from '@/features/landing/hooks';
 
 interface HeaderProps {
   readonly onOpenOrderModal: () => void;
@@ -15,14 +16,35 @@ interface HeaderProps {
 export const NAV_ITEMS: ReadonlyArray<{ readonly label: string; readonly to: AppRoute }> =
   Object.freeze([
     { label: 'home', to: '/' },
+    { label: 'sobre', to: '/sobre' },
     { label: 'sabores', to: '/sabores' },
     { label: 'lab', to: '/lab' },
-    { label: 'sobre', to: '/sobre' },
     { label: 'unidades', to: '/unidades' },
+    { label: 'encontros', to: '/collabs' },
     { label: 'contato', to: '/contato' },
   ]);
 
+/** The bar keeps five places (the logo is the way home); the menu and the footer list them all. */
+const HEADER_ITEMS: ReadonlyArray<{ readonly label: string; readonly to: AppRoute }> = Object.freeze([
+  { label: 'sobre', to: '/sobre' },
+  { label: 'sabores', to: '/sabores' },
+  { label: 'lab', to: '/lab' },
+  { label: 'casas', to: '/unidades' },
+  { label: 'contato', to: '/contato' },
+]);
+
 const MENU_ID = 'site-mobile-menu';
+
+/** "Aberto até 22h" / "Fechado, abre amanhã às 10h": true for the minute you read it. */
+function OpenNowPill({ className = '' }: { readonly className?: string }) {
+  const status = networkStatus(localTime(useNow()));
+  return (
+    <AppLink to="/unidades" className={`open-pill ${status.open ? 'is-open' : ''} ${className}`.trim()}>
+      <span className="open-pill-dot" aria-hidden="true" />
+      <span>{status.label}</span>
+    </AppLink>
+  );
+}
 
 function supportsPopover(): boolean {
   return typeof HTMLElement !== 'undefined' && 'popover' in HTMLElement.prototype;
@@ -92,7 +114,7 @@ function useMobileMenu() {
 }
 
 export function Header({ onOpenOrderModal }: HeaderProps) {
-  const { currentRoute } = useRouter();
+  const { activeRoute: currentRoute } = useRouter();
   const { scrolled, hidden } = useScrollAwareHeader();
   const menu = useMobileMenu();
   const isHidden = hidden && !menu.open;
@@ -122,7 +144,7 @@ export function Header({ onOpenOrderModal }: HeaderProps) {
         </AppLink>
 
         <nav className="header-nav" aria-label="Navegação Principal">
-          {NAV_ITEMS.map((item) => {
+          {HEADER_ITEMS.map((item) => {
             const isActive = currentRoute === item.to;
             return (
               <AppLink
@@ -138,14 +160,8 @@ export function Header({ onOpenOrderModal }: HeaderProps) {
         </nav>
 
         <div className="header-actions">
-          <SafeExternalLink
-            href={BRAND_CONFIG.instagramUrl}
-            className="header-icon-link"
-            aria-label="Siga a Crema Lab no Instagram"
-          >
-            <InstagramIcon size={16} />
-          </SafeExternalLink>
-
+          <OpenNowPill className="header-open-pill" />
+          <SoundToggle className="header-sound-toggle" />
           <button type="button" onClick={onOpenOrderModal} className="btn-coral header-cta">
             <span>PEÇA AGORA</span>
             <ArrowRight size={13} aria-hidden="true" />
@@ -196,6 +212,7 @@ export function Header({ onOpenOrderModal }: HeaderProps) {
           ))}
         </nav>
         <TickRule />
+        <OpenNowPill className="mobile-menu-open-pill" />
         <ul className="mobile-menu-units">
           {CURITIBA_UNITS.map((unit) => (
             <li key={unit.id}>

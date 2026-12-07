@@ -17,7 +17,6 @@ import {
 } from '@/security/validation';
 import { rateLimiter } from '@/security/rateLimiter';
 import { buildSafeWhatsAppUrl } from '@/security/safeUrl';
-import { SubpageHero } from '@/components/layout/SubpageHero';
 import { SafeExternalLink } from '@/components/ui/SafeExternalLink';
 import {
   BotanicalSprigLeft,
@@ -35,7 +34,7 @@ const INQUIRY_TABS: ReadonlyArray<{
   { id: 'fale-com-o-lab', label: 'Fale com o Lab' },
 ]);
 
-export function ContactPage() {
+export function ContactPage({ embedded: _embedded = true }: { readonly embedded?: boolean } = {}) {
   const [category, setCategory] = useState<InquiryCategory>('eventos-casamentos');
   const [name, setName] = useState('');
   const [email, setEmail] = useState('');
@@ -124,12 +123,6 @@ export function ContactPage() {
 
   return (
     <div className="contact-page">
-      <SubpageHero
-        variant="contato"
-        title="Fale Conosco"
-        subtitle="Dúvidas, sugestões ou o carrinho da Crema Lab no seu evento especial."
-      />
-
       {/* FORM & DIRECT CHANNELS SECTION */}
       <section className="contact-main-section" aria-label="Formulário de Contato">
         <BotanicalSprigLeft className="contact-sprig-left" />

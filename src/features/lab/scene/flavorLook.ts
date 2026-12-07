@@ -37,13 +37,14 @@ const DEFAULT_LOOK: FlavorLook = {
 
 const FLAVOR_LOOKS: Readonly<Record<string, FlavorLook>> = Object.freeze({
   pistacchio: {
-    base: '#a5b878',
-    light: '#bccb92',
-    dark: '#8a9d5e',
+    // real pistachio gelato is an olive, nutty green, never mint
+    base: '#a0ad74',
+    light: '#bcc78f',
+    dark: '#7f8e50',
     bits: [
-      { color: '#6f8a45', count: 90, size: [1.5, 3.2], shape: 'dot' },
-      { color: '#d8c48a', count: 38, size: [2.5, 4.5], shape: 'chunk' },
-      { color: '#4f6a2d', count: 34, size: [1.5, 3], shape: 'dot' },
+      { color: '#74843f', count: 70, size: [1.2, 2.6], shape: 'dot' },
+      { color: '#c4b27a', count: 16, size: [2, 3.6], shape: 'chunk' },
+      { color: '#55652c', count: 26, size: [1.2, 2.4], shape: 'dot' },
     ],
   },
   cioccolato: {
@@ -74,11 +75,12 @@ const FLAVOR_LOOKS: Readonly<Record<string, FlavorLook>> = Object.freeze({
     ],
   },
   'cuca-doce-de-leite': {
-    base: '#e0a85c',
-    light: '#edbf7a',
-    dark: '#c88d41',
-    swirl: '#b86f2a',
-    bits: [{ color: '#f5dfa6', count: 55, size: [3, 5.5], shape: 'chunk' }],
+    // doce de leite is caramel-beige, with a darker ribbon and crumbs of cuca
+    base: '#dcb27c',
+    light: '#ead0a4',
+    dark: '#c08f58',
+    swirl: '#9c5a26',
+    bits: [{ color: '#eed6a2', count: 30, size: [2.5, 4.5], shape: 'chunk' }],
   },
   'cocco-mango-cioccolato': {
     base: '#f3ece0',
@@ -154,7 +156,7 @@ interface CatalystLook {
 }
 
 const CATALYST_LOOKS: Readonly<Record<string, CatalystLook>> = Object.freeze({
-  'farofinha-pistache': { kind: 'crumbs', colors: ['#8ba870', '#6f8a45', '#d8c48a', '#a4bd7e'] },
+  'farofinha-pistache': { kind: 'crumbs', colors: ['#7f9c3f', '#5e7a2c', '#a9b862', '#94ad55', '#c9b37a', '#8a6a52'] },
   'gianduia-quente': { kind: 'sauce', colors: ['#3a1b10'] },
   'reducao-amarena': { kind: 'sauce', colors: ['#7a1228'], cherry: true },
   'crumble-speculoos': { kind: 'crumbs', colors: ['#b8733e', '#9a5a2a', '#cf9158', '#7d4521'] },

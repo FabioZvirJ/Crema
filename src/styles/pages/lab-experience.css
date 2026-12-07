@@ -1,0 +1,1117 @@
+/* ===================================================================== */
+/* /lab — Balcão Interativo Pozzetti da Casa do Batel                    */
+/* ===================================================================== */
+
+.lab-xp-boot {
+  min-block-size: 100svh;
+  display: grid;
+  place-items: center;
+  background: var(--bg-cream);
+  color: var(--text-muted);
+  font-family: var(--font-serif);
+  font-style: italic;
+  font-size: 1.15rem;
+}
+
+.lab-xp {
+  display: grid;
+  grid-template-columns: minmax(0, 1.35fr) minmax(22rem, 27rem);
+  grid-template-rows: auto minmax(0, 1fr);
+  min-block-size: 100svh;
+  background: var(--bg-cream);
+  color: var(--text-primary);
+}
+
+/* ===================================================================== */
+/* Awning Top Bar — Scalloped trim hangs exclusively over the counter     */
+/* so sidebar vessel/flavor controls are never overlapped or clipped.     */
+/* ===================================================================== */
+.lab-xp-bar {
+  position: relative;
+  grid-column: 1 / -1;
+  z-index: 6;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-4);
+  padding: 0.72rem var(--gutter);
+  background: var(--accent-ochre);
+  color: var(--ink-espresso);
+  border-block-end: 1px solid color-mix(in oklch, var(--ink-espresso) 16%, transparent);
+}
+
+.lab-xp-back {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  font-size: 0.74rem;
+  font-weight: 700;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  text-decoration: none;
+  color: inherit;
+  padding: 0.38rem 0.75rem;
+  border-radius: var(--radius-pill);
+  transition: background-color 0.25s var(--ease-gelato);
+}
+
+.lab-xp-back:hover {
+  background: color-mix(in oklch, var(--ink-espresso) 10%, transparent);
+}
+
+.lab-xp-back:focus-visible {
+  outline: 2px solid var(--ink-espresso);
+  outline-offset: 2px;
+}
+
+.lab-xp-bar-right {
+  display: flex;
+  align-items: center;
+  gap: 0.8rem;
+}
+
+.lab-xp-brand {
+  font-family: var(--font-serif);
+  font-style: italic;
+  font-weight: 600;
+  font-size: 1.05rem;
+  letter-spacing: 0.02em;
+}
+
+.lab-xp-sound {
+  --btn-ink: var(--ink-espresso);
+}
+
+/* ===================================================================== */
+/* Main Stage — Full-screen 3D Batel Vitrine Canvas & Floating Tub Tags  */
+/* ===================================================================== */
+.lab-xp-stage {
+  position: relative;
+  display: grid;
+  place-items: center;
+  min-block-size: 0;
+  overflow: hidden;
+  background: var(--bg-cream);
+}
+
+/* Scalloped valance hanging exclusively over the 3D vitrine room */
+.lab-xp-stage::before {
+  content: '';
+  position: absolute;
+  inset-block-start: 0;
+  inset-inline: 0;
+  block-size: 0.85rem;
+  z-index: 4;
+  pointer-events: none;
+  background: var(--accent-ochre);
+  mask: radial-gradient(circle at 50% 0, #000 calc(50% - 0.5px), transparent 50%) 0 0 / 1.75rem 100% repeat-x;
+  filter: drop-shadow(0 3px 4px oklch(15% 0.04 30 / 0.14));
+}
+
+.lab-xp-canvas {
+  display: block;
+  inline-size: 100%;
+  block-size: 100%;
+  cursor: pointer;
+}
+
+.lab-xp-loading {
+  position: absolute;
+  inset: 0;
+  z-index: 3;
+  display: grid;
+  place-items: center;
+  background: var(--bg-cream);
+  color: var(--text-muted);
+  font-family: var(--font-serif);
+  font-style: italic;
+  font-size: 1.2rem;
+}
+
+.lab-xp-hint {
+  position: absolute;
+  inset-block-end: 1.5rem;
+  inset-inline-start: 50%;
+  z-index: 3;
+  margin: 0;
+  padding: 0.5rem 1.05rem;
+  border-radius: 999px;
+  translate: -50% 0;
+  background: color-mix(in oklch, var(--bg-cream-light) 94%, transparent);
+  border: 1px solid var(--border-warm-strong);
+  color: var(--text-primary);
+  font-size: 0.72rem;
+  font-weight: 600;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  white-space: nowrap;
+  pointer-events: none;
+  transition: opacity 0.45s var(--ease-gelato);
+}
+
+.lab-xp-hint.is-gone {
+  opacity: 0;
+}
+
+.lab-xp-tags {
+  position: absolute;
+  inset: 0;
+  z-index: 2;
+  pointer-events: none;
+  overflow: hidden;
+}
+
+.lab-xp-tag {
+  position: absolute;
+  padding: 0.24rem 0.58rem;
+  border-radius: 999px;
+  translate: -50% -115%;
+  background: color-mix(in oklch, var(--bg-cream-light) 92%, transparent);
+  border: 1px solid var(--border-warm-strong);
+  color: var(--text-primary);
+  font-size: 0.6rem;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  white-space: nowrap;
+  opacity: 0;
+  transition: opacity 0.2s var(--ease-gelato), transform 0.2s var(--ease-gelato);
+}
+
+.lab-xp-tag.is-hovered,
+.lab-xp-tag.is-picked {
+  opacity: 1;
+}
+
+.lab-xp-tag.is-picked {
+  background: var(--accent-terracotta);
+  border-color: var(--accent-terracotta);
+  color: var(--bg-cream-light);
+}
+
+.lab-xp-flat {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 1.1rem;
+  padding: 3rem 2rem;
+  text-align: center;
+}
+
+.lab-xp-flat-scoops {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5rem;
+  min-block-size: 3.2rem;
+}
+
+.lab-xp-flat-label {
+  margin: 0;
+  font-family: var(--font-serif);
+  font-style: italic;
+  font-size: 1.25rem;
+  color: var(--text-muted);
+}
+
+.lab-xp-status {
+  margin: 0;
+  font-family: var(--font-serif);
+  font-style: italic;
+  font-size: 1.18rem;
+  color: var(--bg-burgundy);
+}
+
+.lab-counter {
+  position: relative;
+  z-index: 2;
+  display: flex;
+  flex-direction: column;
+  gap: 1.25rem;
+  inline-size: 100%;
+  max-inline-size: 58rem;
+  margin-inline: auto;
+}
+
+.lab-counter-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 0.5rem 1rem;
+  padding-block-end: 0.65rem;
+  border-block-end: 1px solid color-mix(in oklch, var(--text-primary) 12%, transparent);
+}
+
+.lab-counter-kicker {
+  font-size: 0.68rem;
+  font-weight: 700;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+  color: var(--accent-terracotta);
+}
+
+.lab-counter-meta {
+  font-size: 0.74rem;
+  color: var(--text-muted);
+}
+
+/* ===================================================================== */
+/* 14 Pozzetti Architectural Counter Grid                                 */
+/* ===================================================================== */
+.lab-pozzetti {
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  gap: 1.05rem 0.75rem;
+  padding: 1.35rem 1.25rem 1.45rem;
+  border-radius: 1.25rem;
+  background:
+    linear-gradient(160deg, oklch(96% 0.015 80 / 0.92), oklch(88% 0.028 74 / 0.88));
+  border: 1px solid color-mix(in oklch, var(--ink-espresso) 14%, transparent);
+  box-shadow:
+    inset 0 1px 0 oklch(100% 0 0 / 0.75),
+    0 20px 38px -24px oklch(22% 0.04 32 / 0.45);
+}
+
+.pozzo {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.42rem;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  cursor: pointer;
+  transition: transform 0.35s var(--ease-gelato);
+}
+
+.pozzo:disabled {
+  cursor: default;
+}
+
+.pozzo-well {
+  position: relative;
+  display: grid;
+  place-items: center;
+  inline-size: clamp(3.6rem, 6.2vw, 4.95rem);
+  aspect-ratio: 1;
+  border-radius: 50%;
+  background:
+    radial-gradient(circle at 35% 30%, oklch(92% 0.008 75), oklch(72% 0.014 65));
+  padding: 4px;
+  box-shadow:
+    inset 0 2px 3px oklch(25% 0.02 45 / 0.32),
+    0 3px 8px -3px oklch(20% 0.03 35 / 0.32);
+  transition:
+    box-shadow 0.35s var(--ease-gelato),
+    transform 0.35s var(--ease-gelato);
+}
+
+.pozzo.is-available:hover .pozzo-well,
+.pozzo.is-available:focus-visible .pozzo-well {
+  transform: translateY(-2px);
+  box-shadow:
+    inset 0 2px 3px oklch(25% 0.02 45 / 0.25),
+    0 10px 18px -8px oklch(25% 0.05 30 / 0.4);
+}
+
+.pozzo.is-picked .pozzo-well {
+  box-shadow:
+    0 0 0 2.5px var(--accent-terracotta),
+    0 10px 18px -8px oklch(45% 0.14 35 / 0.45);
+}
+
+.pozzo-gelato {
+  position: relative;
+  inline-size: 100%;
+  block-size: 100%;
+  border-radius: 50%;
+  overflow: hidden;
+  display: block;
+}
+
+/* Sliding brushed stainless cover resting beside an active pozzo on hover/pick */
+.pozzo-lid-open {
+  position: absolute;
+  inset: 5px;
+  border-radius: 50%;
+  pointer-events: none;
+  background:
+    linear-gradient(135deg, oklch(86% 0.008 75 / 0.92), oklch(74% 0.012 70 / 0.94));
+  border: 1px solid oklch(55% 0.012 65 / 0.5);
+  box-shadow: 0 2px 5px oklch(15% 0.02 40 / 0.22);
+  transform: translate(58%, -54%) scale(0.46) rotate(12deg);
+  opacity: 0;
+  transition:
+    transform 0.45s var(--ease-gelato),
+    opacity 0.32s var(--ease-gelato);
+}
+
+.pozzo.is-available:hover .pozzo-lid-open,
+.pozzo.is-available:focus-visible .pozzo-lid-open {
+  opacity: 0.92;
+  transform: translate(42%, -42%) scale(0.54) rotate(18deg);
+}
+
+/* Closed domed brushed steel carapina lid for seasonal flavors out today */
+.pozzo-lid-closed {
+  position: relative;
+  display: grid;
+  place-items: center;
+  inline-size: 100%;
+  block-size: 100%;
+  border-radius: 50%;
+  background:
+    radial-gradient(circle at 32% 28%, oklch(93% 0.006 80), oklch(76% 0.012 68) 68%, oklch(64% 0.014 60));
+  box-shadow: inset 0 -2px 5px oklch(30% 0.02 45 / 0.28);
+}
+
+.pozzo-knob {
+  inline-size: 0.72rem;
+  block-size: 0.72rem;
+  border-radius: 50%;
+  background: radial-gradient(circle at 32% 30%, #f5d88f, #b07f2e 78%, #6d4b14);
+  box-shadow: 0 2px 4px oklch(15% 0.04 30 / 0.35);
+}
+
+.pozzo-badge {
+  position: absolute;
+  inset-block-end: -2px;
+  inset-inline-end: -2px;
+  min-inline-size: 1.45rem;
+  block-size: 1.45rem;
+  padding-inline: 0.25rem;
+  border-radius: 999px;
+  display: grid;
+  place-items: center;
+  font-size: 0.62rem;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  color: var(--bg-cream-light);
+  background: var(--accent-terracotta);
+  border: 2px solid var(--bg-cream-light);
+  box-shadow: 0 2px 6px oklch(15% 0.04 30 / 0.3);
+}
+
+.pozzo-plaque {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.1rem;
+  text-align: center;
+}
+
+.pozzo-name {
+  max-inline-size: 6.4rem;
+  font-size: 0.62rem;
+  font-weight: 700;
+  line-height: 1.18;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: var(--text-primary);
+}
+
+.pozzo.is-sealed .pozzo-name {
+  color: var(--text-muted);
+  opacity: 0.72;
+}
+
+.pozzo-status {
+  font-family: var(--font-serif);
+  font-style: italic;
+  font-size: 0.68rem;
+  color: var(--text-muted);
+}
+
+.pozzo:focus-visible {
+  outline: 2px solid var(--accent-terracotta);
+  outline-offset: 4px;
+  border-radius: 0.75rem;
+}
+
+/* ===================================================================== */
+/* Live Tasting Tray — Visual assembly + Sensory balance telemetry        */
+/* ===================================================================== */
+.lab-tray {
+  display: grid;
+  grid-template-columns: minmax(0, 1.35fr) minmax(13rem, 0.9fr);
+  align-items: center;
+  gap: 1.25rem;
+  padding: 1.05rem 1.35rem;
+  border-radius: 1.15rem;
+  background: var(--bg-cream-light);
+  border: 1px solid color-mix(in oklch, var(--ink-espresso) 12%, transparent);
+  box-shadow: 0 14px 28px -22px oklch(22% 0.05 32 / 0.42);
+  transition:
+    border-color 0.45s var(--ease-gelato),
+    box-shadow 0.45s var(--ease-gelato);
+}
+
+.lab-tray.is-complete {
+  border-color: color-mix(in oklch, var(--bg-burgundy) 55%, transparent);
+  box-shadow: 0 18px 34px -20px oklch(28% 0.08 22 / 0.45);
+}
+
+.lab-tray-vessel {
+  display: flex;
+  align-items: center;
+  gap: 1.15rem;
+  min-inline-size: 0;
+}
+
+.lab-tray-stack {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  flex-shrink: 0;
+  inline-size: 6.4rem;
+}
+
+.lab-tray-scoops {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-block-size: 3.1rem;
+  margin-block-end: -0.45rem;
+  z-index: 2;
+}
+
+.lab-tray-scoop {
+  margin-inline: -0.42rem;
+  border-radius: 50%;
+  box-shadow: 0 5px 12px -4px oklch(15% 0.04 30 / 0.35);
+  transition: transform 0.55s var(--ease-gelato);
+  transition-delay: calc(var(--i, 0) * 90ms);
+}
+
+.lab-tray.is-complete .lab-tray-scoop {
+  transform: translateY(-3px) scale(1.04);
+}
+
+.lab-tray-empty-well {
+  display: grid;
+  place-items: center;
+  inline-size: 2.85rem;
+  block-size: 2.85rem;
+  border-radius: 50%;
+  border: 1.5px dashed color-mix(in oklch, var(--text-muted) 42%, transparent);
+  color: var(--text-muted);
+}
+
+.lab-vessel-svg {
+  display: block;
+}
+
+.lab-vessel-svg.is-cone {
+  inline-size: 4.5rem;
+  block-size: auto;
+}
+
+.lab-vessel-svg.is-cup {
+  inline-size: 4.8rem;
+  block-size: auto;
+}
+
+.lab-tray-caption {
+  min-inline-size: 0;
+}
+
+.lab-tray-kicker {
+  display: inline-block;
+  font-size: 0.65rem;
+  font-weight: 700;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--bg-burgundy);
+}
+
+.lab-tray-flavor-summary {
+  margin: 0.2rem 0 0;
+  font-family: var(--font-serif);
+  font-size: 1.18rem;
+  line-height: 1.25;
+  color: var(--text-primary);
+}
+
+.lab-tray-pairing {
+  margin: 0.25rem 0 0;
+  font-size: 0.78rem;
+  line-height: 1.38;
+  color: var(--text-muted);
+}
+
+.lab-tray-sensory {
+  display: flex;
+  flex-direction: column;
+  gap: 0.42rem;
+  padding-inline-start: 1.1rem;
+  border-inline-start: 1px solid var(--border-warm);
+}
+
+.lab-sensory-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  font-size: 0.64rem;
+  font-weight: 700;
+  letter-spacing: 0.13em;
+  text-transform: uppercase;
+  color: var(--text-muted);
+  margin-block-end: 0.15rem;
+}
+
+.lab-sensory-row {
+  display: grid;
+  grid-template-columns: 5rem minmax(0, 1fr) 2.2rem;
+  align-items: center;
+  gap: 0.5rem;
+  font-size: 0.72rem;
+  color: var(--text-secondary);
+}
+
+.lab-sensory-track {
+  position: relative;
+  block-size: 5px;
+  border-radius: 999px;
+  background: color-mix(in oklch, var(--text-primary) 10%, transparent);
+  overflow: hidden;
+}
+
+.lab-sensory-fill {
+  display: block;
+  block-size: 100%;
+  border-radius: 999px;
+  background: linear-gradient(90deg, var(--accent-ochre), var(--accent-terracotta));
+  transition: width 0.55s var(--ease-gelato);
+}
+
+.lab-sensory-val {
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+  font-size: 0.68rem;
+  color: var(--text-muted);
+}
+
+/* ===================================================================== */
+/* Unified Medallion Component (Zero MiniScoop flat oval CSS)           */
+/* ===================================================================== */
+.lab-medallion {
+  position: relative;
+  display: inline-block;
+  border-radius: 50%;
+  overflow: hidden;
+  flex-shrink: 0;
+  background: var(--bg-cream);
+  box-shadow: inset 0 0 0 1px oklch(20% 0.03 30 / 0.14);
+}
+
+.lab-medallion.is-sm {
+  inline-size: 1.95rem;
+  block-size: 1.95rem;
+}
+
+.lab-medallion.is-tray {
+  inline-size: 2.85rem;
+  block-size: 2.85rem;
+  border: 2px solid var(--bg-cream-light);
+}
+
+.lab-medallion.is-pozzo {
+  inline-size: 100%;
+  block-size: 100%;
+}
+
+.lab-medallion img,
+.lab-medallion svg {
+  display: block;
+  inline-size: 100%;
+  block-size: 100%;
+  object-fit: cover;
+}
+
+.lab-medallion.is-photo img {
+  filter: saturate(0.97) contrast(1.04) brightness(0.99);
+}
+
+/* ===================================================================== */
+/* Right Side Panel — Clear of Scallop Edge + Clean Breathing Space       */
+/* ===================================================================== */
+.lab-xp-panel {
+  display: flex;
+  flex-direction: column;
+  gap: 0.95rem;
+  min-block-size: 0;
+  overflow-y: auto;
+  padding: 1.35rem clamp(1.15rem, 2.2vw, 1.85rem) 1.5rem;
+  background: var(--bg-cream-light);
+  border-inline-start: 1px solid var(--border-warm);
+}
+
+.lab-xp-head {
+  display: flex;
+  flex-direction: column;
+  gap: 0.25rem;
+}
+
+.lab-xp-eyebrow {
+  margin: 0;
+  font-size: 0.68rem;
+  font-weight: 700;
+  letter-spacing: 0.18em;
+  text-transform: uppercase;
+  color: var(--accent-terracotta);
+}
+
+.lab-xp-title {
+  margin: 0;
+  font-family: var(--font-serif);
+  font-weight: 500;
+  font-size: clamp(1.75rem, 2.5vw, 2.3rem);
+  line-height: 1.02;
+  color: var(--text-primary);
+}
+
+.lab-xp-title em {
+  font-style: italic;
+  color: var(--accent-terracotta);
+}
+
+.lab-xp-lead {
+  margin: 0.1rem 0 0;
+  font-size: 0.84rem;
+  line-height: 1.42;
+  color: var(--text-muted);
+}
+
+.lab-xp-label,
+.lab-xp-vessels legend {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  inline-size: 100%;
+  margin: 0 0 0.45rem;
+  padding: 0;
+  font-size: 0.68rem;
+  font-weight: 700;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+  color: var(--text-muted);
+}
+
+.lab-xp-vessels {
+  border: 0;
+  margin: 0;
+  padding: 0;
+}
+
+.lab-xp-vessel-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0.5rem;
+}
+
+.lab-xp-vessel {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 0.1rem;
+  padding: 0.6rem 0.8rem;
+  border-radius: 0.8rem;
+  border: 1px solid var(--border-warm-strong);
+  background: var(--bg-cream-light);
+  color: inherit;
+  font: inherit;
+  cursor: pointer;
+  transition:
+    border-color 0.25s var(--ease-gelato),
+    background-color 0.25s var(--ease-gelato);
+}
+
+.lab-xp-vessel.is-on {
+  border-color: var(--accent-terracotta);
+  background: color-mix(in oklch, var(--accent-ochre) 14%, var(--bg-cream-light));
+}
+
+.lab-xp-vessel:focus-visible {
+  outline: 2px solid var(--accent-terracotta);
+  outline-offset: 2px;
+}
+
+.lab-xp-vessel-name {
+  font-family: var(--font-serif);
+  font-size: 1.15rem;
+  font-weight: 600;
+  line-height: 1.05;
+}
+
+.lab-xp-vessel-note {
+  font-size: 0.72rem;
+  color: var(--text-muted);
+}
+
+.lab-xp-choice {
+  margin: 0;
+}
+
+.lab-xp-slots {
+  display: flex;
+  flex-direction: column;
+  gap: 0.38rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.lab-xp-slot {
+  display: flex;
+  align-items: center;
+  gap: 0.62rem;
+  min-block-size: 2.55rem;
+  padding: 0.34rem 0.72rem;
+  border-radius: 0.75rem;
+  border: 1px dashed var(--border-warm-strong);
+  color: var(--text-muted);
+  transition:
+    border-color 0.25s var(--ease-gelato),
+    background-color 0.25s var(--ease-gelato);
+}
+
+.lab-xp-slot.is-filled {
+  border-style: solid;
+  border-color: var(--border-warm-strong);
+  background: var(--bg-cream);
+  color: var(--text-primary);
+}
+
+.lab-xp-slot.is-done {
+  border-color: color-mix(in oklch, var(--bg-burgundy) 45%, transparent);
+}
+
+.lab-xp-slot-name {
+  flex: 1;
+  font-size: 0.78rem;
+  font-weight: 600;
+}
+
+.lab-xp-slot-empty {
+  font-family: var(--font-serif);
+  font-style: italic;
+  font-size: 0.92rem;
+}
+
+.lab-xp-slot-check {
+  color: var(--bg-burgundy);
+}
+
+.lab-xp-slot-remove {
+  display: grid;
+  place-items: center;
+  inline-size: 1.65rem;
+  block-size: 1.65rem;
+  border: 0;
+  border-radius: 50%;
+  background: transparent;
+  color: var(--text-muted);
+  cursor: pointer;
+}
+
+.lab-xp-slot-remove:hover {
+  background: color-mix(in oklch, var(--ink-espresso) 8%, transparent);
+  color: var(--text-primary);
+}
+
+.lab-xp-flavors {
+  display: flex;
+  flex-direction: column;
+}
+
+.lab-xp-chips {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0.38rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.lab-xp-chip {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  inline-size: 100%;
+  min-block-size: 2.5rem;
+  padding: 0.28rem 0.55rem 0.28rem 0.34rem;
+  border: 1px solid var(--border-warm);
+  border-radius: 999px;
+  background: var(--bg-cream-light);
+  color: var(--text-primary);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+  transition:
+    border-color 0.22s var(--ease-gelato),
+    background-color 0.22s var(--ease-gelato),
+    opacity 0.22s var(--ease-gelato);
+}
+
+.lab-xp-chip-text {
+  display: flex;
+  flex-direction: column;
+  min-inline-size: 0;
+}
+
+.lab-xp-chip-name {
+  font-size: 0.64rem;
+  font-weight: 700;
+  letter-spacing: 0.03em;
+  line-height: 1.15;
+  text-transform: uppercase;
+}
+
+.lab-xp-chip small {
+  font-family: var(--font-serif);
+  font-style: italic;
+  font-size: 0.68rem;
+  color: var(--text-muted);
+}
+
+.lab-xp-chip:hover:not(:disabled) {
+  border-color: var(--border-warm-strong);
+  background: var(--bg-cream);
+}
+
+.lab-xp-chip:focus-visible {
+  outline: 2px solid var(--accent-terracotta);
+  outline-offset: 2px;
+}
+
+.lab-xp-chip.is-picked {
+  border-color: var(--accent-terracotta);
+  background: color-mix(in oklch, var(--accent-ochre) 16%, var(--bg-cream-light));
+}
+
+.lab-xp-chip:disabled {
+  opacity: 0.44;
+  cursor: not-allowed;
+}
+
+.lab-xp-note {
+  margin: 0.45rem 0 0;
+  min-block-size: 2rem;
+  font-size: 0.78rem;
+  line-height: 1.38;
+  color: var(--text-muted);
+}
+
+.lab-xp-actions {
+  margin-block-start: auto;
+  padding-block-start: 0.45rem;
+}
+
+.lab-xp-primary,
+.lab-xp-secondary {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5rem;
+  inline-size: 100%;
+  min-block-size: 2.85rem;
+  padding: 0.65rem 1.2rem;
+  border-radius: var(--radius-pill);
+  font-size: 0.74rem;
+  font-weight: 700;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  text-decoration: none;
+  cursor: pointer;
+  transition:
+    background-color 0.25s var(--ease-gelato),
+    border-color 0.25s var(--ease-gelato),
+    color 0.25s var(--ease-gelato);
+}
+
+.lab-xp-primary {
+  border: 1px solid var(--bg-burgundy);
+  background: var(--bg-burgundy);
+  color: var(--bg-cream-light);
+}
+
+.lab-xp-primary:hover:not(:disabled) {
+  background: color-mix(in oklch, var(--bg-burgundy) 88%, black);
+}
+
+.lab-xp-primary:disabled {
+  opacity: 0.42;
+  cursor: not-allowed;
+}
+
+.lab-xp-secondary {
+  border: 1px solid var(--border-warm-strong);
+  background: transparent;
+  color: var(--text-primary);
+}
+
+.lab-xp-secondary:hover:not(:disabled) {
+  border-color: var(--text-primary);
+}
+
+.lab-xp-primary:focus-visible,
+.lab-xp-secondary:focus-visible {
+  outline: 2px solid var(--accent-terracotta);
+  outline-offset: 2px;
+}
+
+.lab-xp-done {
+  display: flex;
+  flex-direction: column;
+  gap: 0.55rem;
+}
+
+.lab-ticket {
+  padding: 0.9rem 1rem;
+  border-radius: 0.85rem;
+  background: var(--bg-cream);
+  border: 1px solid var(--border-warm-strong);
+}
+
+.lab-ticket-head {
+  display: flex;
+  justify-content: space-between;
+  margin: 0 0 0.35rem;
+  font-size: 0.64rem;
+  font-weight: 700;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--accent-terracotta);
+}
+
+.lab-xp-done-title {
+  margin: 0 0 0.45rem;
+  font-family: var(--font-serif);
+  font-style: italic;
+  font-size: 1.45rem;
+  color: var(--bg-burgundy);
+}
+
+.lab-ticket-list {
+  display: flex;
+  flex-direction: column;
+  gap: 0.25rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  font-size: 0.78rem;
+}
+
+.lab-ticket-list li {
+  display: flex;
+  justify-content: space-between;
+  gap: 0.75rem;
+  padding-block-end: 0.22rem;
+  border-block-end: 1px dashed var(--border-warm);
+}
+
+.lab-ticket-list li span {
+  font-family: var(--font-serif);
+  font-style: italic;
+  color: var(--text-muted);
+}
+
+.lab-xp-done-text {
+  margin: 0.1rem 0 0.2rem;
+  font-size: 0.82rem;
+  line-height: 1.42;
+  color: var(--text-muted);
+}
+
+/* ===================================================================== */
+/* View Transitions & Responsive Rules                                   */
+/* ===================================================================== */
+html.is-entering-lab::view-transition-group(lab-portal) {
+  animation-duration: 0.72s;
+  animation-timing-function: var(--ease-gelato);
+}
+
+html.is-entering-lab::view-transition-new(lab-portal) {
+  animation: lab-portal-in 0.72s var(--ease-gelato) both;
+}
+
+@keyframes lab-portal-in {
+  from {
+    opacity: 0.65;
+    transform: scale(0.985);
+  }
+  to {
+    opacity: 1;
+    transform: scale(1);
+  }
+}
+
+@media (max-width: 1120px) {
+  .lab-xp {
+    grid-template-columns: minmax(0, 1.15fr) minmax(20rem, 24rem);
+  }
+
+  .lab-pozzetti {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+
+  .lab-tray {
+    grid-template-columns: 1fr;
+  }
+
+  .lab-tray-sensory {
+    padding-inline-start: 0;
+    padding-block-start: 0.75rem;
+    border-inline-start: 0;
+    border-block-start: 1px solid var(--border-warm);
+  }
+}
+
+@media (max-width: 860px) {
+  .lab-xp {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: auto auto auto;
+    min-block-size: auto;
+  }
+
+  .lab-xp-stage {
+    min-block-size: 52svh;
+  }
+
+  .lab-pozzetti {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 0.85rem 0.45rem;
+    padding: 1rem 0.75rem;
+  }
+
+  .lab-xp-panel {
+    overflow: visible;
+    border-inline-start: 0;
+    border-block-start: 1px solid var(--border-warm);
+    padding: 1.5rem var(--gutter) 2.5rem;
+  }
+}
+
+@media (max-width: 520px) {
+  .lab-pozzetti {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+
+  .lab-xp-chips {
+    grid-template-columns: 1fr;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .pozzo-well,
+  .pozzo-lid-open,
+  .lab-tray-scoop,
+  .lab-sensory-fill {
+    transition: none;
+  }
+}

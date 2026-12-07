@@ -1,57 +1,36 @@
-import { Suspense, lazy, useLayoutEffect, useState } from 'react';
+import { Suspense, lazy, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { ErrorBoundary } from './ErrorBoundary';
 import { RouterProvider, useRouter, type AppRoute } from './router';
+import { sectionIdForRoute } from './sections';
 import { Header } from '@/components/layout/Header';
 import { Footer } from '@/components/layout/Footer';
 import { MobileDock } from '@/components/layout/MobileDock';
+import { Opening } from '@/components/layout/Opening';
 import { FlavorModal } from '@/components/ui/FlavorModal';
 import { OrderDrawerModal } from '@/components/ui/OrderDrawerModal';
-import { HomePage } from '@/features/home/HomePage';
+import { LandingPage } from '@/features/landing/LandingPage';
 import type { FlavorItem } from '@/domain/types';
+import { loadedLab, preloadLab } from '@/features/lab/experience/loadLab';
 
-const FlavorsPage = lazy(() =>
-  import('@/features/flavors/FlavorsPage').then((m) => ({ default: m.FlavorsPage }))
-);
-const LabPage = lazy(() =>
-  import('@/features/lab/LabPage').then((m) => ({ default: m.LabPage }))
-);
-const LocationsPage = lazy(() =>
-  import('@/features/locations/LocationsPage').then((m) => ({ default: m.LocationsPage }))
-);
-const ContactPage = lazy(() =>
-  import('@/features/contact/ContactPage').then((m) => ({ default: m.ContactPage }))
-);
-const AboutPage = lazy(() =>
-  import('@/features/about/AboutAndBlogPage').then((m) => ({ default: m.AboutPage }))
-);
+const LazyLab = lazy(() => preloadLab().then((m) => ({ default: m.LabExperience })));
 
 /** Blocks that softly fade up once they scroll into view. */
 const REVEAL_SELECTORS = [
-  // Home (the story acts reveal through DisplayTitle and the active-act fade)
-  '.where-card',
-  '.collab-teaser-inner',
-  '.ig-strip-head',
-  '.ig-strip-grid',
-  // Sabores
-  '.vitrine-seasonal-grid',
-  // Lab
-  '.lab-protocol-bar',
-  '.lab-presets-strip',
-  '.lab-station-card',
-  '.lab-chamber-panel',
-  // Unidades
-  '.units-section-heading',
-  '.unit-card',
-  '.experience-strip-block',
-  '.events-map-copy',
-  '.events-map-visual',
-  // Sobre (each column fades in on its own, so text and picture arrive one after the other)
-  '.about-chapter-copy',
-  '.about-collage-stage',
-  '.about-brescia-visual',
-  '.about-curitiba-arch-wrap',
-  '.about-philosophy-left',
-  '.about-cta-blob-card',
+  // Sobre
+  '.sobre-figure',
+  '.sobre-text > p',
+  '.sobre-quote',
+  '.sobre-fact',
+  // Porta do Lab
+  '.lab-door-copy > p',
+  '.lab-door-arch',
+  // Turma (polaroids preserve their --tilt via individual rotate property)
+  '.turma-snap',
+  // Horários & Unidades
+  '.horarios-status',
+  '.horarios-card',
+  // Encontros
+  '.encontros-inner > *',
   // Contato
   '.contact-form-card',
   '.contact-sidebar',
@@ -59,6 +38,8 @@ const REVEAL_SELECTORS = [
   '.contact-events-copy-col',
   '.contact-faq-card',
 ].join(',');
+
+const TITLE_FALLBACK_SELECTOR = '.display-title--reveal-scroll';
 
 function getSiblingIndex(el: Element): number {
   let index = 0;
@@ -96,33 +77,48 @@ function useScrollReveal(routeKey: string) {
     if (!scrollDriven && typeof IntersectionObserver === 'undefined') return;
 
     const registered = new Set<HTMLElement>();
-    const observer = scrollDriven ? null : new IntersectionObserver(
-      (entries) => {
-        for (const entry of entries) {
-          if (entry.isIntersecting) {
-            entry.target.classList.add('is-visible');
-            observer?.unobserve(entry.target);
-          }
-        }
-      },
-      { threshold: 0.12, rootMargin: '0px 0px -6% 0px' },
-    );
+    const observer = scrollDriven
+      ? null
+      : new IntersectionObserver(
+          (entries) => {
+            for (const entry of entries) {
+              if (entry.isIntersecting) {
+                entry.target.classList.add('is-visible');
+                observer?.unobserve(entry.target);
+              }
+            }
+          },
+          { threshold: 0.12, rootMargin: '0px 0px -6% 0px' },
+        );
 
     const register = (el: HTMLElement) => {
       if (registered.has(el)) return;
       registered.add(el);
+      const stagger = Math.min(getSiblingIndex(el), 5);
+      el.style.setProperty('--stagger', String(stagger));
       if (scrollDriven) {
         el.classList.add('reveal-sd');
         return;
       }
-      el.style.setProperty('--reveal-delay', `${Math.min(getSiblingIndex(el), 5) * 90}ms`);
+      el.style.setProperty('--reveal-delay', `${stagger * 85}ms`);
       el.classList.add('reveal');
+      observer?.observe(el);
+    };
+
+    const registerTitleFallback = (el: HTMLElement) => {
+      if (scrollDriven || registered.has(el)) return;
+      registered.add(el);
+      el.classList.add('reveal-title');
       observer?.observe(el);
     };
 
     const registerWithin = (scope: HTMLElement) => {
       if (scope.matches(REVEAL_SELECTORS)) register(scope);
       scope.querySelectorAll<HTMLElement>(REVEAL_SELECTORS).forEach(register);
+      if (!scrollDriven) {
+        if (scope.matches(TITLE_FALLBACK_SELECTOR)) registerTitleFallback(scope);
+        scope.querySelectorAll<HTMLElement>(TITLE_FALLBACK_SELECTOR).forEach(registerTitleFallback);
+      }
     };
 
     registerWithin(root);
@@ -139,20 +135,42 @@ function useScrollReveal(routeKey: string) {
       mutations.disconnect();
       observer?.disconnect();
       for (const el of registered) {
-        el.classList.remove('reveal', 'reveal-sd', 'is-visible');
+        el.classList.remove('reveal', 'reveal-sd', 'reveal-title', 'is-visible');
         el.style.removeProperty('--reveal-delay');
+        el.style.removeProperty('--stagger');
       }
     };
   }, [routeKey]);
 }
 
-function PageRouteFallback() {
-  return (
-    <div className="page-route-fallback" role="status" aria-live="polite">
-      <span className="page-route-fallback-dot" aria-hidden="true" />
-      <span>Carregando…</span>
-    </div>
-  );
+/** Scrolls to the section of the current route whenever the visitor navigates. */
+function useScrollToSection() {
+  const { currentRoute, navCount } = useRouter();
+  const first = useRef(true);
+
+  useEffect(() => {
+    const isFirst = first.current;
+    first.current = false;
+    const id = sectionIdForRoute(currentRoute);
+    // Landing on "/" means the top: nothing to do.
+    if (isFirst && currentRoute === '/') return;
+
+    const reduced =
+      typeof window.matchMedia === 'function' && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    const go = () => {
+      const target = id ? document.getElementById(id) : null;
+      const behavior: ScrollBehavior = reduced || isFirst ? 'auto' : 'smooth';
+      try {
+        if (target) target.scrollIntoView({ behavior, block: 'start' });
+        else window.scrollTo({ top: 0, behavior });
+      } catch {
+        // Ignore in test environments
+      }
+    };
+    // A deep link (e.g. /lab) waits a moment for the page to lay out before scrolling.
+    const timer = window.setTimeout(go, isFirst ? 160 : 0);
+    return () => window.clearTimeout(timer);
+  }, [currentRoute, navCount]);
 }
 
 function AppRoutes({
@@ -160,39 +178,54 @@ function AppRoutes({
 }: {
   readonly onSelectFlavor: (flavor: FlavorItem) => void;
 }) {
+  useScrollReveal('landing');
+  useScrollToSection();
+  return <LandingPage onSelectFlavor={onSelectFlavor} />;
+}
+
+/** The Lab is a room of its own: full screen, without the site's header and footer. */
+function Shell({
+  onOpenOrderModal,
+  onSelectFlavor,
+}: {
+  readonly onOpenOrderModal: () => void;
+  readonly onSelectFlavor: (flavor: FlavorItem) => void;
+}) {
   const { currentRoute } = useRouter();
-  useScrollReveal(currentRoute);
-
-  let page: React.ReactNode;
-  switch (currentRoute) {
-    case '/':
-      page = <HomePage onSelectFlavor={onSelectFlavor} />;
-      break;
-    case '/sabores':
-      page = <FlavorsPage onSelectFlavor={onSelectFlavor} />;
-      break;
-    case '/lab':
-      page = <LabPage />;
-      break;
-    case '/unidades':
-      page = <LocationsPage />;
-      break;
-    case '/contato':
-      page = <ContactPage />;
-      break;
-    case '/sobre':
-      page = <AboutPage />;
-      break;
+  if (currentRoute === '/lab') {
+    // already loaded (the door preloads it): render at once, so the door can morph into it
+    const Lab = loadedLab()?.LabExperience;
+    if (Lab) {
+      return (
+        <main id="main-content" className="app-main app-main--lab">
+          <Lab />
+        </main>
+      );
+    }
+    return (
+      <main id="main-content" className="app-main app-main--lab">
+        <Suspense
+          fallback={
+            <div className="lab-xp-boot" role="status">
+              Abrindo o laboratório…
+            </div>
+          }
+        >
+          <LazyLab />
+        </Suspense>
+      </main>
+    );
   }
-
-  // The fade lives inside the Suspense boundary so it plays when the page actually appears,
-  // not while a lazy chunk is still downloading behind the "Carregando…" fallback.
   return (
-    <div key={currentRoute}>
-      <Suspense fallback={<PageRouteFallback />}>
-        <div className="page-fade">{page}</div>
-      </Suspense>
-    </div>
+    <>
+      {currentRoute === '/' ? <Opening /> : null}
+      <Header onOpenOrderModal={onOpenOrderModal} />
+      <main id="main-content" className="app-main">
+        <AppRoutes onSelectFlavor={onSelectFlavor} />
+      </main>
+      <Footer />
+      <MobileDock onOpenOrderModal={onOpenOrderModal} />
+    </>
   );
 }
 
@@ -204,12 +237,7 @@ export function App({ initialRoute }: { readonly initialRoute?: AppRoute }) {
     <ErrorBoundary>
       <RouterProvider initialRoute={initialRoute}>
         <div className="app-shell">
-          <Header onOpenOrderModal={() => setOrderModalOpen(true)} />
-          <main id="main-content" className="app-main">
-            <AppRoutes onSelectFlavor={setSelectedFlavor} />
-          </main>
-          <Footer />
-          <MobileDock onOpenOrderModal={() => setOrderModalOpen(true)} />
+          <Shell onOpenOrderModal={() => setOrderModalOpen(true)} onSelectFlavor={setSelectedFlavor} />
 
           <FlavorModal
             flavor={selectedFlavor}

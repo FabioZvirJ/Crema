@@ -10,7 +10,7 @@ interface MobileDockProps {
  * Hidden from wider screens, where the header already shows them.
  */
 export function MobileDock({ onOpenOrderModal }: MobileDockProps) {
-  const { currentRoute } = useRouter();
+  const { activeRoute: currentRoute } = useRouter();
   return (
     <nav className="mobile-dock" aria-label="Atalhos">
       <AppLink
@@ -26,7 +26,7 @@ export function MobileDock({ onOpenOrderModal }: MobileDockProps) {
       </button>
       <AppLink to="/lab" className={`mobile-dock-item ${currentRoute === '/lab' ? 'is-active' : ''}`}>
         <FlaskConical size={18} strokeWidth={1.6} aria-hidden="true" />
-        <span>Lab 3D</span>
+        <span>Lab</span>
       </AppLink>
     </nav>
   );

@@ -20,20 +20,33 @@ function prefersReducedMotion(): boolean {
  * snapshot, the element rendered by `update` carries it in the new one, and the browser morphs
  * one into the other. Without support (or with reduced motion) the update simply runs.
  */
-export function morphInto(source: HTMLElement | null, name: string, update: () => void): void {
+export function morphInto(
+  source: HTMLElement | null,
+  name: string,
+  update: () => void,
+  /** A class on <html> for the length of the transition, to give one transition its own choreography. */
+  rootClass?: string,
+): void {
   const doc = typeof document === 'undefined' ? null : (document as DocumentWithTransitions);
   if (!source || !doc?.startViewTransition || prefersReducedMotion()) {
     update();
     return;
   }
   source.style.viewTransitionName = name;
+  const root = doc.documentElement;
+  if (rootClass) root.classList.add(rootClass);
+  const done = () => {
+    if (rootClass) root.classList.remove(rootClass);
+  };
   try {
-    doc.startViewTransition(() => {
+    const transition = doc.startViewTransition(() => {
       source.style.viewTransitionName = '';
       flushSync(update);
     });
+    transition.finished.then(done, done);
   } catch {
     source.style.viewTransitionName = '';
+    done();
     update();
   }
 }

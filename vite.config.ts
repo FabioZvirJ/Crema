@@ -4,7 +4,13 @@ import react from '@vitejs/plugin-react';
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath, URL } from 'node:url';
-import { DEFAULT_SITE_URL, ROUTE_SEO, type RouteSeoMetadata, type SeoAppRoute } from './src/config/routeSeoData.ts';
+import {
+  DEFAULT_ROBOTS,
+  DEFAULT_SITE_URL,
+  ROUTE_SEO,
+  type RouteSeoMetadata,
+  type SeoAppRoute,
+} from './src/config/routeSeoData.ts';
 
 /**
  * Staff-level HTTP Security Headers plugin for Vite dev and preview servers.
@@ -110,6 +116,7 @@ function injectRouteMetadata(
     `$1${escapeHtmlAttr(canonicalUrl)}$2`
   );
   out = replaceMetaContent(out, 'name', 'description', meta.description);
+  out = replaceMetaContent(out, 'name', 'robots', meta.robots ?? DEFAULT_ROBOTS);
   out = replaceMetaContent(out, 'name', 'keywords', meta.keywords);
   out = replaceMetaContent(out, 'property', 'og:title', meta.ogTitle);
   out = replaceMetaContent(out, 'property', 'og:description', meta.ogDescription);

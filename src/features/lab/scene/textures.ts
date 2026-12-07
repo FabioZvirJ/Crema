@@ -177,19 +177,29 @@ export interface GelatoSurface {
  * up the way a real, slightly moist gelato surface does (instead of a smooth plastic sheen).
  */
 export function createGelatoSurface(): GelatoSurface {
-  const W = 256;
-  const H = 128;
+  const W = 512;
+  const H = 256;
   const heights = new Float32Array(W * H);
 
   for (let j = 0; j < H; j += 1) {
     for (let i = 0; i < W; i += 1) {
       const u = i / W;
       const v = j / H;
-      const streak = tileNoise(u * 3, v * 26, 3, 11);
-      const medium = tileNoise(u * 28, v * 28, 28, 23);
-      const fine = tileNoise(u * 120, v * 120, 120, 37);
-      const pits = Math.max(0, tileNoise(u * 64, v * 64, 64, 53) - 0.8) * 5;
-      heights[j * W + i] = streak * 0.55 + medium * 0.25 + fine * 0.14 - pits * 0.35;
+      // Domain-warped FBM folds (periodic in u so there is zero seam around the ball)
+      // replace horizontal lathe bands with soft diagonal spatula ribbons.
+      const wx = tileNoise(u * 4, v * 4, 4, 17) - 0.5;
+      const wy = tileNoise(u * 4, v * 4, 4, 29) - 0.5;
+      const foldPrimary = tileNoise(u * 5 + wy * 1.15, v * 5 + wx * 1.15, 5, 11);
+      const foldSecondary = tileNoise(u * 11 - wx * 0.9, v * 9 + wy * 0.9, 11, 23);
+      const velvet = tileNoise(u * 42, v * 42, 42, 37);
+      const micro = tileNoise(u * 140, v * 140, 140, 71);
+      const pits = Math.max(0, tileNoise(u * 56, v * 56, 56, 53) - 0.84) * 2.4;
+      heights[j * W + i] =
+        foldPrimary * 0.52 +
+        foldSecondary * 0.28 +
+        velvet * 0.14 +
+        micro * 0.06 -
+        pits * 0.18;
     }
   }
 
@@ -197,7 +207,8 @@ export function createGelatoSurface(): GelatoSurface {
   const rough = createCanvas(W, H);
   const normalData = normal.ctx.createImageData(W, H);
   const roughData = rough.ctx.createImageData(W, H);
-  const strength = 3.4;
+  // Gentle slope strength so the scoop reads as churned velvet cream rather than pitted stone
+  const strength = 2.85;
 
   for (let j = 0; j < H; j += 1) {
     for (let i = 0; i < W; i += 1) {
@@ -215,12 +226,12 @@ export function createGelatoSurface(): GelatoSurface {
       const o = (j * W + i) * 4;
       normalData.data[o] = (nx * 0.5 + 0.5) * 255;
       normalData.data[o + 1] = (ny * 0.5 + 0.5) * 255;
-      normalData.data[o + 2] = (nz / len * 0.5 + 0.5) * 255;
+      normalData.data[o + 2] = ((nz / len) * 0.5 + 0.5) * 255;
       normalData.data[o + 3] = 255;
 
-      // Crests are polished by the spade (shinier), troughs stay matte.
+      // Fresh -12 °C gelato: spatula-smoothed crests carry a moist dairy sheen (0.27..0.58)
       const h = heights[j * W + i]!;
-      const r = Math.min(0.92, Math.max(0.5, 0.86 - (h - 0.35) * 0.55));
+      const r = Math.min(0.58, Math.max(0.27, 0.47 - (h - 0.46) * 0.42));
       const gray = r * 255;
       roughData.data[o] = gray;
       roughData.data[o + 1] = gray;
@@ -237,92 +248,192 @@ export function createGelatoSurface(): GelatoSurface {
   };
 }
 
-/** Per-flavour colour map: base tone, scooper streaks, swirl ribbon and inclusions. */
+/**
+ * Normal map for the thin wet film on top of the gelato: sharp, tiny facets, like ice crystals
+ * catching the light. Only the clear coat uses it, so the body of the scoop stays soft and matte
+ * while a few points glint as the camera or the light moves.
+ */
+export function createCrystalNormal(): THREE.CanvasTexture {
+  const W = 512;
+  const H = 256;
+  const { canvas, ctx } = createCanvas(W, H);
+  const data = ctx.createImageData(W, H);
+  for (let j = 0; j < H; j += 1) {
+    for (let i = 0; i < W; i += 1) {
+      // each pixel is its own tiny facet, with most of them nearly flat and a few steeply tilted
+      const a = hash2(i, j, 91);
+      const b = hash2(i, j, 137);
+      const tilt = Math.pow(hash2(i, j, 211), 4) * 0.55;
+      let nx = (a - 0.5) * 2 * tilt;
+      let ny = (b - 0.5) * 2 * tilt;
+      const nz = Math.sqrt(Math.max(0.05, 1 - nx * nx - ny * ny));
+      const len = Math.hypot(nx, ny, nz);
+      nx /= len;
+      ny /= len;
+      const o = (j * W + i) * 4;
+      data.data[o] = (nx * 0.5 + 0.5) * 255;
+      data.data[o + 1] = (ny * 0.5 + 0.5) * 255;
+      data.data[o + 2] = ((nz / len) * 0.5 + 0.5) * 255;
+      data.data[o + 3] = 255;
+    }
+  }
+  ctx.putImageData(data, 0, 0);
+  const texture = toDataTexture(canvas, true);
+  texture.wrapT = THREE.RepeatWrapping;
+  texture.generateMipmaps = true;
+  return texture;
+}
+
 export function createScoopTexture(look: FlavorLook, seed: number): THREE.CanvasTexture {
-  const W = 256;
-  const H = 128;
+  const W = 512;
+  const H = 256;
+  /** Strokes and inclusions were designed for 256 px: scale them to this size. */
+  const k = W / 256;
   const { canvas, ctx } = createCanvas(W, H);
   const rand = mulberry32(seed);
 
-  ctx.fillStyle = look.base;
-  ctx.fillRect(0, 0, W, H);
-  ctx.fillStyle = 'rgba(255,246,228,0.08)';
+  // Subtle vertical cream gradient: slightly brighter crown, richer depth near the collar
+  const baseGrad = ctx.createLinearGradient(0, 0, 0, H);
+  baseGrad.addColorStop(0, look.light);
+  baseGrad.addColorStop(0.38, look.base);
+  baseGrad.addColorStop(1, look.base);
+  ctx.fillStyle = baseGrad;
   ctx.fillRect(0, 0, W, H);
 
-  // scooper streaks (drawn 3× so they wrap around the seam)
-  for (let i = 0; i < 30; i += 1) {
-    const y = H * (0.06 + rand() * 0.7);
-    const amp = 2 + rand() * 6;
-    const phase = rand() * Math.PI * 2;
-    const periods = 1 + Math.floor(rand() * 2);
-    ctx.strokeStyle = rand() > 0.5 ? look.light : look.dark;
-    ctx.globalAlpha = 0.16 + rand() * 0.2;
-    ctx.lineWidth = 2.5 + rand() * 7;
+  // Sweeping diagonal spatula folds (drawn across [-W, 0, W] so they tile seamlessly)
+  ctx.filter = 'blur(7px)';
+  for (let i = 0; i < 14; i += 1) {
+    const startX = rand() * W;
+    const startY = H * (0.14 + rand() * 0.68);
+    const spanX = (70 + rand() * 110) * k * (rand() > 0.5 ? 1 : -1);
+    const liftY = -(22 + rand() * 48) * k;
+    const bendX = spanX * (0.3 + rand() * 0.4);
+    const bendY = liftY * (0.15 + rand() * 0.7);
+
+    ctx.strokeStyle = rand() > 0.45 ? look.light : look.dark;
+    ctx.globalAlpha = 0.08 + rand() * 0.1;
+    ctx.lineWidth = (10 + rand() * 16) * k;
     ctx.lineCap = 'round';
     for (const ox of [-W, 0, W]) {
       ctx.beginPath();
-      for (let x = 0; x <= W; x += 8) {
-        const yy = y + Math.sin((x / W) * Math.PI * 2 * periods + phase) * amp;
-        if (x === 0) ctx.moveTo(x + ox, yy);
-        else ctx.lineTo(x + ox, yy);
-      }
+      ctx.moveTo(startX + ox, startY);
+      ctx.quadraticCurveTo(startX + bendX + ox, startY + bendY, startX + spanX + ox, startY + liftY);
       ctx.stroke();
     }
   }
+  ctx.filter = 'none';
   ctx.globalAlpha = 1;
 
+  // Variegato / mescla ribbons: organic diagonal S-ribbons rather than horizontal belts
   if (look.swirl) {
     ctx.strokeStyle = look.swirl;
     ctx.lineCap = 'round';
-    for (let k = 0; k < 3; k += 1) {
-      const y = H * (0.2 + k * 0.2) + rand() * 5;
-      ctx.globalAlpha = 0.7;
-      ctx.lineWidth = 4.5 + rand() * 4.5;
-      const phase = rand() * Math.PI * 2;
+    ctx.filter = 'blur(0.8px)';
+    for (let k2 = 0; k2 < 5; k2 += 1) {
+      const x0 = rand() * W;
+      const y0 = H * (0.2 + rand() * 0.58);
+      const dx = (85 + rand() * 95) * k;
+      const dy = -(28 + rand() * 46) * k * (k2 % 2 === 0 ? 1 : -0.8);
+      ctx.globalAlpha = 0.68;
+      ctx.lineWidth = (3.2 + rand() * 4.2) * k;
       for (const ox of [-W, 0, W]) {
         ctx.beginPath();
-        for (let x = 0; x <= W; x += 6) {
-          const yy = y + Math.sin((x / W) * Math.PI * 4 + phase) * 8;
-          if (x === 0) ctx.moveTo(x + ox, yy);
-          else ctx.lineTo(x + ox, yy);
-        }
+        ctx.moveTo(x0 + ox, y0);
+        ctx.bezierCurveTo(
+          x0 + dx * 0.35 + ox,
+          y0 + dy * 0.15,
+          x0 + dx * 0.65 + ox,
+          y0 + dy * 0.95,
+          x0 + dx + ox,
+          y0 + dy
+        );
         ctx.stroke();
       }
     }
+    ctx.filter = 'none';
     ctx.globalAlpha = 1;
   }
 
+  // Inclusions: a little smaller than before, and each with a lighter edge, so they read as
+  // pieces sitting in the cream instead of flat stickers.
   for (const bit of look.bits ?? []) {
-    ctx.fillStyle = bit.color;
-    for (let i = 0; i < bit.count; i += 1) {
+    const count = Math.round(bit.count * 1.5);
+    for (let i = 0; i < count; i += 1) {
       const x = rand() * W;
       const y = H * (0.12 + Math.pow(rand(), 0.8) * 0.62);
-      const size = (bit.size[0] + rand() * (bit.size[1] - bit.size[0])) * 0.5;
+      const size = (bit.size[0] + rand() * (bit.size[1] - bit.size[0])) * 0.5 * k * 0.8;
       const rot = rand() * Math.PI;
+      const points: Array<[number, number]> = [];
+      if (bit.shape !== 'dot') {
+        const n = 5 + Math.floor(rand() * 2);
+        for (let p = 0; p < n; p += 1) {
+          const a = (p / n) * Math.PI * 2;
+          const rr = size * (0.7 + rand() * 0.55);
+          points.push([Math.cos(a) * rr * 1.35, Math.sin(a) * rr]);
+        }
+      }
       for (const ox of [-W, 0, W]) {
         ctx.save();
         ctx.translate(x + ox, y);
         ctx.rotate(rot);
-        ctx.beginPath();
-        if (bit.shape === 'dot') {
-          ctx.ellipse(0, 0, size * 1.25, size * 0.8, 0, 0, Math.PI * 2);
-        } else {
-          const n = 5;
-          for (let p = 0; p < n; p += 1) {
-            const a = (p / n) * Math.PI * 2;
-            const rr = size * (0.7 + rand() * 0.55);
-            const px = Math.cos(a) * rr * 1.35;
-            const py = Math.sin(a) * rr;
-            if (p === 0) ctx.moveTo(px, py);
-            else ctx.lineTo(px, py);
+        const trace = () => {
+          ctx.beginPath();
+          if (bit.shape === 'dot') {
+            ctx.ellipse(0, 0, size * 1.25, size * 0.8, 0, 0, Math.PI * 2);
+          } else {
+            points.forEach(([px, py], p) => (p === 0 ? ctx.moveTo(px, py) : ctx.lineTo(px, py)));
+            ctx.closePath();
           }
-          ctx.closePath();
-        }
+        };
+        // soft shadow in the cream around it, then the piece, then a faint light edge
+        ctx.fillStyle = 'rgba(40,24,10,0.16)';
+        ctx.save();
+        ctx.translate(size * 0.18, size * 0.22);
+        trace();
         ctx.fill();
+        ctx.restore();
+        ctx.fillStyle = bit.color;
+        trace();
+        ctx.fill();
+        ctx.strokeStyle = 'rgba(255,248,230,0.28)';
+        ctx.lineWidth = Math.max(0.6, size * 0.12);
+        ctx.stroke();
         ctx.restore();
       }
     }
   }
+
+  // Air pockets and moisture: a few tiny pits with a bright rim (too many read as a sponge).
+  for (let i = 0; i < 90; i += 1) {
+    const x = rand() * W;
+    const y = H * (0.1 + rand() * 0.78);
+    const r = (0.5 + rand() * 1.1) * k;
+    ctx.fillStyle = 'rgba(60,40,20,0.07)';
+    ctx.beginPath();
+    ctx.arc(x, y, r, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.fillStyle = 'rgba(255,250,236,0.14)';
+    ctx.beginPath();
+    ctx.arc(x - r * 0.35, y - r * 0.35, r * 0.45, 0, Math.PI * 2);
+    ctx.fill();
+  }
+
+  // Mottling and grain: real gelato is never one flat colour.
+  const image = ctx.getImageData(0, 0, W, H);
+  for (let j = 0; j < H; j += 1) {
+    for (let i = 0; i < W; i += 1) {
+      const u = i / W;
+      const v = j / H;
+      const blotch = (tileNoise(u * 9, v * 9, 9, seed & 255) - 0.5) * 0.07;
+      const grain = (hash2(i, j, seed) - 0.5) * 0.02;
+      const f = 1 + blotch + grain;
+      const o = (j * W + i) * 4;
+      image.data[o] = Math.max(0, Math.min(255, image.data[o]! * f));
+      image.data[o + 1] = Math.max(0, Math.min(255, image.data[o + 1]! * f));
+      image.data[o + 2] = Math.max(0, Math.min(255, image.data[o + 2]! * f));
+    }
+  }
+  ctx.putImageData(image, 0, 0);
 
   return toColorTexture(canvas, true);
 }

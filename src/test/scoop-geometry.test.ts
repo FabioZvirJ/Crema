@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type * as THREE from 'three';
-import { DRAPE_MAX, STACK_STEP, buildScoopGeometry } from '@/features/lab/scene/geometry';
+import { BALL_TOP, DRAPE_MAX, STACK_STEP, buildScoopGeometry } from '@/features/lab/scene/geometry';
 
 describe('Scoop geometry — draping over the ball below', () => {
   const geometry = buildScoopGeometry(11);
@@ -46,7 +46,7 @@ describe('Scoop geometry — draping over the ball below', () => {
   });
 
   it('stacks scoops tightly enough that a ball sinks into the one below', () => {
-    // dome height 0.95: the lower ball's top must poke above the upper ball's underside (-0.43)
-    expect(-STACK_STEP + 0.95).toBeGreaterThan(-0.43);
+    // the lower ball's top must poke above the upper ball's underside (-0.32)
+    expect(-STACK_STEP + BALL_TOP).toBeGreaterThan(-0.32);
   });
 });

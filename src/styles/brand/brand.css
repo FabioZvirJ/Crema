@@ -103,6 +103,15 @@
   background: var(--bg-sand-strip);
 }
 
+/* a plain photograph: same frame, no arch */
+.arch-frame--rect .arch-frame-window {
+  border-radius: 1rem;
+}
+
+.arch-frame--rect.arch-frame--outlined .arch-frame-window {
+  outline: none;
+}
+
 /* The thin outline that follows the arch at a distance, as on the collab slide. */
 .arch-frame--outlined .arch-frame-window {
   outline: 1px solid color-mix(in oklch, var(--accent-terracotta) 45%, transparent);
@@ -113,11 +122,36 @@
   inline-size: 100%;
   block-size: 100%;
   object-fit: cover;
-  transition: transform var(--dur-4) var(--ease-gelato);
+  scale: 1.02;
+  transition: scale var(--dur-4) var(--ease-gelato);
 }
 
 .arch-frame:hover .arch-frame-img {
-  transform: scale(1.03);
+  scale: 1.06;
+}
+
+@keyframes arch-window-glide {
+  from {
+    translate: 0 -4.5%;
+  }
+  to {
+    translate: 0 4.5%;
+  }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  @supports (animation-timeline: view()) {
+    .arch-frame-img {
+      scale: 1.09;
+      animation: arch-window-glide linear both;
+      animation-timeline: view();
+      animation-range: entry 0% exit 100%;
+    }
+
+    .arch-frame:hover .arch-frame-img {
+      scale: 1.13;
+    }
+  }
 }
 
 .arch-frame-caption {
@@ -185,34 +219,136 @@
     animation-delay: calc(120ms + var(--line-index, 0) * 110ms);
   }
 
-  /* Browsers without scroll-driven animations simply show the title. */
+  /* Sticky stages toggle `.is-inview` once they enter the viewport so the masked rise plays cleanly. */
+  .display-title--reveal-inview .display-line-inner {
+    opacity: 0;
+    translate: 0 105%;
+    transition:
+      translate var(--dur-4) var(--ease-gelato) calc(60ms + var(--line-index, 0) * 105ms),
+      opacity var(--dur-3) var(--ease-melt) calc(60ms + var(--line-index, 0) * 105ms);
+  }
+
+  .is-inview .display-title--reveal-inview .display-line-inner,
+  .display-title--reveal-inview.is-inview .display-line-inner {
+    opacity: 1;
+    translate: 0 0;
+  }
+
+  /* Browsers without scroll-driven animations get the IntersectionObserver `.is-visible` fallback. */
   @supports (animation-timeline: view()) {
     .display-title--reveal-scroll .display-line-inner {
       animation: display-line-rise linear both;
       animation-timeline: view();
-      animation-range: entry calc(var(--line-index, 0) * 4%) entry calc(55% + var(--line-index, 0) * 8%);
+      animation-range: entry calc(var(--line-index, 0) * 5%) entry calc(52% + var(--line-index, 0) * 9%);
+    }
+  }
+
+  @supports not (animation-timeline: view()) {
+    .display-title--reveal-scroll.reveal-title .display-line-inner {
+      opacity: 0;
+      translate: 0 105%;
+      transition:
+        translate var(--dur-4) var(--ease-gelato) calc(var(--line-index, 0) * 105ms),
+        opacity var(--dur-3) var(--ease-melt) calc(var(--line-index, 0) * 105ms);
+    }
+
+    .display-title--reveal-scroll.reveal-title.is-visible .display-line-inner {
+      opacity: 1;
+      translate: 0 0;
     }
   }
 }
 
-/* ---------- Scroll reveal (scroll-driven path used by useScrollReveal) ---------- */
+/* ---------- Scroll reveal (scroll-driven path + observer fallback) ---------- */
 @keyframes reveal-rise {
   from {
     opacity: 0;
-    translate: 0 22px;
+    translate: 0 26px;
+    scale: 0.985;
   }
   to {
     opacity: 1;
     translate: 0 0;
+    scale: 1;
   }
 }
 
 @media (prefers-reduced-motion: no-preference) {
+  .reveal {
+    opacity: 0;
+    translate: 0 24px;
+    transition:
+      opacity var(--dur-4) var(--ease-melt) var(--reveal-delay, 0ms),
+      translate var(--dur-4) var(--ease-gelato) var(--reveal-delay, 0ms);
+  }
+
+  .reveal.is-visible {
+    opacity: 1;
+    translate: 0 0;
+  }
+
   @supports (animation-timeline: view()) {
     .reveal-sd {
       animation: reveal-rise linear both;
       animation-timeline: view();
-      animation-range: entry 0 entry 200px;
+      animation-range: entry calc(var(--stagger, 0) * 28px) entry calc(210px + var(--stagger, 0) * 36px);
     }
   }
+}
+
+/* ===================================================================== */
+/* Casa do Batel: motifs taken from the house itself                       */
+/* ===================================================================== */
+
+/* The facade: terracotta tiles pressed with a diamond relief. A light edge and a shadow edge
+   per groove read as relief, not as a printed grid. */
+.relief-facade {
+  position: relative;
+  isolation: isolate;
+}
+
+.relief-facade::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
+  background:
+    repeating-linear-gradient(45deg, oklch(100% 0 0 / 0.07) 0 1.5px, transparent 1.5px 26px),
+    repeating-linear-gradient(45deg, transparent 0 2px, oklch(15% 0.04 30 / 0.12) 2px 3.5px, transparent 3.5px 26px),
+    repeating-linear-gradient(-45deg, oklch(100% 0 0 / 0.07) 0 1.5px, transparent 1.5px 26px),
+    repeating-linear-gradient(-45deg, transparent 0 2px, oklch(15% 0.04 30 / 0.12) 2px 3.5px, transparent 3.5px 26px);
+}
+
+/* The floor: "piso de cacos", broken tiles set in light grout. */
+.cacos-band {
+  block-size: var(--cacos-size, 3.25rem);
+  background: url('/assets/patterns/cacos.svg') 0 0 / 280px 280px repeat;
+  /* an ochre baseboard where the floor meets the wall: the edge reads as finished, not cut */
+  border-block-start: 0.3rem solid var(--ochre);
+}
+
+/* The awning: yellow canvas in wide stripes, with a scalloped valance. */
+.awning {
+  --awning-scallop: 2.4rem;
+  position: relative;
+  background:
+    repeating-linear-gradient(
+      90deg,
+      var(--ochre-light) 0 var(--awning-scallop),
+      color-mix(in oklch, var(--ochre-light) 86%, var(--ochre)) var(--awning-scallop) calc(var(--awning-scallop) * 2)
+    );
+  color: var(--ochre-ink);
+  box-shadow: inset 0 -1px 0 oklch(15% 0.04 30 / 0.1);
+}
+
+.awning::after {
+  content: '';
+  position: absolute;
+  inset-inline: 0;
+  inset-block-start: 100%;
+  block-size: calc(var(--awning-scallop) * 0.5);
+  background: inherit;
+  mask: radial-gradient(circle at 50% 0, #000 calc(50% - 0.5px), transparent 50%) 0 0 / var(--awning-scallop) 100% repeat-x;
+  filter: drop-shadow(0 6px 6px oklch(15% 0.04 30 / 0.16));
 }

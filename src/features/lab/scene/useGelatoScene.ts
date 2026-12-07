@@ -18,6 +18,7 @@ export function supportsWebGL(): boolean {
 interface UseGelatoSceneOptions {
   readonly framing?: SceneFraming;
   readonly interactive?: boolean;
+  readonly showTurntable?: boolean;
   /** Called when the projected scoop positions change (for HTML callouts). */
   readonly onLayout?: (points: ReadonlyArray<LayoutPoint>) => void;
   /** Boot is deferred until this is true (e.g. until the stage is near the viewport). */
@@ -32,7 +33,7 @@ interface UseGelatoSceneOptions {
  * `flat` when WebGL is unavailable, fails to start, or the context is lost.
  */
 export function useGelatoScene(state: SceneState, options: UseGelatoSceneOptions = {}) {
-  const { framing, interactive = true, enabled = true, forceFlat = false } = options;
+  const { framing, interactive = true, showTurntable = true, enabled = true, forceFlat = false } = options;
   const [webglAvailable] = useState(() => !forceFlat && supportsWebGL());
   const [mode, setMode] = useState<GelatoSceneMode>(webglAvailable ? 'loading' : 'flat');
 
@@ -45,7 +46,7 @@ export function useGelatoScene(state: SceneState, options: UseGelatoSceneOptions
   const onLayoutRef = useRef(options.onLayout);
   onLayoutRef.current = options.onLayout;
   // Framing and interactivity are read once, at boot.
-  const bootOptions = useRef({ framing, interactive });
+  const bootOptions = useRef({ framing, interactive, showTurntable });
 
   useEffect(() => {
     if (!webglAvailable || !enabled) return;
@@ -66,6 +67,7 @@ export function useGelatoScene(state: SceneState, options: UseGelatoSceneOptions
             reducedMotion: window.matchMedia('(prefers-reduced-motion: reduce)').matches,
             framing: bootOptions.current.framing,
             interactive: bootOptions.current.interactive,
+            showTurntable: bootOptions.current.showTurntable,
             onLayout: (points) => onLayoutRef.current?.(points),
             onContextLost: () => setMode('flat'),
           });
@@ -86,6 +88,11 @@ export function useGelatoScene(state: SceneState, options: UseGelatoSceneOptions
         scene.setState(latestState.current);
         scene.start();
         setMode('ready');
+        if (import.meta.env.DEV) {
+          // dev only: lets screenshot scripts step every scene of the page deterministically
+          const registry = window as unknown as { __scenes?: Map<HTMLCanvasElement, GelatoScene> };
+          (registry.__scenes ??= new Map()).set(canvas, scene);
+        }
 
         if (typeof IntersectionObserver !== 'undefined') {
           visibilityObserver = new IntersectionObserver(

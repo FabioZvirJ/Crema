@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { smoothstep } from './math';
 
 /* ------------------------------------------------------------------ */
@@ -22,9 +23,13 @@ export const VESSEL_TOP = {
  * Distance between the origins of two stacked scoops. Tight on purpose: a ball pressed onto
  * another sinks into it instead of balancing on top.
  */
-export const STACK_STEP = 1.2;
+export const STACK_STEP = 1.38;
+/** The ball is a sphere of radius `BALL_RADIUS` centred this far above the scoop origin. */
+export const BALL_CENTER = 0.42;
+export const BALL_RADIUS = 1.0;
+export const BALL_TOP = BALL_CENTER + BALL_RADIUS;
 /** How far the collar of a scoop can droop to hug the ball under it. */
-export const DRAPE_MAX = 0.26;
+export const DRAPE_MAX = 0.13;
 /** Scoop origin sits this far above the mouth so the ruffled skirt hugs the rim. */
 const SCOOP_REST = 0.3;
 
@@ -149,19 +154,21 @@ function fillGrid(
 /* ------------------------------------------------------------------ */
 
 const SCOOP_CONTROL: ReadonlyArray<readonly [number, number]> = [
-  [0, 0.95],
-  [0.3, 0.92],
-  [0.62, 0.78],
-  [0.86, 0.52],
-  [0.98, 0.2],
-  [1.0, -0.02],
-  [1.06, -0.14],
-  [1.15, -0.22],
-  [1.14, -0.32],
-  [1.0, -0.4],
-  [0.7, -0.43],
-  [0.3, -0.43],
-  [0, -0.43],
+  // a round ball (radius 1, centre 0.42 above the origin)…
+  [0, 1.42],
+  [0.36, 1.355],
+  [0.68, 1.15],
+  [0.9, 0.86],
+  [1.0, 0.5],
+  [0.985, 0.22],
+  [0.94, 0.02],
+  // …with a short, ragged lip where the spade let go, tucked under it
+  [0.955, -0.08],
+  [0.96, -0.15],
+  [0.88, -0.23],
+  [0.66, -0.29],
+  [0.35, -0.32],
+  [0, -0.32],
 ];
 
 /**
@@ -173,7 +180,7 @@ function drapeOffset(r: number, y: number, theta: number, s: number): { dy: numb
   const w = smoothstep(0.1, -0.14, y) * smoothstep(0.5, 1.0, r);
   if (w <= 0) return { dy: 0, dr: 0 };
   const rr = Math.min(r, 0.985);
-  const lowerSurface = -STACK_STEP + 0.95 * Math.sqrt(1 - rr * rr);
+  const lowerSurface = -STACK_STEP + BALL_CENTER + BALL_RADIUS * Math.sqrt(1 - rr * rr);
   const hanging = y - (lowerSurface + 0.06);
   const drop = Math.min(DRAPE_MAX, Math.max(0, hanging));
   // never perfectly even all the way round
@@ -189,8 +196,8 @@ function drapeOffset(r: number, y: number, theta: number, s: number): { dy: numb
  * pressed onto another ball. Its influence (0…1) is animated by the scene.
  */
 export function buildScoopGeometry(seed: number): THREE.BufferGeometry {
-  const thetaSegs = 80;
-  const rows = 40;
+  const thetaSegs = 128;
+  const rows = 64;
   const curve = new THREE.SplineCurve(SCOOP_CONTROL.map(([r, y]) => new THREE.Vector2(r, y)));
   const profile = curve.getSpacedPoints(rows);
   const s = (seed % 1000) / 160;
@@ -202,16 +209,16 @@ export function buildScoopGeometry(seed: number): THREE.BufferGeometry {
       let r = row === 0 || row === rows ? 0 : Math.max(0, p.x);
       let y = p.y;
 
-      const skirt = smoothstep(-0.02, -0.2, y) * smoothstep(0.7, 1.1, r);
-      // The collar the spade leaves behind: wavy, a little ragged, never a clean ring.
+      const skirt = smoothstep(-0.02, -0.18, y) * smoothstep(0.8, 1.0, r);
+      // The lip the spade leaves behind: wavy and a little ragged, never a clean ring.
       const ruffle =
-        (0.07 * Math.sin(11 * theta + s) +
-          0.045 * Math.sin(17 * theta + 2 * s + 1) +
-          0.028 * Math.sin(29 * theta + 3 * s) +
-          0.012 * Math.sin(43 * theta + 5 * s)) *
+        (0.03 * Math.sin(11 * theta + s) +
+          0.02 * Math.sin(17 * theta + 2 * s + 1) +
+          0.012 * Math.sin(29 * theta + 3 * s) +
+          0.006 * Math.sin(43 * theta + 5 * s)) *
         skirt;
       r *= 1 + ruffle;
-      y += 0.045 * Math.sin(9 * theta + s * 1.7) * skirt;
+      y += 0.03 * Math.sin(9 * theta + s * 1.7) * skirt;
 
       if (draped) {
         const d = drapeOffset(r, y, theta, s);
@@ -219,16 +226,30 @@ export function buildScoopGeometry(seed: number): THREE.BufferGeometry {
         r *= 1 + d.dr;
       }
 
-      // Long curved ridges that follow the motion of the scoop across the dome.
-      const dome = smoothstep(-0.05, 0.3, y);
-      const swirl = 1.3 * Math.sin(2 * theta + s);
+      // Curled folds: the scoop is dragged across the tub and rolls the gelato onto itself, so
+      // the ball is wrapped in overlapping layers, each with a soft rise and a sharp edge.
+      const dome = smoothstep(-0.02, 0.35, y);
+      const ax = Math.cos(s * 2.3);
+      const az = Math.sin(s * 2.3);
+      const px = r * Math.sin(theta);
+      const pz = r * Math.cos(theta);
+      const across = px * -az + pz * ax;
+      const around = Math.atan2(y - BALL_CENTER, across);
+      const layers = 4;
+      const wobble = 0.35 * Math.sin(3 * theta + s) + 0.2 * Math.sin(7 * y + s * 2);
+      const f = (((around / (Math.PI * 2)) * layers + wobble) % 1 + 1) % 1;
+      // rises slowly over most of the layer, drops off quickly at its edge
+      const fold = smoothstep(0, 0.82, f) * (1 - smoothstep(0.82, 1, f));
       const d =
-        (0.026 * Math.sin(4 * theta + 7 * y + swirl) +
-          0.014 * Math.sin(9 * theta - 14 * y + 2 * s) +
-          0.01 * Math.sin(2 * theta + s * 3)) *
+        (0.032 * (fold - 0.45) +
+          0.011 * Math.sin(4 * theta + 7 * y + 1.3 * Math.sin(2 * theta + s)) +
+          // small, soft lumps, so the silhouette is hand-made rather than turned on a lathe
+          0.008 * Math.sin(19 * theta + 11 * y + s) * Math.sin(13 * y - 3 * theta + 2 * s) +
+          0.004 * Math.sin(31 * theta - 17 * y + 4 * s)) *
         dome;
+      // push the surface out from the centre of the ball, not from the origin
       r *= 1 + d;
-      y *= 1 + d * 0.6;
+      y = BALL_CENTER + (y - BALL_CENTER) * (1 + d);
 
       return [r * Math.sin(theta), y, r * Math.cos(theta)];
     };
@@ -307,8 +328,12 @@ export function buildSauceCap(seed: number): SauceCap {
           0.034 +
           0.03 * smoothstep(0.62, 0.92, t) -
           0.056 * smoothstep(0.93, 1.0, t);
-        const R = 1 + Math.max(0.004, th);
-        return [R * Math.sin(phi) * Math.sin(theta), 0.95 * R * Math.cos(phi), R * Math.sin(phi) * Math.cos(theta)];
+        const R = BALL_RADIUS + Math.max(0.004, th);
+        return [
+          R * Math.sin(phi) * Math.sin(theta),
+          BALL_CENTER + R * Math.cos(phi),
+          R * Math.sin(phi) * Math.cos(theta),
+        ];
       },
       'top',
       false
@@ -391,4 +416,69 @@ export function buildCapsuleGeometry(): THREE.LatheGeometry {
     44
   );
   return new THREE.LatheGeometry(profile, 64);
+}
+
+/**
+ * A small irregular, faceted lump: what a piece of pistachio, a cacao nib or a cherry skin looks
+ * like when it is chopped, instead of a polished marble. Unit size; the swarm scales each piece.
+ */
+export function buildChunkGeometry(): THREE.BufferGeometry {
+  const geometry = new THREE.IcosahedronGeometry(1, 2);
+  const position = geometry.getAttribute('position') as THREE.BufferAttribute;
+  const v = new THREE.Vector3();
+  for (let i = 0; i < position.count; i += 1) {
+    v.fromBufferAttribute(position, i);
+    // displacement is a function of position, so shared corners move together (no cracks)
+    const n =
+      0.16 * Math.sin(v.x * 4.1 + v.y * 2.3) * Math.cos(v.z * 3.7 - v.x * 1.9) +
+      0.09 * Math.sin(v.y * 7.3 + v.z * 5.1) +
+      0.05 * Math.sin(v.x * 11 - v.z * 9);
+    v.multiplyScalar(1 + n);
+    // slightly flattened and elongated, like a sliver
+    v.y *= 0.82;
+    v.x *= 1.12;
+    position.setXYZ(i, v.x, v.y, v.z);
+  }
+  geometry.computeVertexNormals();
+  return geometry;
+}
+
+
+/**
+ * Gelato softening over the rim of a cone: a few unequal runs that leave the skirt, roll over the
+ * lip and slide down the wall, each ending in a fat drop. In the first ball's own frame (its
+ * origin sits `SCOOP_REST` above the mouth), so they travel with it. One merged mesh.
+ */
+export function buildMeltDrips(seed: number): THREE.BufferGeometry {
+  const parts: THREE.BufferGeometry[] = [];
+  const s = (seed % 1000) / 97;
+  const lipY = -SCOOP_REST;
+  const count = 5;
+  for (let i = 0; i < count; i += 1) {
+    // spread round the rim, but never in a neat row
+    const theta = ((i + 0.5 + 0.4 * Math.sin(s * 3 + i * 2.1)) / count) * Math.PI * 2;
+    const length = 0.1 + 0.3 * Math.pow(0.5 + 0.5 * Math.sin(s * 1.3 + i * 4.7), 1.3);
+    const width = 0.055 + 0.015 * (0.5 + 0.5 * Math.sin(s + i * 3.3));
+    // the cone wall narrows as it goes down: a run follows it, just outside
+    const wall = (h: number) => CONE_R - ((CONE_R - 0.045) / (CONE_H - 0.03)) * h + width * 0.55;
+    const at = (r: number, y: number) => new THREE.Vector3(r * Math.sin(theta), y, r * Math.cos(theta));
+    const curve = new THREE.CatmullRomCurve3([
+      // starts buried in the skirt of the ball, so it grows out of it
+      at(0.84, lipY + 0.24),
+      at(0.95, lipY + 0.08),
+      at(1.015, lipY - 0.05),
+      at(wall(0.1 + length * 0.5), lipY - 0.1 - length * 0.5),
+      at(wall(0.1 + length), lipY - 0.1 - length),
+    ]);
+    const run = new THREE.TubeGeometry(curve, 16, width, 10, false);
+    parts.push(run);
+    const drop = new THREE.SphereGeometry(width * 1.4, 14, 10);
+    drop.scale(1, 1.3, 1);
+    const end = curve.getPoint(1);
+    drop.translate(end.x, end.y - width * 0.5, end.z);
+    parts.push(drop);
+  }
+  const merged = mergeGeometries(parts, false);
+  for (const g of parts) g.dispose();
+  return merged ?? new THREE.BufferGeometry();
 }

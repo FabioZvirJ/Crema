@@ -6,10 +6,17 @@ import React, {
   useMemo,
   useState,
 } from 'react';
-import { flushSync } from 'react-dom';
 import { applyRouteSeo } from '@/config/seo';
+import { SECTIONS, activeRouteFromTops } from './sections';
 
-export type AppRoute = '/' | '/sabores' | '/lab' | '/unidades' | '/contato' | '/sobre';
+export type AppRoute =
+  | '/'
+  | '/sabores'
+  | '/lab'
+  | '/unidades'
+  | '/contato'
+  | '/sobre'
+  | '/collabs';
 
 const ALLOWED_ROUTES: ReadonlySet<AppRoute> = new Set<AppRoute>([
   '/',
@@ -18,6 +25,7 @@ const ALLOWED_ROUTES: ReadonlySet<AppRoute> = new Set<AppRoute>([
   '/unidades',
   '/contato',
   '/sobre',
+  '/collabs',
 ]);
 
 /**
@@ -36,7 +44,12 @@ export function normalizeSafeRoute(rawPath: string): AppRoute {
 }
 
 interface RouterContextValue {
+  /** The route last navigated to (URL, SEO). */
   readonly currentRoute: AppRoute;
+  /** The route whose section is on screen right now (what the menus highlight). */
+  readonly activeRoute: AppRoute;
+  /** Increments on every navigate(), even to the current route, so the page scrolls again. */
+  readonly navCount: number;
   readonly navigate: (to: AppRoute) => void;
 }
 
@@ -65,56 +78,52 @@ export function RouterProvider({
     applyRouteSeo(currentRoute);
   }, [currentRoute]);
 
+  const [navCount, setNavCount] = useState(0);
+  const [activeRoute, setActiveRoute] = useState<AppRoute>(currentRoute);
+
+  // One page: navigating only changes the URL and asks the page to scroll to the section.
   const navigate = useCallback((to: AppRoute) => {
     const safeTarget = normalizeSafeRoute(to);
-    const applyNavigation = () => {
-      setCurrentRoute((prev) => {
-        if (prev !== safeTarget && typeof window !== 'undefined') {
-          try {
-            window.history.pushState(null, '', safeTarget);
-          } catch {
-            // Ignore pushState restrictions in sandboxed/test environments
-          }
-        }
-        return safeTarget;
-      });
+    if (typeof window !== 'undefined') {
+      try {
+        if (window.location.pathname !== safeTarget) window.history.pushState(null, '', safeTarget);
+      } catch {
+        // Ignore pushState restrictions in sandboxed/test environments
+      }
+    }
+    setCurrentRoute(safeTarget);
+    setNavCount((n) => n + 1);
+  }, []);
+
+  // Scroll spy: which section is on the reading line.
+  useEffect(() => {
+    if (typeof window === 'undefined') return;
+    let frame = 0;
+    const measure = () => {
+      frame = 0;
+      const tops: Record<string, number> = {};
+      for (const section of SECTIONS) {
+        const el = section.id ? document.getElementById(section.id) : null;
+        if (el && section.id) tops[section.id] = el.getBoundingClientRect().top;
+      }
+      setActiveRoute(activeRouteFromTops(tops, window.innerHeight));
     };
-
-    const docWithTransition =
-      typeof document !== 'undefined'
-        ? (document as Document & {
-            startViewTransition?: (cb: () => void) => { finished: Promise<void> };
-          })
-        : null;
-    const prefersReducedMotion =
-      typeof window !== 'undefined' &&
-      typeof window.matchMedia === 'function' &&
-      window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-
-    if (docWithTransition?.startViewTransition && !prefersReducedMotion) {
-      try {
-        docWithTransition.startViewTransition(() => {
-          flushSync(applyNavigation);
-        });
-      } catch {
-        applyNavigation();
-      }
-    } else {
-      applyNavigation();
-    }
-
-    if (typeof window !== 'undefined' && typeof window.scrollTo === 'function') {
-      try {
-        window.scrollTo({ top: 0, behavior: 'smooth' });
-      } catch {
-        // Ignore in test environments
-      }
-    }
+    const schedule = () => {
+      if (!frame) frame = window.requestAnimationFrame(measure);
+    };
+    window.addEventListener('scroll', schedule, { passive: true });
+    window.addEventListener('resize', schedule);
+    schedule();
+    return () => {
+      window.removeEventListener('scroll', schedule);
+      window.removeEventListener('resize', schedule);
+      if (frame) window.cancelAnimationFrame(frame);
+    };
   }, []);
 
   const value = useMemo(
-    () => ({ currentRoute, navigate }),
-    [currentRoute, navigate]
+    () => ({ currentRoute, activeRoute, navCount, navigate }),
+    [currentRoute, activeRoute, navCount, navigate]
   );
 
   return <RouterContext.Provider value={value}>{children}</RouterContext.Provider>;

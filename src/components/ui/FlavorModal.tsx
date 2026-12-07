@@ -56,7 +56,11 @@ export function FlavorModal({ flavor, onClose }: FlavorModalProps) {
         </button>
 
         <div className="modal-flavor-header">
-          <div className="modal-scoop-wrap" style={{ viewTransitionName: FLAVOR_PHOTO_TRANSITION }}>
+          <div
+            className="modal-scoop-wrap"
+            data-motif={flavor.motif}
+            style={{ viewTransitionName: FLAVOR_PHOTO_TRANSITION }}
+          >
             <FlavorPhoto flavor={flavor} className="modal-scoop-img" />
           </div>
           <div className="modal-badges-row">
@@ -98,15 +102,6 @@ export function FlavorModal({ flavor, onClose }: FlavorModalProps) {
             <p className="modal-info-text">{flavor.pairingNote}</p>
           </div>
 
-          {!flavor.image && flavor.scoopCredit ? (
-            <p className="modal-photo-credit">
-              Foto ilustrativa:{' '}
-              <SafeExternalLink href={flavor.scoopCredit.sourceUrl}>
-                “{flavor.scoopCredit.title}”
-              </SafeExternalLink>
-              , por {flavor.scoopCredit.author} ({flavor.scoopCredit.license})
-            </p>
-          ) : null}
         </div>
 
         <div className="modal-flavor-footer">

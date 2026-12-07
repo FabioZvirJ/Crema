@@ -20,13 +20,21 @@
   --text-secondary: oklch(38.2% 0.023 39.3);
   --text-muted: oklch(52.5% 0.026 45.4);
   --text-on-dark: oklch(96.7% 0.012 75.4);
-  --text-on-dark-muted: oklch(96.7% 0.012 75.4 / 0.84);
+  --text-on-dark-muted: oklch(96.7% 0.012 75.4 / 0.95);
 
   /* ---------- Accents ---------- */
-  --accent-coral: oklch(62.1% 0.159 30.9);
-  --accent-coral-hover: oklch(56% 0.154 31.2);
+  --accent-coral: oklch(57% 0.157 30.9);
+  --accent-coral-hover: oklch(51.5% 0.15 31.2);
   --accent-terracotta: oklch(50.9% 0.114 33.7);
   --accent-olive: oklch(59.1% 0.041 78.8);
+
+  /* ---------- Ochres: the yellow awnings and the floor of the Batel house ----------
+   * The second voice of the palette, next to terracotta. Text on --ochre and --ochre-light
+   * is always --ochre-ink; text on --ochre-deep is cream. */
+  --ochre-light: oklch(84.5% 0.112 86);
+  --ochre: oklch(70% 0.13 72);
+  --ochre-deep: oklch(50% 0.1 62);
+  --ochre-ink: oklch(26% 0.05 50);
   --border-warm: oklch(41.7% 0.037 43.7 / 0.22);
   --border-warm-strong: oklch(41.7% 0.037 43.7 / 0.42);
 
@@ -40,6 +48,7 @@
   --tint-lemon: oklch(86.4% 0.128 97.7);
   --tint-berries: oklch(55% 0.15 5);
   --tint-terracotta: var(--accent-terracotta);
+  --tint-ochre: var(--ochre);
   --tint-burgundy: var(--bg-burgundy);
 
   /* ---------- Type ---------- */
@@ -67,7 +76,8 @@
   --space-7: 3rem;
   --space-8: 4.5rem;
   --space-9: 7rem;
-  --space-section: clamp(4.5rem, 10vw, 9rem);
+  /* tied to the height too: on wide, short screens a width-only value left half-empty screens */
+  --space-section: clamp(4rem, min(8vw, 13svh), 7.5rem);
 
   /* ---------- Shape ---------- */
   --radius-arch: 999px 999px 0 0;
