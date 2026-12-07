@@ -257,63 +257,6 @@
   color: var(--accent-terracotta);
 }
 
-/* ---------- Mini scoops & FlatVessel fallback ---------- */
-.mini-scoop {
-  --s: 2.9rem;
-  position: relative;
-  display: inline-block;
-  flex: none;
-  width: var(--s);
-  height: var(--s);
-  filter: drop-shadow(0 5px 6px rgba(42, 18, 10, 0.22));
-}
-
-.mini-scoop-lg {
-  --s: 5.8rem;
-}
-
-.mini-scoop-dome {
-  position: absolute;
-  left: 8%;
-  right: 8%;
-  top: 3%;
-  height: 76%;
-  overflow: hidden;
-  border-radius: 50% 50% 44% 44%;
-  background: radial-gradient(
-    circle at 34% 26%,
-    var(--scoop-light) 0 12%,
-    var(--scoop-base) 50%,
-    var(--scoop-dark) 100%
-  );
-}
-
-.mini-scoop-skirt {
-  position: absolute;
-  left: 0;
-  right: 0;
-  bottom: 6%;
-  height: 36%;
-  border-radius: 50%;
-  background: radial-gradient(ellipse at 50% 28%, var(--scoop-base), var(--scoop-dark));
-  box-shadow: inset 0 -3px 0 rgba(0, 0, 0, 0.1);
-}
-
-.mini-scoop-bit {
-  position: absolute;
-  width: 8%;
-  height: 5.5%;
-  border-radius: 50%;
-  background: var(--scoop-bit-a);
-  opacity: 0.85;
-}
-
-.mini-scoop-bit-1 { left: 20%; top: 38%; transform: rotate(24deg); }
-.mini-scoop-bit-2 { left: 43%; top: 18%; background: var(--scoop-bit-b); transform: rotate(-30deg); }
-.mini-scoop-bit-3 { left: 66%; top: 27%; transform: rotate(60deg); }
-.mini-scoop-bit-4 { left: 71%; top: 52%; background: var(--scoop-bit-b); transform: rotate(-12deg); }
-.mini-scoop-bit-5 { left: 36%; top: 58%; transform: rotate(40deg); }
-
 .lab-chamber-vessel-svg {
   width: 8.6rem;
   height: auto;

@@ -24,8 +24,6 @@ const REVEAL_SELECTORS = [
   // Porta do Lab
   '.lab-door-copy > p',
   '.lab-door-arch',
-  // Turma (polaroids preserve their --tilt via individual rotate property)
-  '.turma-snap',
   // Horários & Unidades
   '.horarios-status',
   '.horarios-card',
