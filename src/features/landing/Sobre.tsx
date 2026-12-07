@@ -68,6 +68,36 @@ export function Sobre() {
       </div>
 
       <div className="site-container">
+        {/* the house itself is part of the story: what the terracotta panels are made of */}
+        <article className="micelio" aria-labelledby="micelio-title">
+          <img
+            className="micelio-photo"
+            src="/assets/images/real/carretino-eventos-3.webp"
+            alt="Painéis de micélio da fachada em relevo de casquinha, atrás do letreiro Crema Lab"
+            width={801}
+            height={1200}
+            loading="lazy"
+            decoding="async"
+          />
+          <div className="micelio-copy">
+            <p className="micelio-eyebrow">A fachada</p>
+            <h3 id="micelio-title" className="micelio-title">
+              Uma casquinha do tamanho da casa
+            </h3>
+            <p>
+              Os painéis terracota são de micélio, a rede de filamentos dos cogumelos, cultivado
+              sobre resíduos agrícolas. O Furf Design Studio desenhou a fachada com a startup
+              brasileira Mush e a apresenta como a primeira fachada comercial do mundo feita com
+              esse material.
+            </p>
+            <ul className="micelio-tags">
+              <li>Biodegradável</li>
+              <li>Feita de resíduo agrícola</li>
+              <li>Prêmio Bom Gourmet 2024 · Ambientação Haus</li>
+            </ul>
+          </div>
+        </article>
+
         <dl className="sobre-facts">
           {FACTS.map((fact) => (
             <div key={fact.value} className="sobre-fact">

@@ -742,6 +742,79 @@
   color: var(--text-secondary);
 }
 
+.micelio {
+  display: grid;
+  grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr);
+  margin-block-start: var(--space-8);
+  border-radius: 1.5rem;
+  overflow: clip;
+  background: var(--bg-terracotta);
+  color: var(--text-on-dark);
+}
+
+.micelio-photo {
+  display: block;
+  inline-size: 100%;
+  block-size: 100%;
+  min-block-size: 18rem;
+  object-fit: cover;
+  object-position: 50% 8%;
+  /* the photo is taller than the card: drop its own ratio so the copy sets the height */
+  aspect-ratio: auto;
+  contain: size;
+}
+
+.micelio-copy {
+  display: grid;
+  align-content: center;
+  gap: var(--space-4);
+  padding: clamp(1.5rem, 4vw, 3.5rem);
+  line-height: 1.65;
+}
+
+.micelio-eyebrow {
+  font-size: var(--type-mark);
+  font-weight: 600;
+  letter-spacing: var(--tracking-mark);
+  text-transform: uppercase;
+  color: var(--ochre-light);
+}
+
+.micelio-title {
+  font-family: var(--font-serif);
+  font-size: clamp(1.9rem, 3.2vw, 2.8rem);
+  font-weight: 500;
+  line-height: 1.08;
+  color: var(--text-on-dark);
+}
+
+.micelio-tags {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.micelio-tags li {
+  padding: 0.35rem 0.8rem;
+  border: 1px solid color-mix(in oklch, white 40%, transparent);
+  border-radius: 999px;
+  font-size: 0.8rem;
+}
+
+@media (max-width: 760px) {
+  .micelio {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .micelio-photo {
+    block-size: 16rem;
+    min-block-size: 0;
+  }
+}
+
 .sobre-facts {
   display: grid;
   grid-template-columns: repeat(4, minmax(0, 1fr));
@@ -1831,9 +1904,64 @@ button.names-name:focus-visible {
 
 .encontros-inner {
   display: grid;
-  justify-items: center;
+  grid-template-columns: minmax(0, 1.05fr) minmax(0, 1fr);
+  align-items: center;
+  gap: clamp(2rem, 5vw, 5rem);
+}
+
+.encontros-copy {
+  display: grid;
+  justify-items: start;
   gap: var(--space-5);
-  text-align: center;
+}
+
+.encontros-cards {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--space-5);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.encontros-card:nth-child(2) {
+  margin-block-start: var(--space-7);
+}
+
+.encontros-card img {
+  display: block;
+  inline-size: 100%;
+  block-size: min(22rem, 44svh);
+  border-radius: 999px 999px 0.75rem 0.75rem;
+  object-fit: cover;
+}
+
+.encontros-card h3 {
+  margin-block: var(--space-4) var(--space-2);
+  font-family: var(--font-serif);
+  font-size: 1.7rem;
+  font-weight: 500;
+  color: var(--ochre-light);
+}
+
+.encontros-card p {
+  font-size: 0.95rem;
+  line-height: 1.55;
+  color: var(--text-on-dark-muted);
+}
+
+@media (max-width: 860px) {
+  .encontros-inner {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .encontros-cards {
+    gap: var(--space-4);
+  }
+
+  .encontros-card img {
+    block-size: 15rem;
+  }
 }
 
 .encontros-eyebrow {
@@ -1847,7 +1975,6 @@ button.names-name:focus-visible {
   color: var(--ochre-light);
 }
 
-.encontros-eyebrow::before,
 .encontros-eyebrow::after {
   content: '';
   inline-size: 3rem;
@@ -1857,7 +1984,7 @@ button.names-name:focus-visible {
 }
 
 .encontros .display-title {
-  font-size: min(var(--type-display-l), 11svh);
+  font-size: min(var(--type-display-l), 11svh, max(2.75rem, 5.6vw));
   color: var(--text-on-dark);
 }
 
