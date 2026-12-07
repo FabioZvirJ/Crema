@@ -1728,8 +1728,8 @@ button.names-name:focus-visible {
 /* words on one side, the door standing on the floor on the other: the whole entrance in one screen */
 .lab-door-grid {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) auto;
-  gap: clamp(2rem, 6vw, 6rem);
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  gap: clamp(2rem, 5vw, 5rem);
   align-items: end;
   padding-block-start: clamp(2rem, 6svh, 4.5rem);
 }
@@ -1763,11 +1763,30 @@ button.names-name:focus-visible {
 }
 
 .lab-door-text {
-  margin: var(--space-5) 0 var(--space-6);
+  margin: var(--space-5) 0 var(--space-5);
   max-inline-size: 30rem;
   font-size: var(--type-lead);
   line-height: 1.55;
   color: var(--text-on-dark-muted);
+}
+
+.lab-door-specs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4rem 0.9rem;
+  margin: 0 0 var(--space-6);
+  padding: 0;
+  list-style: none;
+  font-size: 0.8rem;
+  font-weight: 600;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--ochre-light);
+}
+
+.lab-door-specs li + li::before {
+  content: '·';
+  margin-inline-end: 0.9rem;
 }
 
 .lab-door-cta {
@@ -1807,7 +1826,8 @@ button.names-name:focus-visible {
   position: relative;
   display: block;
   /* as wide as the screen height allows, so the door never runs off the bottom */
-  inline-size: min(26rem, 34vw, calc((100svh - 17rem) * 5 / 7));
+  justify-self: center;
+  inline-size: min(28rem, 36vw, calc((100svh - 15rem) * 5 / 7));
   min-inline-size: 15rem;
   margin-block-start: 1.4rem;
   color: inherit;
@@ -1829,31 +1849,12 @@ button.names-name:focus-visible {
   inline-size: 100%;
   block-size: 100%;
   object-fit: cover;
-  object-position: 50% 60%;
+  object-position: 50% 40%;
   transition: scale var(--dur-4) var(--ease-gelato);
 }
 
 .lab-door-arch:hover .lab-door-frame img {
   scale: 1.04;
-}
-
-.lab-door-sign {
-  position: absolute;
-  inset-block-start: -1.4rem;
-  inset-inline-start: 50%;
-  translate: -50% 0;
-  display: grid;
-  place-items: center;
-  inline-size: 3.6rem;
-  block-size: 3.6rem;
-  border-radius: 50%;
-  background: var(--ochre-light);
-  color: var(--ochre-ink);
-  box-shadow: 0 6px 14px oklch(15% 0.04 30 / 0.25);
-  font-family: var(--font-serif);
-  font-size: 1.35rem;
-  font-style: italic;
-  font-weight: 600;
 }
 
 .lab-door-floor {
@@ -1870,6 +1871,10 @@ button.names-name:focus-visible {
 
   .lab-door-copy {
     padding-block-end: 0;
+  }
+
+  .lab-door-specs li + li::before {
+    content: none;
   }
 
   .lab-door .display-title {

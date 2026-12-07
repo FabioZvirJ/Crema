@@ -44,6 +44,11 @@ export function LabDoor() {
             A vitrine da Casa do Batel em 3D. Você escolhe olhando as cubas abertas, como no balcão,
             e vê o seu gelato se formar, bola por bola.
           </p>
+          <ul className="lab-door-specs">
+            <li>14 cubas</li>
+            <li>Casquinha ou copinho</li>
+            <li>Até 3 bolas</li>
+          </ul>
           <a href="/lab" className="lab-door-cta" onMouseEnter={warm} onFocus={warm} onClick={enter}>
             Entrar no laboratório
             <ArrowRight size={18} aria-hidden="true" />
@@ -52,17 +57,15 @@ export function LabDoor() {
 
         <a href="/lab" className="lab-door-arch" aria-hidden="true" tabIndex={-1} onMouseEnter={warm} onClick={enter}>
           <span ref={frameRef} className="lab-door-frame">
+            {/* a still of the Lab itself: the door shows what is behind it */}
             <img
-              src="/assets/images/real/interna-mahani.webp"
+              src="/assets/images/home3d/lab-vitrine.webp"
               alt=""
-              width={801}
-              height={1200}
+              width={640}
+              height={896}
               loading="lazy"
               decoding="async"
             />
-          </span>
-          <span className="lab-door-sign" aria-hidden="true">
-            lab
           </span>
         </a>
       </div>
