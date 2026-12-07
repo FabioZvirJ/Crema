@@ -82,6 +82,8 @@
   /* ---------- Shape ---------- */
   --radius-arch: 999px 999px 0 0;
   --radius-card: 1.25rem;
+  --radius-pill: 999px;
+  --gutter: clamp(1.25rem, 4.2vw, 4.75rem);
   --tick-gap: 6px;
   --tick-width: 1px;
 

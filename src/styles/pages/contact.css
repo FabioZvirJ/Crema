@@ -4,8 +4,8 @@
 
 .contact-main-section {
   position: relative;
-  padding: 2.25rem 0 3.5rem;
-  background-color: var(--bg-cream);
+  padding: 2rem 0 4.5rem;
+  background-color: var(--bg-sand-strip);
   overflow: hidden;
 }
 
@@ -58,7 +58,7 @@
   padding: 0.42rem 0.95rem;
   border-radius: 9999px;
   border: 1px solid var(--border-warm-strong);
-  background-color: #f4ede3;
+  background-color: var(--bg-cream);
   color: var(--text-primary);
   cursor: pointer;
   transition:
@@ -224,46 +224,49 @@
   font-size: 0.74rem;
 }
 
-/* Contact Events Wave Section */
+/* Contact Events Terracotta Band — bridges Sand form cleanly into Closing / Footer */
 .contact-events-wave-section {
   position: relative;
-  aspect-ratio: 572 / 240;
-  min-height: 22.5rem;
+  padding: clamp(4.5rem, 8vw, 6.5rem) 0 clamp(3.5rem, 6vw, 5rem);
   color: var(--text-on-dark);
-  display: flex;
-  align-items: center;
-  overflow: hidden;
-  background-color: var(--bg-burgundy);
+  overflow: clip;
+  background: linear-gradient(
+    180deg,
+    var(--bg-terracotta) 0%,
+    color-mix(in oklch, var(--bg-terracotta) 82%, var(--bg-burgundy)) 100%
+  );
 }
 
-.contact-events-full-bg {
+.contact-events-wave-section::before {
+  content: '';
   position: absolute;
-  inset: 0;
-  width: 100%;
-  height: 100%;
-  object-fit: cover;
-  object-position: center center;
+  inset-inline: 0;
+  inset-block-start: -1px;
+  block-size: 2.25rem;
+  background: var(--bg-sand-strip);
+  border-end-start-radius: 50% 100%;
+  border-end-end-radius: 50% 100%;
   pointer-events: none;
-  z-index: 1;
 }
 
 .contact-events-inner {
   position: relative;
   z-index: 2;
   display: grid;
-  grid-template-columns: 0.94fr 1.06fr;
+  grid-template-columns: 0.85fr 1.15fr;
   align-items: center;
-  gap: 2rem;
+  gap: clamp(2rem, 4vw, 3.5rem);
 }
 
 .contact-cart-arch {
   width: 100%;
   aspect-ratio: 2 / 3;
-  max-width: 17.5rem;
+  max-width: 17rem;
   margin: 0 auto;
-  border-radius: 8.75rem 8.75rem 1.5rem 1.5rem / 5.625rem 5.625rem 1.5rem 1.5rem;
+  border-radius: 999px 999px 1rem 1rem;
+  border: 6px solid color-mix(in oklch, var(--ochre-light) 42%, transparent);
   overflow: hidden;
-  box-shadow: 0 18px 36px rgba(15, 2, 5, 0.45);
+  box-shadow: 0 18px 36px oklch(14% 0.04 20 / 0.35);
 }
 
 .contact-cart-img {
@@ -274,59 +277,95 @@
   display: block;
 }
 
+.contact-events-eyebrow {
+  display: inline-block;
+  font-size: var(--type-mark);
+  font-weight: 600;
+  letter-spacing: var(--tracking-mark);
+  text-transform: uppercase;
+  color: var(--ochre-light);
+}
+
 .contact-events-title {
   font-family: var(--font-serif);
-  font-size: clamp(2rem, 3.2vw, 2.65rem);
+  font-size: clamp(2.1rem, 3.8vw, 3.2rem);
   font-weight: 500;
-  line-height: 1.08;
-  margin-top: 0.35rem;
+  line-height: 1.04;
+  margin-top: 0.55rem;
+  color: var(--text-on-dark);
 }
 
 .contact-events-desc {
-  font-size: 0.88rem;
+  font-size: 0.96rem;
   color: var(--text-on-dark-muted);
-  margin-top: 0.85rem;
-  max-width: 28.75rem;
-  line-height: 1.55;
+  margin-top: 1rem;
+  max-width: 30rem;
+  line-height: 1.6;
 }
 
-/* Contact FAQ Cards */
-.contact-faq-section {
-  padding: 1.25rem 0 3.625rem;
-  background-color: var(--bg-cream);
+.contact-events-cta {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.55rem;
+  min-block-size: 3rem;
+  padding: 0 1.45rem;
+  border-radius: var(--radius-pill);
+  border: 1px solid color-mix(in oklch, var(--ochre-light) 65%, transparent);
+  background: var(--ochre-light);
+  color: var(--ochre-ink);
+  font-size: 0.74rem;
+  font-weight: 700;
+  letter-spacing: 0.14em;
+  cursor: pointer;
+  transition: background-color var(--dur-2) ease, transform var(--dur-1) var(--ease-gelato);
+}
+
+.contact-events-cta:hover {
+  background: var(--bg-cream-light);
+  transform: translateY(-1px);
+}
+
+/* Integrated event notes inside the terracotta band (no harsh return to white) */
+.contact-faq-wrap {
+  position: relative;
+  z-index: 2;
+  margin-top: clamp(2.75rem, 5vw, 4rem);
+  padding-top: clamp(2rem, 3.5vw, 2.75rem);
+  border-block-start: 1px solid oklch(96% 0.02 75 / 0.22);
 }
 
 .contact-faq-grid {
   display: grid;
   grid-template-columns: repeat(3, 1fr);
-  gap: 1.375rem;
+  gap: 1.25rem;
 }
 
 .contact-faq-card {
-  background-color: var(--bg-cream-card);
+  background-color: oklch(20% 0.05 22 / 0.24);
   border-radius: 1rem;
-  padding: 1.375rem 1.5rem;
-  box-shadow: var(--shadow-card);
-  border: 1px solid rgba(255, 255, 255, 0.7);
-  transition: box-shadow 0.4s ease, border-color 0.4s ease;
+  padding: 1.35rem 1.45rem;
+  border: 1px solid oklch(96% 0.02 75 / 0.16);
+  transition: background-color var(--dur-2) ease, border-color var(--dur-2) ease;
 }
 
 .contact-faq-card:hover {
-  box-shadow: var(--shadow-soft);
+  background-color: oklch(20% 0.05 22 / 0.34);
+  border-color: oklch(96% 0.02 75 / 0.3);
 }
 
 .contact-faq-title {
-  font-size: 0.94rem;
-  font-weight: 700;
-  color: var(--text-primary);
-  line-height: 1.3;
+  font-family: var(--font-serif);
+  font-size: 1.18rem;
+  font-weight: 600;
+  color: var(--ochre-light);
+  line-height: 1.25;
 }
 
 .contact-faq-desc {
-  font-size: 0.76rem;
-  color: var(--text-secondary);
-  margin-top: 0.55rem;
-  line-height: 1.48;
+  font-size: 0.84rem;
+  color: var(--text-on-dark-muted);
+  margin-top: 0.5rem;
+  line-height: 1.52;
 }
 
 @media (max-width: 960px) {

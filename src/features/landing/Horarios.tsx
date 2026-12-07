@@ -16,7 +16,7 @@ export function Horarios() {
   const choose = (id: UnitId | null) => setActive((current) => (id === current ? null : id));
 
   return (
-    <section id="unidades" className="horarios has-scallop" aria-labelledby="horarios-title">
+    <section id="unidades" className="horarios" aria-labelledby="horarios-title">
       <div className="site-container">
         <header className="horarios-head">
           <p className="horarios-eyebrow">Três endereços em Curitiba</p>

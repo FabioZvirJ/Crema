@@ -48,8 +48,8 @@ export function Footer() {
         <div className="footer-ticket">
           <TickRule tone="strong" />
           <div className="footer-ticket-head">
-            <span>Ficha da casa</span>
-            <span>Curitiba · PR</span>
+            <span>Ficha da casa · −12 °C</span>
+            <span>Batel · Curitiba · PR</span>
           </div>
 
           <div className="footer-grid">

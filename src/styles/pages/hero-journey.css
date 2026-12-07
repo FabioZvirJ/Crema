@@ -7,6 +7,22 @@
   background: var(--bg-cream);
 }
 
+/* Soft chromatic threshold melting the bottom of the 3D house into the warm sand of Sobre */
+.journey::after {
+  content: '';
+  position: absolute;
+  inset-inline: 0;
+  inset-block-end: 0;
+  block-size: clamp(4.5rem, 11svh, 8.5rem);
+  z-index: 4;
+  pointer-events: none;
+  background: linear-gradient(
+    180deg,
+    transparent 0%,
+    color-mix(in oklch, var(--tint-ochre) 20%, var(--bg-cream)) 100%
+  );
+}
+
 .journey.is-pinned {
   /* four acts in one take, about a screen each (see journey.ts) */
   block-size: 460svh;

@@ -35,9 +35,9 @@
   justify-content: space-between;
   gap: var(--space-4);
   padding: 0.72rem var(--gutter);
-  background: var(--accent-ochre);
-  color: var(--ink-espresso);
-  border-block-end: 1px solid color-mix(in oklch, var(--ink-espresso) 16%, transparent);
+  background: var(--ochre);
+  color: var(--ochre-ink);
+  border-block-end: 1px solid color-mix(in oklch, var(--ochre-ink) 16%, transparent);
 }
 
 .lab-xp-back {
@@ -56,11 +56,11 @@
 }
 
 .lab-xp-back:hover {
-  background: color-mix(in oklch, var(--ink-espresso) 10%, transparent);
+  background: color-mix(in oklch, var(--ochre-ink) 10%, transparent);
 }
 
 .lab-xp-back:focus-visible {
-  outline: 2px solid var(--ink-espresso);
+  outline: 2px solid var(--ochre-ink);
   outline-offset: 2px;
 }
 
@@ -79,7 +79,7 @@
 }
 
 .lab-xp-sound {
-  --btn-ink: var(--ink-espresso);
+  --btn-ink: var(--ochre-ink);
 }
 
 /* ===================================================================== */
@@ -103,7 +103,7 @@
   block-size: 0.85rem;
   z-index: 4;
   pointer-events: none;
-  background: var(--accent-ochre);
+  background: var(--ochre);
   mask: radial-gradient(circle at 50% 0, #000 calc(50% - 0.5px), transparent 50%) 0 0 / 1.75rem 100% repeat-x;
   filter: drop-shadow(0 3px 4px oklch(15% 0.04 30 / 0.14));
 }
@@ -268,7 +268,7 @@
   border-radius: 1.25rem;
   background:
     linear-gradient(160deg, oklch(96% 0.015 80 / 0.92), oklch(88% 0.028 74 / 0.88));
-  border: 1px solid color-mix(in oklch, var(--ink-espresso) 14%, transparent);
+  border: 1px solid color-mix(in oklch, var(--ochre-ink) 14%, transparent);
   box-shadow:
     inset 0 1px 0 oklch(100% 0 0 / 0.75),
     0 20px 38px -24px oklch(22% 0.04 32 / 0.45);
@@ -443,7 +443,7 @@
   padding: 1.05rem 1.35rem;
   border-radius: 1.15rem;
   background: var(--bg-cream-light);
-  border: 1px solid color-mix(in oklch, var(--ink-espresso) 12%, transparent);
+  border: 1px solid color-mix(in oklch, var(--ochre-ink) 12%, transparent);
   box-shadow: 0 14px 28px -22px oklch(22% 0.05 32 / 0.42);
   transition:
     border-color 0.45s var(--ease-gelato),
@@ -584,7 +584,7 @@
   display: block;
   block-size: 100%;
   border-radius: 999px;
-  background: linear-gradient(90deg, var(--accent-ochre), var(--accent-terracotta));
+  background: linear-gradient(90deg, var(--ochre), var(--accent-terracotta));
   transition: width 0.55s var(--ease-gelato);
 }
 
@@ -733,7 +733,7 @@
 
 .lab-xp-vessel.is-on {
   border-color: var(--accent-terracotta);
-  background: color-mix(in oklch, var(--accent-ochre) 14%, var(--bg-cream-light));
+  background: color-mix(in oklch, var(--ochre) 14%, var(--bg-cream-light));
 }
 
 .lab-xp-vessel:focus-visible {
@@ -820,7 +820,7 @@
 }
 
 .lab-xp-slot-remove:hover {
-  background: color-mix(in oklch, var(--ink-espresso) 8%, transparent);
+  background: color-mix(in oklch, var(--ochre-ink) 8%, transparent);
   color: var(--text-primary);
 }
 
@@ -891,7 +891,7 @@
 
 .lab-xp-chip.is-picked {
   border-color: var(--accent-terracotta);
-  background: color-mix(in oklch, var(--accent-ochre) 16%, var(--bg-cream-light));
+  background: color-mix(in oklch, var(--ochre) 16%, var(--bg-cream-light));
 }
 
 .lab-xp-chip:disabled {

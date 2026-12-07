@@ -18,12 +18,7 @@ import {
 import { rateLimiter } from '@/security/rateLimiter';
 import { buildSafeWhatsAppUrl } from '@/security/safeUrl';
 import { SafeExternalLink } from '@/components/ui/SafeExternalLink';
-import {
-  BotanicalSprigLeft,
-  DiamondLatticePattern,
-  InstagramIcon,
-  WaveBackdrop,
-} from '@/components/visuals/BotanicalVectors';
+import { InstagramIcon } from '@/components/visuals/BotanicalVectors';
 
 const INQUIRY_TABS: ReadonlyArray<{
   readonly id: InquiryCategory;
@@ -125,9 +120,6 @@ export function ContactPage({ embedded: _embedded = true }: { readonly embedded?
     <div className="contact-page">
       {/* FORM & DIRECT CHANNELS SECTION */}
       <section className="contact-main-section" aria-label="Formulário de Contato">
-        <BotanicalSprigLeft className="contact-sprig-left" />
-        <DiamondLatticePattern className="contact-lattice-right" />
-
         <div className="site-container contact-main-grid">
           {/* Left: White Elevated Form Card */}
           <div id="contato-formulario" className="contact-form-card">
@@ -411,34 +403,27 @@ export function ContactPage({ embedded: _embedded = true }: { readonly embedded?
             </div>
 
             <div className="contact-curitiba-box">
-              <span className="contact-curitiba-kicker">3 CURITIBA</span>
+              <span className="contact-curitiba-kicker">ATENDIMENTO DO LAB</span>
 
               <div className="contact-unit-Mini">
-                <strong>Batel</strong>
-                <span>Terça a Sábado das 11h às 22h</span>
+                <strong>Eventos & Carretino</strong>
+                <span>Cardápio autoral sob medida para casamentos, lançamentos e encontros.</span>
               </div>
 
               <div className="contact-unit-Mini">
-                <strong>ParkShoppingBarigui</strong>
-                <span>Domingo das 12h às 20h | Seg a Sáb 10h às 22h</span>
-              </div>
-
-              <div className="contact-unit-Mini">
-                <strong>Shopping Mueller</strong>
-                <span>Diariamente, 10h às 22h</span>
+                <strong>Retorno em até 24h úteis</strong>
+                <span>Respondemos direto do nosso laboratório em Curitiba.</span>
               </div>
             </div>
           </aside>
         </div>
       </section>
 
-      {/* CREMA LAB EM EVENTOS SECTION */}
+      {/* CREMA LAB EM EVENTOS + NOTAS PRÁTICAS (FAIXA TERRACOTA UNIFICADA) */}
       <section
         className="contact-events-wave-section"
         aria-labelledby="contact-events-heading"
       >
-        <WaveBackdrop variant="events" className="contact-events-full-bg" />
-
         <div className="site-container contact-events-inner">
           <div className="contact-cart-arch">
             <img
@@ -453,7 +438,7 @@ export function ContactPage({ embedded: _embedded = true }: { readonly embedded?
           </div>
 
           <div className="contact-events-copy-col">
-            <span className="eyebrow-tag eyebrow-coral">CREMA LAB EM EVENTOS</span>
+            <span className="contact-events-eyebrow">Crema Lab em Eventos</span>
             <h2 id="contact-events-heading" className="contact-events-title">
               Leve o nosso laboratório
               <br />
@@ -465,24 +450,23 @@ export function ContactPage({ embedded: _embedded = true }: { readonly embedded?
               corporativos em Curitiba.
             </p>
             <div className="mt-4">
-              <button type="button" onClick={handleRequestQuote} className="btn-outline-cream">
+              <button type="button" onClick={handleRequestQuote} className="contact-events-cta">
                 <span>SOLICITAR ORÇAMENTO</span>
-                <ArrowRight size={12} />
+                <ArrowRight size={13} aria-hidden="true" />
               </button>
             </div>
           </div>
         </div>
-      </section>
 
-      {/* 3 BOTTOM FAQ / INFO CARDS */}
-      <section className="contact-faq-section" aria-label="Informações sobre Eventos e Encomendas">
-        <div className="site-container contact-faq-grid">
-          {EVENT_FAQ_CARDS.map((card) => (
-            <article key={card.id} className="contact-faq-card">
-              <h3 className="contact-faq-title">{card.title}</h3>
-              <p className="contact-faq-desc">{card.description}</p>
-            </article>
-          ))}
+        <div className="site-container contact-faq-wrap" aria-label="Informações sobre Eventos e Encomendas">
+          <div className="contact-faq-grid">
+            {EVENT_FAQ_CARDS.map((card) => (
+              <article key={card.id} className="contact-faq-card">
+                <h3 className="contact-faq-title">{card.title}</h3>
+                <p className="contact-faq-desc">{card.description}</p>
+              </article>
+            ))}
+          </div>
         </div>
       </section>
     </div>
