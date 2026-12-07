@@ -239,17 +239,17 @@
     .display-title--reveal-scroll .display-line-inner {
       animation: display-line-rise linear both;
       animation-timeline: view();
-      animation-range: entry calc(var(--line-index, 0) * 5%) entry calc(52% + var(--line-index, 0) * 9%);
+      animation-range: entry calc(var(--line-index, 0) * 3%) entry calc(32% + var(--line-index, 0) * 5%);
     }
   }
 
   @supports not (animation-timeline: view()) {
     .display-title--reveal-scroll.reveal-title .display-line-inner {
       opacity: 0;
-      translate: 0 105%;
+      translate: 0 70%;
       transition:
-        translate var(--dur-4) var(--ease-gelato) calc(var(--line-index, 0) * 105ms),
-        opacity var(--dur-3) var(--ease-melt) calc(var(--line-index, 0) * 105ms);
+        translate var(--dur-2) var(--ease-gelato) calc(var(--line-index, 0) * 65ms),
+        opacity var(--dur-2) var(--ease-melt) calc(var(--line-index, 0) * 65ms);
     }
 
     .display-title--reveal-scroll.reveal-title.is-visible .display-line-inner {
@@ -263,8 +263,8 @@
 @keyframes reveal-rise {
   from {
     opacity: 0;
-    translate: 0 26px;
-    scale: 0.985;
+    translate: 0 14px;
+    scale: 0.992;
   }
   to {
     opacity: 1;
@@ -276,10 +276,10 @@
 @media (prefers-reduced-motion: no-preference) {
   .reveal {
     opacity: 0;
-    translate: 0 24px;
+    translate: 0 12px;
     transition:
-      opacity var(--dur-4) var(--ease-melt) var(--reveal-delay, 0ms),
-      translate var(--dur-4) var(--ease-gelato) var(--reveal-delay, 0ms);
+      opacity var(--dur-2) var(--ease-melt) var(--reveal-delay, 0ms),
+      translate var(--dur-2) var(--ease-gelato) var(--reveal-delay, 0ms);
   }
 
   .reveal.is-visible {
@@ -291,7 +291,7 @@
     .reveal-sd {
       animation: reveal-rise linear both;
       animation-timeline: view();
-      animation-range: entry calc(var(--stagger, 0) * 28px) entry calc(210px + var(--stagger, 0) * 36px);
+      animation-range: entry calc(var(--stagger, 0) * 12px) entry calc(115px + var(--stagger, 0) * 16px);
     }
   }
 }

@@ -1,13 +1,9 @@
-import { Suspense, lazy, useRef, type ReactNode } from 'react';
+import type { ReactNode } from 'react';
 import { ArrowRight } from 'lucide-react';
 import { AppLink } from '@/app/router';
 import { DisplayTitle } from '@/components/brand';
 import { COLLABS } from '@/domain/collabs';
-import { useNearViewport } from './hooks';
-
-const ContactPage = lazy(() =>
-  import('@/features/contact/ContactPage').then((m) => ({ default: m.ContactPage }))
-);
+import { ContactPage } from '@/features/contact/ContactPage';
 
 interface EmbeddedProps {
   readonly id: string;
@@ -19,34 +15,18 @@ interface EmbeddedProps {
 }
 
 /**
- * A heavier part of the site (the collabs, the contact form) kept in the page but
- * only loaded once it is a screen away, behind the same kind of heading as every other section.
+ * Full-width landing section wrapper rendered eagerly so the document height stays 100% stable
+ * during fast scrolling (no lazy placeholder jump).
  */
 function Embedded({ id, eyebrow, title, lead, className = '', children }: EmbeddedProps) {
-  const ref = useRef<HTMLElement>(null);
-  const near = useNearViewport(ref, '60% 0px');
   return (
-    <section ref={ref} id={id} className={`embedded ${className}`.trim()} aria-labelledby={`${id}-title`}>
+    <section id={id} className={`embedded ${className}`.trim()} aria-labelledby={`${id}-title`}>
       <header className="site-container embedded-head">
         <p className="embedded-eyebrow">{eyebrow}</p>
         <DisplayTitle id={`${id}-title`} size="l" reveal="none" lines={title} />
         {lead ? <p className="embedded-lead">{lead}</p> : null}
       </header>
-      <div className="embedded-body">
-        {near ? (
-          <Suspense
-            fallback={
-              <div className="embedded-loading" role="status">
-                Carregando…
-              </div>
-            }
-          >
-            {children}
-          </Suspense>
-        ) : (
-          <div className="embedded-placeholder" aria-hidden="true" />
-        )}
-      </div>
+      <div className="embedded-body">{children}</div>
     </section>
   );
 }

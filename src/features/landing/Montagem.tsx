@@ -107,6 +107,13 @@ export function Montagem({ onSelectFlavor }: { readonly onSelectFlavor: (flavor:
                         {item.body.map((paragraph) => (
                           <p key={paragraph}>{paragraph}</p>
                         ))}
+                        {item.specs ? (
+                          <ul className="montagem-specs-inline" aria-label="Ficha técnica da camada">
+                            {item.specs.map((spec) => (
+                              <li key={spec}>{spec}</li>
+                            ))}
+                          </ul>
+                        ) : null}
                       </div>
                     </div>
                   </div>
@@ -138,13 +145,6 @@ export function Montagem({ onSelectFlavor }: { readonly onSelectFlavor: (flavor:
 
           <figure className="montagem-stage">
             <div className="montagem-window">
-              {act.specs ? (
-                <ul className="montagem-specs" aria-label="Ficha técnica da camada">
-                  {act.specs.map((spec) => (
-                    <li key={spec}>{spec}</li>
-                  ))}
-                </ul>
-              ) : null}
               {STORY_ACTS.map((item, index) =>
                 item.photo ? (
                   <img

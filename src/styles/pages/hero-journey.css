@@ -24,8 +24,8 @@
 }
 
 .journey.is-pinned {
-  /* four acts in one take, about a screen each (see journey.ts) */
-  block-size: 460svh;
+  /* four acts in one take, brisk enough to never feel trapped on fast scroll */
+  block-size: 340svh;
 }
 
 .journey-sticky {

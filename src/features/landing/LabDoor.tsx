@@ -1,10 +1,9 @@
-import { useEffect, useRef, type MouseEvent } from 'react';
+import { useRef, type MouseEvent } from 'react';
 import { ArrowRight } from 'lucide-react';
 import { useRouter } from '@/app/router';
 import { morphInto } from '@/app/viewTransition';
 import { DisplayTitle } from '@/components/brand';
 import { preloadLab } from '@/features/lab/experience/loadLab';
-import { useNearViewport } from './hooks';
 
 /** Shared by the door's arch and the Lab's stage: walking in, one becomes the other. */
 const PORTAL = 'lab-portal';
@@ -17,13 +16,11 @@ const PORTAL = 'lab-portal';
  */
 export function LabDoor() {
   const { navigate } = useRouter();
-  const sectionRef = useRef<HTMLElement>(null);
   const frameRef = useRef<HTMLSpanElement>(null);
-  const near = useNearViewport(sectionRef, '100% 0px');
 
-  useEffect(() => {
-    if (near) void preloadLab().catch(() => undefined);
-  }, [near]);
+  const warm = () => {
+    void preloadLab().catch(() => undefined);
+  };
 
   const enter = (event: MouseEvent<HTMLAnchorElement>) => {
     if (event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
@@ -33,7 +30,7 @@ export function LabDoor() {
   };
 
   return (
-    <section ref={sectionRef} id="lab" className="lab-door relief-facade" aria-labelledby="lab-door-title">
+    <section id="lab" className="lab-door relief-facade" aria-labelledby="lab-door-title">
       <div className="lab-door-awning awning" aria-hidden="true" />
       <div className="site-container lab-door-grid">
         <div className="lab-door-copy">
@@ -47,13 +44,13 @@ export function LabDoor() {
             A vitrine da Casa do Batel em 3D. Você escolhe olhando as cubas abertas, como no balcão,
             e vê o seu gelato se formar, bola por bola.
           </p>
-          <a href="/lab" className="lab-door-cta" onClick={enter}>
+          <a href="/lab" className="lab-door-cta" onMouseEnter={warm} onFocus={warm} onClick={enter}>
             Entrar no laboratório
             <ArrowRight size={18} aria-hidden="true" />
           </a>
         </div>
 
-        <a href="/lab" className="lab-door-arch" aria-hidden="true" tabIndex={-1} onClick={enter}>
+        <a href="/lab" className="lab-door-arch" aria-hidden="true" tabIndex={-1} onMouseEnter={warm} onClick={enter}>
           <span ref={frameRef} className="lab-door-frame">
             <img
               src="/assets/images/real/interna-mahani.webp"

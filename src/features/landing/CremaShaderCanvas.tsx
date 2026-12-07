@@ -8,8 +8,9 @@ export interface CremaPhoto {
   readonly position?: string;
 }
 
-/** Seconds for one photograph to melt into the next. */
-const MELT_SECONDS = 1.25;
+/** Seconds for one photograph to melt into the next (shortened further on fast multi-act jumps). */
+const MELT_SECONDS = 0.48;
+const FAST_MELT_SECONDS = 0.2;
 
 const VERTEX = `
 attribute vec2 aPosition;
@@ -151,6 +152,7 @@ export function CremaShaderCanvas({
     let last = 0;
     let time = 0;
     let mix = 1;
+    let meltDur = MELT_SECONDS;
     let from = 0;
     let to = activeRef.current;
     let ripple = 0;
@@ -183,7 +185,7 @@ export function CremaShaderCanvas({
       const dt = Math.min(0.05, Math.max(0, (now - last) / 1000));
       last = now;
       time += dt;
-      mix = Math.min(1, mix + dt / MELT_SECONDS);
+      mix = Math.min(1, mix + dt / meltDur);
       ripple += (rippleTarget - ripple) * (1 - Math.exp(-dt * 3));
       draw();
       if (mix < 1 || ripple > 0.01 || rippleTarget > 0) wake();
@@ -194,8 +196,10 @@ export function CremaShaderCanvas({
 
     showRef.current = (index: number) => {
       if (index === to) return;
-      // caught mid-melt: keep whichever picture is mostly on screen as the one that melts away
-      if (mix > 0.5) from = to;
+      const jump = Math.abs(index - to);
+      // Fast scroll jumping across chapters or interrupting mid-melt uses a brisk clean transition
+      meltDur = jump > 1 || mix < 0.75 ? FAST_MELT_SECONDS : MELT_SECONDS;
+      if (mix > 0.45) from = to;
       to = index;
       mix = 0;
       last = performance.now();

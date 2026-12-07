@@ -269,7 +269,10 @@ export class BatelScene {
       this.walk.x = this.target;
       this.walk.v = 0;
     } else {
-      springTo(this.walk, this.target, 7.5, dt);
+      // Adaptive spring: silky on slow scroll, responsive on fast jumps so the camera never trails the copy
+      const gap = Math.abs(this.target - this.walk.x);
+      const omega = gap > 0.12 ? 17 : gap > 0.04 ? 12.5 : 8.5;
+      springTo(this.walk, this.target, omega, dt);
       if (Math.abs(this.target - this.walk.x) < 0.0002 && Math.abs(this.walk.v) < 0.0005) {
         this.walk.x = this.target;
         this.walk.v = 0;

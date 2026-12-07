@@ -775,9 +775,8 @@
 /* ===================================================================== */
 .montagem {
   position: relative;
-  /* the last chapter keeps the stage for half a screen more (--hold), so the section never lets go
-     before the final photo and colour have settled */
-  block-size: calc((var(--acts) + var(--hold, 0.6)) * 92svh + 100svh);
+  /* compact enough that fast scrolling stays fluid while each act still breathes */
+  block-size: calc((var(--acts) + var(--hold, 0.6)) * 56svh + 100svh);
 }
 
 .montagem-sticky {
@@ -1169,12 +1168,40 @@
   }
 }
 
-/* the text changes colour at the pace of the background, never before it */
+/* Inline technical notes tucked neatly under the active act's copy (keeps the gelato photo unobstructed) */
+.montagem-specs-inline {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4rem;
+  margin: 0.75rem 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.montagem-specs-inline li {
+  padding: 0.22rem 0.62rem;
+  border-radius: var(--radius-pill);
+  font-size: 0.64rem;
+  font-weight: 600;
+  letter-spacing: 0.11em;
+  text-transform: uppercase;
+  color: var(--text-secondary);
+  background: color-mix(in oklch, var(--text-primary) 7%, transparent);
+  border: 1px solid color-mix(in oklch, var(--text-primary) 12%, transparent);
+}
+
+.montagem.is-dark .montagem-specs-inline li {
+  color: var(--text-on-dark-muted);
+  background: oklch(98% 0.01 75 / 0.1);
+  border-color: oklch(98% 0.01 75 / 0.2);
+}
+
+/* the text changes colour at the pace of the background, never trailing on fast scroll */
 .montagem {
   transition:
-    --section-tint var(--dur-4) var(--ease-melt),
-    background-color var(--dur-4) var(--ease-melt),
-    color var(--dur-4) var(--ease-melt);
+    --section-tint var(--dur-2) var(--ease-melt),
+    background-color var(--dur-2) var(--ease-melt),
+    color var(--dur-2) var(--ease-melt);
 }
 
 .montagem .display-title,
@@ -1186,15 +1213,15 @@
 .montagem-cta,
 .montagem-chip {
   transition:
-    color var(--dur-4) var(--ease-melt),
-    background-color var(--dur-4) var(--ease-melt),
-    border-color var(--dur-4) var(--ease-melt);
+    color var(--dur-2) var(--ease-melt),
+    background-color var(--dur-2) var(--ease-melt),
+    border-color var(--dur-2) var(--ease-melt);
 }
 
 .montagem-item-text-inner {
   transition:
-    visibility 0s var(--dur-3),
-    color var(--dur-4) var(--ease-melt);
+    visibility 0s var(--dur-2),
+    color var(--dur-2) var(--ease-melt);
 }
 
 .montagem.is-dark {
@@ -1558,6 +1585,7 @@
   background: var(--ochre);
   color: var(--ochre-ink);
   overflow: clip;
+  contain: layout paint;
 }
 
 .names .display-title {
@@ -1580,6 +1608,7 @@
 .names-row {
   display: flex;
   inline-size: max-content;
+  will-change: transform;
 }
 
 .names-run {
