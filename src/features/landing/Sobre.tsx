@@ -22,7 +22,7 @@ export function Sobre() {
           <p className="sobre-eyebrow">Sobre a casa</p>
           <DisplayTitle
             id="sobre-title"
-            size="xl"
+            size="l"
             lines={['Começou numa', <em key="c">cozinha de família.</em>]}
           />
         </div>

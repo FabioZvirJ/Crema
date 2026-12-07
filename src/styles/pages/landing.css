@@ -637,9 +637,13 @@
   grid-area: head;
 }
 
+.sobre-head .display-title {
+  font-size: min(var(--type-display-l), 12svh);
+}
+
 /* the second line steps in under the first, like a magazine headline */
 .sobre-head .display-line:nth-child(2) {
-  padding-inline-start: clamp(2rem, 14vw, 13rem);
+  padding-inline-start: clamp(1.5rem, 7vw, 7rem);
 }
 
 .sobre-figure {
@@ -647,7 +651,7 @@
   justify-self: start;
   inline-size: min(100%, 24rem);
   /* a beat lower than the story beside it */
-  margin-block-start: calc(var(--space-7) + clamp(1rem, 3vw, 3rem));
+  margin-block-start: var(--space-7);
 }
 
 .sobre-text {
@@ -1795,6 +1799,7 @@ button.names-name:focus-visible {
 }
 
 .encontros .display-title {
+  font-size: min(var(--type-display-l), 11svh);
   color: var(--text-on-dark);
 }
 
@@ -2492,22 +2497,23 @@ button.names-name:focus-visible {
   box-shadow: 0 8px 18px oklch(14% 0.04 24 / 0.24);
 }
 
+/* words on one side, the door standing on the floor on the other: the whole entrance in one screen */
 .lab-door-grid {
   display: grid;
-  justify-items: center;
-  gap: clamp(2.5rem, 5vw, 4rem);
-  padding-block-start: calc(var(--space-section) * 0.85);
-  text-align: center;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: clamp(2rem, 6vw, 6rem);
+  align-items: end;
+  padding-block-start: clamp(2rem, 6svh, 4.5rem);
 }
 
 .lab-door-copy {
-  display: grid;
-  justify-items: center;
-  max-inline-size: 46rem;
+  align-self: center;
+  max-inline-size: 40rem;
+  padding-block-end: clamp(2rem, 6svh, 4.5rem);
 }
 
-.lab-door-arch {
-  inline-size: min(24rem, 70vw);
+.lab-door .display-title {
+  font-size: min(var(--type-display-l), 12svh);
 }
 
 .lab-door-eyebrow {
@@ -2529,8 +2535,8 @@ button.names-name:focus-visible {
 }
 
 .lab-door-text {
-  margin: var(--space-5) auto var(--space-6);
-  max-inline-size: 34rem;
+  margin: var(--space-5) 0 var(--space-6);
+  max-inline-size: 30rem;
   font-size: var(--type-lead);
   line-height: 1.55;
   color: var(--text-on-dark-muted);
@@ -2572,6 +2578,10 @@ button.names-name:focus-visible {
 .lab-door-arch {
   position: relative;
   display: block;
+  /* as wide as the screen height allows, so the door never runs off the bottom */
+  inline-size: min(26rem, 34vw, calc((100svh - 17rem) * 5 / 7));
+  min-inline-size: 15rem;
+  margin-block-start: 1.4rem;
   color: inherit;
 }
 
@@ -2626,10 +2636,20 @@ button.names-name:focus-visible {
 
 @media (max-width: 760px) {
   .lab-door-grid {
-    gap: var(--space-6);
+    grid-template-columns: minmax(0, 1fr);
+    gap: var(--space-5);
+  }
+
+  .lab-door-copy {
+    padding-block-end: 0;
+  }
+
+  .lab-door .display-title {
+    font-size: var(--type-display-l);
   }
 
   .lab-door-arch {
+    justify-self: center;
     inline-size: min(17rem, 72vw);
   }
 }

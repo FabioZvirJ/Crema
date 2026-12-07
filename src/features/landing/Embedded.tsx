@@ -43,7 +43,7 @@ export function EncontrosSection() {
         <p className="encontros-eyebrow">Encontros</p>
         <DisplayTitle
           id="encontros-title"
-          size="xl"
+          size="l"
           reveal="none"
           lines={['Quando a Crema', <em key="e">encontra alguém.</em>]}
         />

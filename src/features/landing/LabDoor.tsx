@@ -11,8 +11,8 @@ const PORTAL = 'lab-portal';
 /**
  * The door to the Lab. The Lab is a page of its own (a full-screen 3D vitrine), so the home
  * only shows its entrance: an arch under the awning, the salon inside, the cacos floor.
- * Walking through it, the arch grows into the vitrine. Laid out like the storefront seen from the
- * pavement: everything centred, the words above, the door standing on the floor.
+ * Walking through it, the arch grows into the vitrine.
+ * Words on one side, the door standing on the floor on the other, all within one screen.
  */
 export function LabDoor() {
   const { navigate } = useRouter();
@@ -37,7 +37,7 @@ export function LabDoor() {
           <p className="lab-door-eyebrow">O laboratório</p>
           <DisplayTitle
             id="lab-door-title"
-            size="xl"
+            size="l"
             lines={['Entre e monte', <em key="o">o seu gelato.</em>]}
           />
           <p className="lab-door-text">
