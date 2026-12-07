@@ -58,8 +58,11 @@ export function HorariosMap({
         // the names of the houses sit to the right of their pins: leave them room on that side (a phone
         // shows only the letters, see the CSS)
         const narrow = canvas.clientWidth < 600;
+        // on wide screens the list of houses rests on the left of the map: frame the pins beside it
+        const side = frameRef.current?.parentElement?.querySelector<HTMLElement>('.horarios-side');
+        const covered = side && getComputedStyle(side).position === 'absolute' ? side.offsetWidth + 40 : 0;
         const frame = {
-          paddingTopLeft: (narrow ? [40, 70] : [60, 70]) as [number, number],
+          paddingTopLeft: (narrow ? [40, 70] : [60 + covered, 70]) as [number, number],
           paddingBottomRight: (narrow ? [40, 40] : [200, 50]) as [number, number],
           maxZoom: 14,
         };
@@ -69,6 +72,7 @@ export function HorariosMap({
         };
         home(false);
         homeRef.current = home;
+        if (frameRef.current) frameRef.current.dataset.covered = String(covered);
 
         for (const unit of CURITIBA_UNITS) {
           const pin = document.createElement('span');
@@ -118,8 +122,12 @@ export function HorariosMap({
     const unit = CURITIBA_UNITS.find((u) => u.id === active);
     if (!unit) return;
     const target: [number, number] = [unit.coords.lat, unit.coords.lng];
-    if (reduced) map.setView(target, 15, { animate: false });
-    else map.flyTo(target, 15, { duration: 1.1, easeLinearity: 0.35 });
+    // the house is centred in the part of the map that the list does not cover
+    const covered = Number(frameRef.current?.dataset.covered ?? 0);
+    const options = { paddingTopLeft: [covered, 0] as [number, number], maxZoom: 15 };
+    const bounds: [[number, number], [number, number]] = [target, target];
+    if (reduced) map.fitBounds(bounds, { ...options, animate: false });
+    else map.flyToBounds(bounds, { ...options, duration: 1.1, easeLinearity: 0.35 });
   }, [active, ready, reduced]);
 
   return (

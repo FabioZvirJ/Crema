@@ -104,11 +104,14 @@ export function ContactPage() {
     : whatsappDirectHref;
 
   return (
-    <div className="contact-layout">
+    <div className="contact-ticket">
+      <div className="contact-ticket-head" aria-hidden="true">
+        <span>Comanda · contato</span>
+        <span>Curitiba · PR</span>
+      </div>
       <div className="contact-intro">
-        <p className="contact-eyebrow">Contato</p>
         <h2 id="contato-title" className="contact-title">
-          Vamos conversar?
+          Vamos <em>conversar?</em>
         </h2>
         <p className="contact-lead">Dúvidas, encontros ou o Carretino no seu evento.</p>
 
@@ -136,6 +139,8 @@ export function ContactPage() {
           </li>
         </ul>
       </div>
+
+      <div className="contact-perforation" aria-hidden="true" />
 
       <div id="contato-formulario" className="contact-form-card">
         <div
@@ -240,64 +245,66 @@ export function ContactPage() {
             </div>
           </div>
 
-          <div className="contact-field-group">
-            <label htmlFor="contact-phone" className="contact-label">
-              Telefone
-            </label>
-            <input
-              id="contact-phone"
-              name="phone"
-              type="tel"
-              inputMode="tel"
-              autoComplete="tel"
-              required
-              maxLength={SECURITY_LIMITS.MAX_PHONE_LENGTH}
-              value={phone}
-              onChange={(e) =>
-                setPhone(
-                  sanitizeLiveInput(e.target.value, {
-                    maxLength: SECURITY_LIMITS.MAX_PHONE_LENGTH,
-                  })
-                )
-              }
-              aria-invalid={Boolean(errors.phone)}
-              aria-describedby={errors.phone ? 'err-phone' : undefined}
-              className="contact-input"
-            />
-            {errors.phone && (
-              <span id="err-phone" className="contact-field-error" role="alert">
-                {errors.phone}
-              </span>
-            )}
-          </div>
+          <div className="contact-row-two">
+            <div className="contact-field-group">
+              <label htmlFor="contact-phone" className="contact-label">
+                Telefone
+              </label>
+              <input
+                id="contact-phone"
+                name="phone"
+                type="tel"
+                inputMode="tel"
+                autoComplete="tel"
+                required
+                maxLength={SECURITY_LIMITS.MAX_PHONE_LENGTH}
+                value={phone}
+                onChange={(e) =>
+                  setPhone(
+                    sanitizeLiveInput(e.target.value, {
+                      maxLength: SECURITY_LIMITS.MAX_PHONE_LENGTH,
+                    })
+                  )
+                }
+                aria-invalid={Boolean(errors.phone)}
+                aria-describedby={errors.phone ? 'err-phone' : undefined}
+                className="contact-input"
+              />
+              {errors.phone && (
+                <span id="err-phone" className="contact-field-error" role="alert">
+                  {errors.phone}
+                </span>
+              )}
+            </div>
 
-          <div className="contact-field-group">
-            <label htmlFor="contact-event" className="contact-label">
-              Seu Evento
-            </label>
-            <input
-              id="contact-event"
-              name="eventDetails"
-              type="text"
-              placeholder="Data, local, convidados"
-              maxLength={SECURITY_LIMITS.MAX_EVENT_DETAILS_LENGTH}
-              value={eventDetails}
-              onChange={(e) =>
-                setEventDetails(
-                  sanitizeLiveInput(e.target.value, {
-                    maxLength: SECURITY_LIMITS.MAX_EVENT_DETAILS_LENGTH,
-                  })
-                )
-              }
-              aria-invalid={Boolean(errors.eventDetails)}
-              aria-describedby={errors.eventDetails ? 'err-event' : undefined}
-              className="contact-input"
-            />
-            {errors.eventDetails && (
-              <span id="err-event" className="contact-field-error" role="alert">
-                {errors.eventDetails}
-              </span>
-            )}
+            <div className="contact-field-group">
+              <label htmlFor="contact-event" className="contact-label">
+                Seu Evento
+              </label>
+              <input
+                id="contact-event"
+                name="eventDetails"
+                type="text"
+                placeholder="Data, local, convidados"
+                maxLength={SECURITY_LIMITS.MAX_EVENT_DETAILS_LENGTH}
+                value={eventDetails}
+                onChange={(e) =>
+                  setEventDetails(
+                    sanitizeLiveInput(e.target.value, {
+                      maxLength: SECURITY_LIMITS.MAX_EVENT_DETAILS_LENGTH,
+                    })
+                  )
+                }
+                aria-invalid={Boolean(errors.eventDetails)}
+                aria-describedby={errors.eventDetails ? 'err-event' : undefined}
+                className="contact-input"
+              />
+              {errors.eventDetails && (
+                <span id="err-event" className="contact-field-error" role="alert">
+                  {errors.eventDetails}
+                </span>
+              )}
+            </div>
           </div>
 
           <div className="contact-field-group">

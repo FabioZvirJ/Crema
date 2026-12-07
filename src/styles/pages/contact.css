@@ -5,23 +5,27 @@
 
 .contato {
   position: relative;
-  padding-block: var(--space-section);
+  padding-block: clamp(3rem, 8svh, 5.5rem);
   background: var(--bg-sand-strip);
 }
 
-.contact-layout {
-  display: grid;
-  grid-template-columns: minmax(0, 0.9fr) minmax(0, 1.1fr);
-  gap: clamp(2rem, 6vw, 6rem);
-  align-items: center;
+.contact-ticket {
+  position: relative;
+  max-inline-size: 54rem;
+  margin-inline: auto;
+  padding: var(--space-5) clamp(1.5rem, 4vw, 3.5rem) clamp(1.75rem, 4vw, 3rem);
+  border-radius: 1.25rem;
+  background: var(--bg-white-card);
+  box-shadow: 0 1.8rem 3.5rem -2rem oklch(22% 0.05 30 / 0.45);
 }
 
-.contact-intro {
-  display: grid;
+/* the stub of an order ticket: a dotted rule, then what the ticket is for */
+.contact-ticket-head {
+  display: flex;
+  justify-content: space-between;
   gap: var(--space-4);
-}
-
-.contact-eyebrow {
+  padding-block-start: var(--space-3);
+  border-block-start: 2px dotted var(--border-warm-strong);
   font-size: var(--type-mark);
   font-weight: 600;
   letter-spacing: var(--tracking-mark);
@@ -29,18 +33,45 @@
   color: var(--accent-terracotta);
 }
 
+.contact-intro {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  grid-template-areas:
+    'title channels'
+    'lead channels';
+  align-items: end;
+  column-gap: var(--space-7);
+  row-gap: var(--space-3);
+  margin-block-start: var(--space-5);
+}
+
+.contact-intro .contact-title {
+  grid-area: title;
+}
+
+.contact-intro .contact-lead {
+  grid-area: lead;
+}
+
+.contact-intro .contact-channels {
+  grid-area: channels;
+}
+
 .contact-title {
   margin: 0;
   font-family: var(--font-serif);
-  font-size: min(var(--type-display-l), 11svh);
+  font-size: clamp(2.6rem, 5vw, 4.4rem);
   font-weight: 500;
   line-height: 0.98;
   letter-spacing: -0.02em;
   color: var(--text-primary);
 }
 
+.contact-title em {
+  color: var(--accent-terracotta);
+}
+
 .contact-lead {
-  max-inline-size: 28rem;
   font-size: var(--type-lead);
   line-height: 1.55;
   color: var(--text-secondary);
@@ -48,58 +79,81 @@
 
 .contact-channels {
   display: grid;
-  margin: var(--space-4) 0 0;
+  gap: var(--space-3);
+  margin: 0;
   padding: 0;
   list-style: none;
-  border-block-start: 1px solid var(--border-warm-strong);
 }
 
 .contact-channel {
   display: grid;
-  grid-template-columns: 1.5rem 6.5rem minmax(0, 1fr);
+  grid-template-columns: 1.4rem minmax(0, 1fr);
+  column-gap: var(--space-3);
   align-items: center;
-  gap: var(--space-3);
-  min-block-size: 3.6rem;
-  border-block-end: 1px solid var(--border-warm-strong);
   color: var(--text-primary);
   text-decoration: none;
   transition: color var(--dur-1) ease;
 }
 
 .contact-channel svg {
+  grid-row: span 2;
   color: var(--accent-terracotta);
 }
 
 .contact-channel-name {
-  font-size: 0.8rem;
+  font-size: 0.7rem;
   font-weight: 700;
   letter-spacing: 0.12em;
   text-transform: uppercase;
+  color: var(--text-secondary);
 }
 
 .contact-channel-value {
   font-family: var(--font-serif);
-  font-size: 1.3rem;
-  overflow-wrap: anywhere;
+  font-size: 1.15rem;
+  white-space: nowrap;
 }
 
 .contact-channel:hover {
   color: var(--accent-terracotta);
 }
 
+/* the tear line, with the two half-circle notches cut into the ticket */
+.contact-perforation {
+  position: relative;
+  margin: var(--space-5) calc(-1 * clamp(1.5rem, 4vw, 3.5rem));
+  border-block-start: 2px dashed var(--border-warm-strong);
+}
+
+.contact-perforation::before,
+.contact-perforation::after {
+  content: '';
+  position: absolute;
+  inset-block-start: -0.85rem;
+  inline-size: 1.6rem;
+  block-size: 1.6rem;
+  border-radius: 50%;
+  background: var(--bg-sand-strip);
+}
+
+.contact-perforation::before {
+  inset-inline-start: -0.8rem;
+}
+
+.contact-perforation::after {
+  inset-inline-end: -0.8rem;
+}
+
 /* ---------- the form ---------- */
 .contact-form-card {
-  padding: clamp(1.5rem, 3vw, 2.5rem);
-  border-radius: 1.25rem;
-  background: var(--bg-white-card);
-  box-shadow: var(--shadow-soft);
+  display: grid;
 }
 
 .contact-category-tabs {
   display: flex;
   flex-wrap: wrap;
   gap: 0.5rem;
-  margin-block-end: var(--space-6);
+  margin-block-end: var(--space-5);
 }
 
 .contact-tab-pill {
@@ -126,7 +180,7 @@
 
 .contact-form {
   display: grid;
-  gap: var(--space-5);
+  gap: var(--space-4);
 }
 
 .contact-row-two {
@@ -228,27 +282,29 @@
   padding-inline: 1.8rem;
 }
 
-@media (max-width: 960px) {
-  .contact-layout {
+@media (max-width: 760px) {
+  .contact-intro {
     grid-template-columns: minmax(0, 1fr);
+    grid-template-areas:
+      'title'
+      'lead'
+      'channels';
   }
-}
 
-@media (max-width: 640px) {
+  .contact-intro .contact-channels {
+    margin-block-start: var(--space-3);
+  }
+
+  .contact-channel-value {
+    white-space: normal;
+    overflow-wrap: anywhere;
+  }
+
   .contact-row-two {
     grid-template-columns: minmax(0, 1fr);
   }
 
-  .contact-channel {
-    grid-template-columns: 1.5rem minmax(0, 1fr);
-  }
-
-  .contact-channel-value {
-    grid-column: 2;
-    font-size: 1.15rem;
-  }
-
-  .contact-channel {
-    padding-block: 0.6rem;
+  .contact-ticket-head span + span {
+    display: none;
   }
 }

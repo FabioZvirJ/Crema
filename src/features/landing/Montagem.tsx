@@ -36,7 +36,7 @@ const SHADER_PHOTOS: ReadonlyArray<CremaPhoto> = STORY_ACTS.flatMap((item) =>
 );
 
 /** Extra scroll, in chapters, that the last chapter is held before the stage lets go (see .montagem). */
-const HOLD = 0.6;
+const HOLD = 0.4;
 
 /**
  * "Um gelato, é simples": a pinned arch window where one authentic photograph per chapter melts into

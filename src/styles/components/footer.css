@@ -19,15 +19,7 @@
 
 .footer-ticket {
   position: relative;
-  padding: var(--space-5) var(--space-7) var(--space-5);
-  background: var(--bg-cream-light);
-  color: var(--text-primary);
-  border-radius: 1.25rem;
-  box-shadow: 0 30px 60px oklch(10% 0.03 20 / 0.35);
-}
-
-.footer-ticket > .tick-rule {
-  color: var(--accent-terracotta);
+  color: var(--text-on-dark);
 }
 
 .footer-ticket-head {
@@ -35,11 +27,13 @@
   justify-content: space-between;
   gap: var(--space-4);
   margin-block-start: var(--space-3);
+  padding-block-end: var(--space-4);
+  border-block-end: 1px solid oklch(96% 0.02 75 / 0.16);
   font-size: var(--type-mark);
   font-weight: 600;
   letter-spacing: var(--tracking-mark);
   text-transform: uppercase;
-  color: var(--accent-terracotta);
+  color: var(--ochre-light);
 }
 
 .footer-grid {
@@ -56,12 +50,12 @@
   font-weight: 600;
   letter-spacing: var(--tracking-mark);
   text-transform: uppercase;
-  color: var(--accent-terracotta);
+  color: var(--ochre-light);
 }
 
 .footer-brand {
   display: inline-block;
-  color: var(--text-primary);
+  color: var(--text-on-dark);
 }
 
 .footer-brand-wordmark {
@@ -74,7 +68,7 @@
   margin-block-start: var(--space-3);
   font-family: var(--font-script);
   font-size: 1.5rem;
-  color: var(--accent-terracotta);
+  color: var(--ochre-light);
 }
 
 .footer-tagline {
@@ -82,7 +76,7 @@
   font-size: 0.62rem;
   font-weight: 600;
   letter-spacing: 0.2em;
-  color: var(--text-muted);
+  color: var(--text-on-dark-muted);
 }
 
 .footer-socials {
@@ -97,14 +91,14 @@
   inline-size: 2.25rem;
   block-size: 2.25rem;
   border-radius: 50%;
-  border: 1px solid var(--border-warm-strong);
-  color: var(--text-primary);
+  border: 1px solid oklch(96% 0.02 75 / 0.3);
+  color: var(--text-on-dark);
   transition: border-color var(--dur-1) ease, color var(--dur-1) ease;
 }
 
 .footer-social-icon:hover {
-  border-color: var(--accent-terracotta);
-  color: var(--accent-terracotta);
+  border-color: var(--ochre-light);
+  color: var(--ochre-light);
 }
 
 .footer-units {
@@ -125,12 +119,12 @@
 
 .footer-units span {
   font-size: 0.85rem;
-  color: var(--text-muted);
+  color: var(--text-on-dark-muted);
 }
 
 .footer-follow-hint {
-  font-size: 0.82rem;
-  color: var(--text-muted);
+  font-size: 0.88rem;
+  color: var(--text-on-dark-muted);
   margin-block-end: var(--space-4);
 }
 
@@ -140,9 +134,9 @@
   justify-content: space-between;
   gap: var(--space-3);
   min-block-size: 2.75rem;
-  border-block-end: 1px solid var(--border-warm-strong);
-  font-size: 0.9rem;
-  color: var(--text-primary);
+  border-block-end: 1px solid oklch(96% 0.02 75 / 0.22);
+  font-size: 0.95rem;
+  color: var(--text-on-dark);
   text-decoration: none;
   transition:
     color var(--dur-1) ease,
@@ -150,34 +144,8 @@
 }
 
 .footer-follow-link:hover {
-  color: var(--accent-terracotta);
-  border-color: var(--accent-terracotta);
-}
-
-/* Tear line with the two half-circle notches of a paper ticket. */
-.footer-perforation {
-  position: relative;
-  margin-inline: calc(-1 * var(--space-7));
-  border-block-start: 2px dashed var(--border-warm-strong);
-}
-
-.footer-perforation::before,
-.footer-perforation::after {
-  content: '';
-  position: absolute;
-  inset-block-start: -0.8rem;
-  inline-size: 1.6rem;
-  block-size: 1.6rem;
-  border-radius: 50%;
-  background: var(--bg-footer);
-}
-
-.footer-perforation::before {
-  inset-inline-start: -0.8rem;
-}
-
-.footer-perforation::after {
-  inset-inline-end: -0.8rem;
+  color: var(--ochre-light);
+  border-color: var(--ochre-light);
 }
 
 .footer-bottom {
@@ -186,35 +154,28 @@
   justify-content: space-between;
   gap: var(--space-2) var(--space-5);
   padding-block-start: var(--space-4);
-  font-size: 0.75rem;
-  color: var(--text-muted);
+  border-block-start: 1px solid oklch(96% 0.02 75 / 0.16);
+  font-size: 0.78rem;
+  color: var(--text-on-dark-muted);
 }
 
 .footer-giant {
-  margin-block-start: var(--space-6);
+  margin-block-start: var(--space-5);
   font-family: var(--font-sans);
   font-weight: 200;
-  font-size: clamp(5rem, 23vw, 24rem);
+  font-size: clamp(4rem, 17vw, 17rem);
   line-height: 0.78;
   letter-spacing: -0.05em;
   text-align: center;
   white-space: nowrap;
-  color: color-mix(in oklch, var(--text-on-dark) 9%, transparent);
-  translate: 0 14%;
+  color: color-mix(in oklch, var(--text-on-dark) 10%, transparent);
+  translate: 0 12%;
   user-select: none;
 }
 
 @media (max-width: 960px) {
   .site-footer {
     padding-block-end: calc(5rem + env(safe-area-inset-bottom));
-  }
-
-  .footer-ticket {
-    padding-inline: var(--space-5);
-  }
-
-  .footer-perforation {
-    margin-inline: calc(-1 * var(--space-5));
   }
 
   .footer-grid {

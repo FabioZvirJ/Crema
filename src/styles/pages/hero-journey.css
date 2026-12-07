@@ -312,7 +312,7 @@
 @media (max-width: 820px), (max-aspect-ratio: 6/5) {
   /* a thumb is not a wheel: the same walk in less scrolling */
   .journey.is-pinned {
-    block-size: 360svh;
+    block-size: 290svh;
   }
 
   .journey-copy::before {

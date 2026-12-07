@@ -5,7 +5,6 @@ import { buildSafeWhatsAppUrl } from '@/security/safeUrl';
 import { SafeExternalLink } from '@/components/ui/SafeExternalLink';
 import { InstagramIcon, TikTokIcon } from '@/components/visuals/BotanicalVectors';
 import { CremaWordmark } from '@/components/visuals/BrandLogo';
-import { TickRule } from '@/components/brand';
 import { CURITIBA_UNITS } from '@/domain/locations';
 
 export function Footer() {
@@ -15,9 +14,8 @@ export function Footer() {
     <footer className="site-footer">
       <div className="site-container">
         <div className="footer-ticket">
-          <TickRule tone="strong" />
           <div className="footer-ticket-head">
-            <span>Ficha da casa · −12 °C</span>
+            <span>Gelato · café · lab</span>
             <span>Batel · Curitiba · PR</span>
           </div>
 
@@ -76,8 +74,6 @@ export function Footer() {
               </SafeExternalLink>
             </div>
           </div>
-
-          <div className="footer-perforation" aria-hidden="true" />
 
           <div className="footer-bottom">
             <span>{BRAND_CONFIG.city}</span>
