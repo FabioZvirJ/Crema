@@ -8,7 +8,7 @@ import {
 } from 'lucide-react';
 import { BRAND_CONFIG } from '@/config/brand';
 import { RATE_LIMIT_POLICIES, SECURITY_LIMITS } from '@/config/security';
-import { EVENT_FAQ_CARDS } from '@/domain/content';
+import { EVENT_FAQ_CARDS, EVENT_FORMATS } from '@/domain/content';
 import { sanitizeLiveInput } from '@/security/sanitizer';
 import {
   validateContactForm,
@@ -449,6 +449,14 @@ export function ContactPage({ embedded: _embedded = true }: { readonly embedded?
               estrutura completa para eventos sociais, casamentos e eventos
               corporativos em Curitiba.
             </p>
+            <dl className="contact-events-formats">
+              {EVENT_FORMATS.map((format) => (
+                <div key={format.name}>
+                  <dt>{format.name}</dt>
+                  <dd>{format.text}</dd>
+                </div>
+              ))}
+            </dl>
             <div className="mt-4">
               <button type="button" onClick={handleRequestQuote} className="contact-events-cta">
                 <span>SOLICITAR ORÇAMENTO</span>
