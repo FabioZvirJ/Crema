@@ -88,28 +88,33 @@ export function createTubRow(options: TubRowOptions): { group: THREE.Group; tubs
 }
 
 /**
- * The height of a heaped tub at (x, z), in the tub's frame: a tall Italian heap, well above the
- * rim, sculpted by the spatula into long curved crests, with one higher peak. The garnish uses
- * the same function, so each piece rests on the gelato.
+ * The height of a gelato tub at (x, z), in the tub's frame: a full, pillowy bed of soft
+ * overlapping Italian spatula waves filling the pan edge-to-edge (never a pointy pyramid).
  */
 function moundHeight(x: number, z: number, seed: number): number {
-  const w = TUB_STEP - 0.16;
-  const d = 0.6;
+  const w = TUB_STEP - 0.15;
+  const d = 0.61;
   const nx = (2 * x) / w;
   const nz = (2 * z) / d;
   const s = (seed % 1000) / 97;
+  // Soft rounded pan-filling cushion (gentle drop only right at the steel walls)
   const edge =
-    Math.max(0, 1 - Math.pow(Math.abs(nx), 6)) * Math.max(0, 1 - Math.pow(Math.abs(nz), 6));
-  const hill = Math.pow(Math.max(0, 1 - nx * nx * 0.55 - nz * nz * 0.75), 0.7);
-  // the spatula's crests: long, curved, sharp on top and soft in the hollows
-  const a = 0.5 + (s % 1.2);
-  const q = nx * Math.cos(a) + nz * Math.sin(a) + 0.22 * Math.sin(2.4 * nz + s);
-  const crest = Math.pow(1 - Math.abs(Math.sin(Math.PI * 1.1 * q + s)), 1.6);
-  const px = Math.sin(s * 1.7) * 0.3;
-  const pz = -0.15 + Math.cos(s * 2.3) * 0.15;
-  const peak = Math.exp(-((nx - px) ** 2 + (nz - pz) ** 2) / 0.18);
-  const ripple = 0.008 * Math.sin(23 * x + 17 * z + s) * Math.sin(19 * z - 13 * x + 2 * s);
-  return edge * (0.055 + hill * (0.27 + 0.135 * crest + 0.075 * peak) + ripple * hill);
+    Math.max(0, 1 - Math.pow(Math.abs(nx), 8)) * Math.max(0, 1 - Math.pow(Math.abs(nz), 8));
+  const pillow = Math.pow(Math.max(0, 1 - nx * nx * 0.28 - nz * nz * 0.36), 0.42);
+  // Broad, creamy overlapping spatula folds running diagonally across the pan
+  const angle = 0.42 + (s % 0.7);
+  const u = nx * Math.cos(angle) + nz * Math.sin(angle);
+  const v = -nx * Math.sin(angle) + nz * Math.cos(angle);
+  const wavePhase = u * 2.55 + 0.35 * Math.sin(v * 2.1 + s) + s;
+  const fold = 0.5 + 0.5 * Math.sin(wavePhase);
+  const ribbon = Math.pow(fold, 1.35) * 0.055;
+  // Secondary soft scoop swell slightly off-center (low and organic, not a spike)
+  const sx = Math.sin(s * 1.9) * 0.26;
+  const sz = Math.cos(s * 2.3) * 0.14;
+  const swell = Math.exp(-((nx - sx) ** 2 + (nz - sz) ** 2) / 0.48) * 0.032;
+  // Fine creamy spatula ripple
+  const ripple = 0.006 * Math.sin(19 * x + 13 * z + s) * Math.cos(15 * z - 11 * x + 2 * s);
+  return edge * (0.045 + pillow * (0.125 + ribbon + swell) + ripple * pillow);
 }
 
 function moundGeometry(seed: number): THREE.BufferGeometry {
@@ -137,7 +142,7 @@ function moundGeometry(seed: number): THREE.BufferGeometry {
       4;
     // positive where the surface sits below its neighbours (a hollow)
     const hollow = Math.max(0, Math.min(1, (around - h) * 90));
-    const ao = 1 - 0.34 * hollow;
+    const ao = 1 - 0.24 * hollow;
     colors[i * 3] = ao;
     colors[i * 3 + 1] = ao;
     colors[i * 3 + 2] = ao;
@@ -146,7 +151,7 @@ function moundGeometry(seed: number): THREE.BufferGeometry {
   return geo;
 }
 
-/** Pieces of the real ingredient resting on the heap, mostly along its top. */
+/** Fine pieces of real ingredient nestled into the cream surface (never large floating gravel). */
 function decorate(group: THREE.Group, id: string, disposables: Array<{ dispose(): void }>): void {
   const look = getFlavorLook(id);
   const chunkColors = (look.bits ?? []).filter((b) => b.shape === 'chunk').map((b) => b.color);
@@ -154,17 +159,17 @@ function decorate(group: THREE.Group, id: string, disposables: Array<{ dispose()
   const seed = hashString(id);
   const rand = mulberry32(seed + 3);
   const geo = buildChunkGeometry();
-  const mat = new THREE.MeshStandardMaterial({ roughness: 0.5 });
-  const count = 9;
+  const mat = new THREE.MeshStandardMaterial({ roughness: 0.78 });
+  const count = 11;
   const mesh = new THREE.InstancedMesh(geo, mat, count);
   const dummy = new THREE.Object3D();
   const color = new THREE.Color();
   for (let k = 0; k < count; k += 1) {
-    const x = (rand() - 0.5) * 0.62;
-    const z = (rand() - 0.5) * 0.3 - 0.03;
-    dummy.position.set(x, 0.11 + moundHeight(x, z, seed) + 0.008, z);
+    const x = (rand() - 0.5) * 0.56;
+    const z = (rand() - 0.5) * 0.34;
+    dummy.position.set(x, 0.11 + moundHeight(x, z, seed) + 0.001, z);
     dummy.rotation.set(rand() * 6, rand() * 6, rand() * 6);
-    dummy.scale.setScalar(0.03 + rand() * 0.028);
+    dummy.scale.setScalar(0.012 + rand() * 0.012);
     dummy.updateMatrix();
     mesh.setMatrixAt(k, dummy.matrix);
     mesh.setColorAt(k, color.set(colors[Math.floor(rand() * colors.length)]!));
@@ -174,46 +179,7 @@ function decorate(group: THREE.Group, id: string, disposables: Array<{ dispose()
   garnishFor(group, id, seed, disposables);
 }
 
-/** Glossy 3D variegato / syrup ribbon draped along the sculpted crest of a gelato tub. */
-function addDrizzle(
-  group: THREE.Group,
-  seed: number,
-  color: string,
-  disposables: Array<{ dispose(): void }>,
-  ribbons = 2,
-): void {
-  const rand = mulberry32(seed + 71);
-  const mat = new THREE.MeshPhysicalMaterial({
-    color,
-    roughness: 0.12,
-    metalness: 0.02,
-    clearcoat: 1,
-    clearcoatRoughness: 0.08,
-  });
-  disposables.push(mat);
-
-  for (let r = 0; r < ribbons; r += 1) {
-    const pts: THREE.Vector3[] = [];
-    const steps = 14;
-    const zShift = (r - (ribbons - 1) / 2) * 0.14;
-    const phase = rand() * Math.PI * 2;
-    for (let s = 0; s <= steps; s += 1) {
-      const t = s / steps;
-      const x = -0.3 + t * 0.6;
-      const z = zShift + Math.sin(t * Math.PI * 2.2 + phase) * 0.095;
-      const y = 0.11 + moundHeight(x, z, seed) + 0.011;
-      pts.push(new THREE.Vector3(x, y, z));
-    }
-    const curve = new THREE.CatmullRomCurve3(pts);
-    const tube = new THREE.TubeGeometry(curve, 24, 0.014, 7, false);
-    disposables.push(tube);
-    const mesh = new THREE.Mesh(tube, mat);
-    mesh.castShadow = true;
-    group.add(mesh);
-  }
-}
-
-/** What a pastry chef would lay on each tub: whole ingredients, glossy drizzles, and fresh accents. */
+/** Delicate, realistic pastry finishes nestled into the gelato folds. */
 function garnishFor(group: THREE.Group, id: string, seed: number, disposables: Array<{ dispose(): void }>): void {
   const rand = mulberry32(seed + 19);
   const place = (
@@ -223,10 +189,9 @@ function garnishFor(group: THREE.Group, id: string, seed: number, disposables: A
     z: number,
     lift: number,
     rot: [number, number, number],
-    rough = 0.42,
-    clearcoat = 0.25,
+    rough = 0.72,
   ) => {
-    const mat = new THREE.MeshPhysicalMaterial({ color, roughness: rough, clearcoat, clearcoatRoughness: 0.2 });
+    const mat = new THREE.MeshStandardMaterial({ color, roughness: rough });
     disposables.push(geo, mat);
     const mesh = new THREE.Mesh(geo, mat);
     mesh.position.set(x, 0.11 + moundHeight(x, z, seed) + lift, z);
@@ -235,81 +200,53 @@ function garnishFor(group: THREE.Group, id: string, seed: number, disposables: A
     group.add(mesh);
   };
   const spread = (n: number, fn: (x: number, z: number, i: number) => void) => {
-    for (let i = 0; i < n; i += 1) fn((rand() - 0.5) * 0.52, (rand() - 0.5) * 0.24 - 0.02, i);
+    for (let i = 0; i < n; i += 1) fn((rand() - 0.5) * 0.48, (rand() - 0.5) * 0.24, i);
   };
   if (id === 'pistacchio') {
-    // Whole roasted pistachios + dense pistachio farofinha along the peak
-    spread(7, (x, z) => {
-      const g = new THREE.SphereGeometry(0.036, 12, 10);
-      g.scale(1, 0.72, 1.45);
-      place(g, rand() > 0.35 ? '#8aa145' : '#b7c474', x, z, 0.014, [rand() * 0.6, rand() * 6, rand() * 0.6], 0.48, 0.2);
-    });
-    spread(10, (x, z) => {
-      const g = new THREE.DodecahedronGeometry(0.018 + rand() * 0.012, 0);
-      place(g, rand() > 0.4 ? '#6e8433' : '#cbb678', x * 0.75, z * 0.75, 0.01, [rand() * 5, rand() * 5, 0], 0.65, 0.05);
+    // Crushed pistachio farofinha & small half-pistachios nestled into the cream
+    spread(6, (x, z) => {
+      const g = new THREE.SphereGeometry(0.022, 10, 8);
+      g.scale(1, 0.58, 1.35);
+      place(g, rand() > 0.4 ? '#849a42' : '#aebc6e', x, z, 0.004, [rand() * 0.5, rand() * 6, rand() * 0.5], 0.72);
     });
   } else if (id === 'nocciolotto') {
-    addDrizzle(group, seed, '#5c3318', disposables, 2);
-    spread(6, (x, z) => place(new THREE.SphereGeometry(0.04, 14, 12), '#8b572a', x, z, 0.024, [0, 0, 0], 0.28, 0.55));
-  } else if (id === 'cioccolato' || id === 'stracciatella') {
-    addDrizzle(group, seed, '#261008', disposables, 2);
     spread(5, (x, z) => {
-      const g = new THREE.BoxGeometry(0.11, 0.012, 0.06);
-      place(g, '#2b1309', x, z, 0.032, [0.9 + rand() * 0.5, rand() * 6, rand() * 0.8], 0.18, 0.85);
+      const g = new THREE.SphereGeometry(0.024, 12, 10);
+      g.scale(1, 0.82, 1);
+      place(g, '#7c4c26', x, z, 0.006, [rand(), rand() * 6, 0], 0.58);
+    });
+  } else if (id === 'cioccolato' || id === 'stracciatella') {
+    spread(5, (x, z) => {
+      const g = new THREE.BoxGeometry(0.068, 0.007, 0.036);
+      place(g, '#2e160c', x, z, 0.012, [0.55 + rand() * 0.4, rand() * 6, rand() * 0.5], 0.45);
     });
   } else if (id === 'frutas-vermelhas') {
-    addDrizzle(group, seed, '#7d0f2d', disposables, 2);
-    spread(6, (x, z) => {
-      const g = new THREE.SphereGeometry(0.04, 14, 12);
-      place(g, rand() > 0.4 ? '#7c1130' : '#c9264d', x, z, 0.028, [0, 0, 0], 0.18, 0.9);
+    spread(4, (x, z) => {
+      const g = new THREE.SphereGeometry(0.022, 12, 10);
+      g.scale(1, 0.78, 1);
+      place(g, rand() > 0.4 ? '#6e112b' : '#a82246', x, z, 0.006, [0, 0, 0], 0.48);
     });
-    // Fresh mint leaf crown
-    const leaf = new THREE.SphereGeometry(0.055, 10, 8);
-    leaf.scale(1.3, 0.16, 0.65);
-    place(leaf, '#3d7a38', 0.02, -0.02, 0.036, [0.2, 0.5, -0.2], 0.45, 0.25);
   } else if (id === 'cuca-doce-de-leite') {
-    addDrizzle(group, seed, '#8f4c1a', disposables, 3);
-    spread(9, (x, z) => {
-      const g = new THREE.DodecahedronGeometry(0.024 + rand() * 0.016, 0);
-      place(g, rand() > 0.5 ? '#e4bf7c' : '#c9934c', x, z, 0.016, [rand() * 5, rand() * 5, 0], 0.68, 0.05);
+    spread(8, (x, z) => {
+      const g = new THREE.DodecahedronGeometry(0.014 + rand() * 0.01, 0);
+      place(g, rand() > 0.5 ? '#deb875' : '#bf8a46', x, z, 0.004, [rand() * 5, rand() * 5, 0], 0.82);
     });
-  } else if (id === 'doppio-di-latte') {
-    addDrizzle(group, seed, '#9c5822', disposables, 3);
   } else if (id === 'cocco-mango-cioccolato') {
-    addDrizzle(group, seed, '#e9961d', disposables, 2);
     spread(5, (x, z) => {
-      const g = new THREE.BoxGeometry(0.085, 0.01, 0.045);
-      place(g, rand() > 0.45 ? '#fbf7ee' : '#35180c', x, z, 0.024, [0.5 + rand() * 0.6, rand() * 6, 0.3], 0.32, 0.4);
+      const g = new THREE.BoxGeometry(0.055, 0.006, 0.028);
+      place(g, rand() > 0.45 ? '#f5efe2' : '#33190d', x, z, 0.008, [0.35 + rand() * 0.4, rand() * 6, 0.2], 0.62);
     });
   } else if (id === 'brigadeiro-limao-siciliano') {
-    // Sicilian lemon zest curls + white chocolate pearls
-    spread(7, (x, z) => {
-      const g = new THREE.TorusGeometry(0.024, 0.006, 6, 12, Math.PI * 1.1);
-      place(g, '#e5c624', x, z, 0.018, [rand() * 2, rand() * 6, rand() * 2], 0.35, 0.5);
+    spread(6, (x, z) => {
+      const g = new THREE.BoxGeometry(0.036, 0.005, 0.009);
+      place(g, '#dfc02c', x, z, 0.005, [0.2, rand() * 6, 0.15], 0.55);
     });
-    spread(4, (x, z) => place(new THREE.SphereGeometry(0.028, 12, 10), '#fff6e0', x * 0.7, z * 0.7, 0.02, [0, 0, 0], 0.22, 0.75));
   } else if (id === 'baunilha') {
-    const pod = new THREE.CylinderGeometry(0.011, 0.014, 0.36, 10);
-    place(pod, '#2b1810', -0.02, 0, 0.025, [0.1, 0.35, Math.PI / 2 + 0.14], 0.32, 0.55);
-  } else if (id === 'creme-de-la-crema') {
-    addDrizzle(group, seed, '#c8892c', disposables, 2);
-  } else if (id === 'milho-doro') {
-    spread(8, (x, z) => {
-      const g = new THREE.SphereGeometry(0.024, 10, 8);
-      g.scale(1.15, 0.75, 0.9);
-      place(g, '#eab826', x, z, 0.016, [rand(), rand() * 6, 0], 0.25, 0.7);
-    });
-  } else if (id === 'pina-colada') {
-    addDrizzle(group, seed, '#e7b52b', disposables, 2);
-    spread(4, (x, z) => {
-      const g = new THREE.BoxGeometry(0.075, 0.014, 0.055);
-      place(g, '#f3c63b', x, z, 0.024, [0.5, rand() * 6, 0.4], 0.24, 0.65);
-    });
+    const pod = new THREE.CylinderGeometry(0.008, 0.01, 0.28, 10);
+    place(pod, '#2b1810', -0.02, 0, 0.009, [0.08, 0.35, Math.PI / 2 + 0.14], 0.52);
   } else if (id === 'fior-di-canella') {
-    const g = new THREE.CylinderGeometry(0.015, 0.015, 0.34, 10);
-    place(g, '#7a4421', -0.06, -0.02, 0.03, [0, 0, Math.PI / 2 + 0.22], 0.65, 0.1);
-    const g2 = new THREE.CylinderGeometry(0.015, 0.015, 0.28, 10);
-    place(g2, '#6a3a1b', 0.04, 0.05, 0.05, [0.2, 0.5, Math.PI / 2 - 0.15], 0.65, 0.1);
+    const g = new THREE.CylinderGeometry(0.011, 0.011, 0.26, 10);
+    place(g, '#7a4421', -0.04, -0.02, 0.012, [0, 0, Math.PI / 2 + 0.22], 0.78);
   }
 }
 

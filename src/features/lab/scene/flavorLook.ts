@@ -57,12 +57,12 @@ const FLAVOR_LOOKS: Readonly<Record<string, FlavorLook>> = Object.freeze({
     ],
   },
   'frutas-vermelhas': {
-    base: '#c23a62',
-    light: '#d65a80',
-    dark: '#a52a4f',
+    base: '#9c2d49',
+    light: '#b94c67',
+    dark: '#721b33',
     bits: [
-      { color: '#6b1a3a', count: 120, size: [1, 2.2], shape: 'dot' },
-      { color: '#ee7a96', count: 30, size: [3, 5], shape: 'chunk' },
+      { color: '#541229', count: 110, size: [1, 2.0], shape: 'dot' },
+      { color: '#d46a84', count: 24, size: [2.2, 3.8], shape: 'chunk' },
     ],
   },
   nocciolotto: {

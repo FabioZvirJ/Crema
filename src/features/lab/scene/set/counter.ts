@@ -2,7 +2,7 @@ import * as THREE from 'three';
 import { createShadowTexture } from '../textures';
 import { BASE_H, COUNTER_W, GLASS_TOP, PALETTE } from './palette';
 import { createFacadeTexture, createGlassGlintTexture } from './textures';
-import { createMonogramSealTexture, createTempBadgeTexture } from './brandTextures';
+import { createMonogramSealTexture } from './brandTextures';
 
 /**
  * The counter of the vitrine without its tubs: terracotta cabinet with the diamond relief, ochre
@@ -64,28 +64,10 @@ export function createCounter(disposables: Array<{ dispose(): void }>, glare = 1
   const sealTex = own(createMonogramSealTexture());
   const seal = new THREE.Mesh(
     own(new THREE.CircleGeometry(0.32, 40)),
-    own(new THREE.MeshStandardMaterial({ map: sealTex, transparent: true, roughness: 0.35, metalness: 0.15 }))
+    own(new THREE.MeshStandardMaterial({ map: sealTex, transparent: true, roughness: 0.42, metalness: 0.12 }))
   );
   seal.position.set(0, 0.62, 0.96);
   out.add(seal);
-
-  // Subtle −12.0 °C digital/brass vitrine thermometer on the front-right rim
-  const tempTex = own(createTempBadgeTexture());
-  const tempBadge = new THREE.Mesh(
-    own(new THREE.PlaneGeometry(0.42, 0.155)),
-    own(
-      new THREE.MeshStandardMaterial({
-        map: tempTex,
-        emissive: new THREE.Color('#f8ca74'),
-        emissiveMap: tempTex,
-        emissiveIntensity: 0.35,
-        roughness: 0.3,
-        metalness: 0.4,
-      })
-    )
-  );
-  tempBadge.position.set(half - 0.56, BASE_H, 0.99);
-  out.add(tempBadge);
 
   // inner floor and back panel (hides the gelatiere's legs)
   const steel = new THREE.MeshStandardMaterial({ color: PALETTE.steel, roughness: 0.3, metalness: 0.85 });

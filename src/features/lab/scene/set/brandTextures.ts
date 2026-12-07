@@ -92,13 +92,13 @@ export function createMonogramSealTexture(): THREE.CanvasTexture {
   // Authentic CL monogram
   drawMonogram(ctx, S / 2, S / 2 - 2, 42, '#2d1c16');
 
-  // Subtle top & bottom micro-labels
+  // Subtle brand mark text without temperature clutter
   ctx.fillStyle = '#8b4634';
   ctx.font = '600 13px "Plus Jakarta Sans Variable", "Plus Jakarta Sans", sans-serif';
   ctx.textAlign = 'center';
   ctx.textBaseline = 'middle';
   ctx.fillText('CREMA LAB', S / 2, 44);
-  ctx.fillText('−12 °C', S / 2, S - 42);
+  ctx.fillText('GELATO', S / 2, S - 42);
 
   const tex = new THREE.CanvasTexture(canvas);
   tex.colorSpace = THREE.SRGBColorSpace;
@@ -107,7 +107,7 @@ export function createMonogramSealTexture(): THREE.CanvasTexture {
 }
 
 /**
- * Upgraded hanging arch plaque inside the Batel house: `CL` monogram + italic `lab` + `−12 °C`.
+ * Clean circular brass-rimmed plaque for the central arch: only `lab`, no clutter.
  */
 export function createLabPlaqueTexture(): THREE.CanvasTexture {
   const S = 384;
@@ -117,10 +117,9 @@ export function createLabPlaqueTexture(): THREE.CanvasTexture {
   const ctx = canvas.getContext('2d')!;
 
   ctx.clearRect(0, 0, S, S);
-  // Warm ochre medallion with subtle radial depth
-  const g = ctx.createRadialGradient(S * 0.42, S * 0.34, 18, S / 2, S / 2, S * 0.49);
-  g.addColorStop(0, '#f4d282');
-  g.addColorStop(1, '#d89d3c');
+  const g = ctx.createRadialGradient(S * 0.42, S * 0.34, 24, S / 2, S / 2, S * 0.49);
+  g.addColorStop(0, '#f2cf7e');
+  g.addColorStop(1, '#d59a3a');
   ctx.fillStyle = g;
   ctx.beginPath();
   ctx.arc(S / 2, S / 2, S * 0.48, 0, Math.PI * 2);
@@ -132,20 +131,12 @@ export function createLabPlaqueTexture(): THREE.CanvasTexture {
   ctx.arc(S / 2, S / 2, S * 0.42, 0, Math.PI * 2);
   ctx.stroke();
 
-  // Small CL monogram at top of plaque
-  drawMonogram(ctx, S / 2, 92, 22, PALETTE.ink);
-
-  // Italic "lab" centerpiece
+  // Clean italic "lab" centerpiece only
   ctx.fillStyle = PALETTE.ink;
   ctx.textAlign = 'center';
   ctx.textBaseline = 'middle';
-  ctx.font = 'italic 600 124px "Cormorant Garamond Variable", "Cormorant Garamond", Georgia, serif';
-  ctx.fillText('lab', S / 2, S / 2 + 16);
-
-  // Temperature readout below
-  ctx.fillStyle = '#4e2718';
-  ctx.font = '700 22px "Plus Jakarta Sans Variable", "Plus Jakarta Sans", sans-serif';
-  ctx.fillText('−12 °C · BATEL', S / 2, S - 76);
+  ctx.font = 'italic 600 148px "Cormorant Garamond Variable", "Cormorant Garamond", Georgia, serif';
+  ctx.fillText('lab', S / 2, S / 2 - 4);
 
   const tex = new THREE.CanvasTexture(canvas);
   tex.colorSpace = THREE.SRGBColorSpace;
@@ -263,36 +254,5 @@ export function createSalonMuralTexture(): THREE.CanvasTexture {
   const tex = new THREE.CanvasTexture(canvas);
   tex.colorSpace = THREE.SRGBColorSpace;
   tex.anisotropy = 8;
-  return tex;
-}
-
-/**
- * Compact vitrine thermometer display (`−12.0 °C`) mounted on the counter front rim.
- */
-export function createTempBadgeTexture(): THREE.CanvasTexture {
-  const W = 256;
-  const H = 96;
-  const canvas = document.createElement('canvas');
-  canvas.width = W;
-  canvas.height = H;
-  const ctx = canvas.getContext('2d')!;
-
-  // Dark bronze bezel
-  ctx.fillStyle = '#241813';
-  ctx.fillRect(0, 0, W, H);
-  ctx.strokeStyle = '#d4a24c';
-  ctx.lineWidth = 6;
-  ctx.strokeRect(4, 4, W - 8, H - 8);
-
-  // Subtle glowing amber temperature digits
-  ctx.fillStyle = '#f8ca74';
-  ctx.textAlign = 'center';
-  ctx.textBaseline = 'middle';
-  ctx.font = '700 42px "Plus Jakarta Sans Variable", "Plus Jakarta Sans", sans-serif';
-  ctx.fillText('−12.0 °C', W / 2, H / 2 + 2);
-
-  const tex = new THREE.CanvasTexture(canvas);
-  tex.colorSpace = THREE.SRGBColorSpace;
-  tex.anisotropy = 4;
   return tex;
 }
