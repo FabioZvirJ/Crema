@@ -324,19 +324,21 @@ export function createScoopTexture(look: FlavorLook, seed: number): THREE.Canvas
   ctx.filter = 'none';
   ctx.globalAlpha = 1;
 
-  // Variegato / mescla ribbons: organic diagonal S-ribbons rather than horizontal belts
+  // Variegato / mescla ribbons: organic diagonal S-ribbons with a glossy inner highlight
   if (look.swirl) {
-    ctx.strokeStyle = look.swirl;
     ctx.lineCap = 'round';
-    ctx.filter = 'blur(0.8px)';
-    for (let k2 = 0; k2 < 5; k2 += 1) {
+    ctx.filter = 'blur(0.7px)';
+    for (let k2 = 0; k2 < 6; k2 += 1) {
       const x0 = rand() * W;
-      const y0 = H * (0.2 + rand() * 0.58);
+      const y0 = H * (0.18 + rand() * 0.6);
       const dx = (85 + rand() * 95) * k;
-      const dy = -(28 + rand() * 46) * k * (k2 % 2 === 0 ? 1 : -0.8);
-      ctx.globalAlpha = 0.68;
-      ctx.lineWidth = (3.2 + rand() * 4.2) * k;
+      const dy = -(28 + rand() * 48) * k * (k2 % 2 === 0 ? 1 : -0.8);
+      const lw = (3.6 + rand() * 4.4) * k;
       for (const ox of [-W, 0, W]) {
+        // Rich sauce body
+        ctx.strokeStyle = look.swirl;
+        ctx.globalAlpha = 0.78;
+        ctx.lineWidth = lw;
         ctx.beginPath();
         ctx.moveTo(x0 + ox, y0);
         ctx.bezierCurveTo(
@@ -346,6 +348,22 @@ export function createScoopTexture(look: FlavorLook, seed: number): THREE.Canvas
           y0 + dy * 0.95,
           x0 + dx + ox,
           y0 + dy
+        );
+        ctx.stroke();
+
+        // Subtle wet sheen along the ribbon crest
+        ctx.strokeStyle = 'rgba(255,248,236,0.28)';
+        ctx.globalAlpha = 0.55;
+        ctx.lineWidth = Math.max(1, lw * 0.24);
+        ctx.beginPath();
+        ctx.moveTo(x0 + ox, y0 - lw * 0.16);
+        ctx.bezierCurveTo(
+          x0 + dx * 0.35 + ox,
+          y0 + dy * 0.15 - lw * 0.16,
+          x0 + dx * 0.65 + ox,
+          y0 + dy * 0.95 - lw * 0.16,
+          x0 + dx + ox,
+          y0 + dy - lw * 0.16
         );
         ctx.stroke();
       }

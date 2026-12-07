@@ -21,23 +21,23 @@ export function createGelatoMaterial(
   const material = new THREE.MeshPhysicalMaterial({
     map,
     normalMap: surface.normal,
-    normalScale: new THREE.Vector2(0.55, 0.55),
+    normalScale: new THREE.Vector2(0.76, 0.76),
     roughnessMap: surface.roughness,
     // the map spans 0.27–0.58: scaled, the crests go glossy and the hollows stay velvety
-    roughness: 0.88,
-    sheen: 0.35,
-    sheenRoughness: 0.45,
+    roughness: 0.78,
+    sheen: 0.48,
+    sheenRoughness: 0.38,
     sheenColor: new THREE.Color(look.light),
-    // a moist film over the cream: one broad, soft highlight, with only a hint of crystals
-    clearcoat: 0.38,
-    clearcoatRoughness: 0.3,
+    // a moist, freshly-scooped film at −12 °C: rich creamy gloss on peaks with soft micro-crystals
+    clearcoat: 0.62,
+    clearcoatRoughness: 0.16,
     clearcoatNormalMap: crystal,
-    clearcoatNormalScale: new THREE.Vector2(0.35, 0.35),
+    clearcoatNormalScale: new THREE.Vector2(0.42, 0.42),
     specularIntensity: 1,
     emissive: new THREE.Color('#ffffff'),
     emissiveMap: map,
-    emissiveIntensity: 0.07,
+    emissiveIntensity: 0.1,
   });
-  addSubsurface(material, new THREE.Color(look.light), 0.55);
+  addSubsurface(material, new THREE.Color(look.light), 0.68);
   return material;
 }

@@ -109,7 +109,7 @@ function moundHeight(x: number, z: number, seed: number): number {
   const pz = -0.15 + Math.cos(s * 2.3) * 0.15;
   const peak = Math.exp(-((nx - px) ** 2 + (nz - pz) ** 2) / 0.18);
   const ripple = 0.008 * Math.sin(23 * x + 17 * z + s) * Math.sin(19 * z - 13 * x + 2 * s);
-  return edge * (0.05 + hill * (0.25 + 0.11 * crest + 0.06 * peak) + ripple * hill);
+  return edge * (0.055 + hill * (0.27 + 0.135 * crest + 0.075 * peak) + ripple * hill);
 }
 
 function moundGeometry(seed: number): THREE.BufferGeometry {
@@ -137,7 +137,7 @@ function moundGeometry(seed: number): THREE.BufferGeometry {
       4;
     // positive where the surface sits below its neighbours (a hollow)
     const hollow = Math.max(0, Math.min(1, (around - h) * 90));
-    const ao = 1 - 0.28 * hollow;
+    const ao = 1 - 0.34 * hollow;
     colors[i * 3] = ao;
     colors[i * 3 + 1] = ao;
     colors[i * 3 + 2] = ao;
@@ -174,11 +174,59 @@ function decorate(group: THREE.Group, id: string, disposables: Array<{ dispose()
   garnishFor(group, id, seed, disposables);
 }
 
-/** What a pastry chef would lay on each tub: the whole ingredient, not just crumbs of it. */
+/** Glossy 3D variegato / syrup ribbon draped along the sculpted crest of a gelato tub. */
+function addDrizzle(
+  group: THREE.Group,
+  seed: number,
+  color: string,
+  disposables: Array<{ dispose(): void }>,
+  ribbons = 2,
+): void {
+  const rand = mulberry32(seed + 71);
+  const mat = new THREE.MeshPhysicalMaterial({
+    color,
+    roughness: 0.12,
+    metalness: 0.02,
+    clearcoat: 1,
+    clearcoatRoughness: 0.08,
+  });
+  disposables.push(mat);
+
+  for (let r = 0; r < ribbons; r += 1) {
+    const pts: THREE.Vector3[] = [];
+    const steps = 14;
+    const zShift = (r - (ribbons - 1) / 2) * 0.14;
+    const phase = rand() * Math.PI * 2;
+    for (let s = 0; s <= steps; s += 1) {
+      const t = s / steps;
+      const x = -0.3 + t * 0.6;
+      const z = zShift + Math.sin(t * Math.PI * 2.2 + phase) * 0.095;
+      const y = 0.11 + moundHeight(x, z, seed) + 0.011;
+      pts.push(new THREE.Vector3(x, y, z));
+    }
+    const curve = new THREE.CatmullRomCurve3(pts);
+    const tube = new THREE.TubeGeometry(curve, 24, 0.014, 7, false);
+    disposables.push(tube);
+    const mesh = new THREE.Mesh(tube, mat);
+    mesh.castShadow = true;
+    group.add(mesh);
+  }
+}
+
+/** What a pastry chef would lay on each tub: whole ingredients, glossy drizzles, and fresh accents. */
 function garnishFor(group: THREE.Group, id: string, seed: number, disposables: Array<{ dispose(): void }>): void {
   const rand = mulberry32(seed + 19);
-  const place = (geo: THREE.BufferGeometry, color: string, x: number, z: number, lift: number, rot: [number, number, number], rough = 0.5) => {
-    const mat = new THREE.MeshStandardMaterial({ color, roughness: rough });
+  const place = (
+    geo: THREE.BufferGeometry,
+    color: string,
+    x: number,
+    z: number,
+    lift: number,
+    rot: [number, number, number],
+    rough = 0.42,
+    clearcoat = 0.25,
+  ) => {
+    const mat = new THREE.MeshPhysicalMaterial({ color, roughness: rough, clearcoat, clearcoatRoughness: 0.2 });
     disposables.push(geo, mat);
     const mesh = new THREE.Mesh(geo, mat);
     mesh.position.set(x, 0.11 + moundHeight(x, z, seed) + lift, z);
@@ -187,34 +235,81 @@ function garnishFor(group: THREE.Group, id: string, seed: number, disposables: A
     group.add(mesh);
   };
   const spread = (n: number, fn: (x: number, z: number, i: number) => void) => {
-    for (let i = 0; i < n; i += 1) fn((rand() - 0.5) * 0.5, (rand() - 0.5) * 0.22 - 0.02, i);
+    for (let i = 0; i < n; i += 1) fn((rand() - 0.5) * 0.52, (rand() - 0.5) * 0.24 - 0.02, i);
   };
   if (id === 'pistacchio') {
-    // whole shelled pistachios: pale green, a little paler at the tip
-    spread(5, (x, z) => {
+    // Whole roasted pistachios + dense pistachio farofinha along the peak
+    spread(7, (x, z) => {
       const g = new THREE.SphereGeometry(0.036, 12, 10);
-      g.scale(1, 0.7, 1.45);
-      place(g, '#8fa24c', x, z, 0.012, [rand() * 0.6, rand() * 6, rand() * 0.6], 0.6);
+      g.scale(1, 0.72, 1.45);
+      place(g, rand() > 0.35 ? '#8aa145' : '#b7c474', x, z, 0.014, [rand() * 0.6, rand() * 6, rand() * 0.6], 0.48, 0.2);
+    });
+    spread(10, (x, z) => {
+      const g = new THREE.DodecahedronGeometry(0.018 + rand() * 0.012, 0);
+      place(g, rand() > 0.4 ? '#6e8433' : '#cbb678', x * 0.75, z * 0.75, 0.01, [rand() * 5, rand() * 5, 0], 0.65, 0.05);
     });
   } else if (id === 'nocciolotto') {
-    spread(4, (x, z) => place(new THREE.SphereGeometry(0.04, 14, 12), '#8a5a30', x, z, 0.025, [0, 0, 0], 0.35));
+    addDrizzle(group, seed, '#5c3318', disposables, 2);
+    spread(6, (x, z) => place(new THREE.SphereGeometry(0.04, 14, 12), '#8b572a', x, z, 0.024, [0, 0, 0], 0.28, 0.55));
   } else if (id === 'cioccolato' || id === 'stracciatella') {
-    // chocolate shards standing in the heap
-    spread(4, (x, z) => {
-      const g = new THREE.BoxGeometry(0.1, 0.012, 0.055);
-      place(g, '#2f170c', x, z, 0.03, [0.9 + rand() * 0.5, rand() * 6, rand() * 0.8], 0.28);
+    addDrizzle(group, seed, '#261008', disposables, 2);
+    spread(5, (x, z) => {
+      const g = new THREE.BoxGeometry(0.11, 0.012, 0.06);
+      place(g, '#2b1309', x, z, 0.032, [0.9 + rand() * 0.5, rand() * 6, rand() * 0.8], 0.18, 0.85);
     });
   } else if (id === 'frutas-vermelhas') {
-    // whole berries
-    spread(5, (x, z) => {
+    addDrizzle(group, seed, '#7d0f2d', disposables, 2);
+    spread(6, (x, z) => {
       const g = new THREE.SphereGeometry(0.04, 14, 12);
-      place(g, rand() > 0.4 ? '#8c1737' : '#c2284e', x, z, 0.03, [0, 0, 0], 0.3);
+      place(g, rand() > 0.4 ? '#7c1130' : '#c9264d', x, z, 0.028, [0, 0, 0], 0.18, 0.9);
+    });
+    // Fresh mint leaf crown
+    const leaf = new THREE.SphereGeometry(0.055, 10, 8);
+    leaf.scale(1.3, 0.16, 0.65);
+    place(leaf, '#3d7a38', 0.02, -0.02, 0.036, [0.2, 0.5, -0.2], 0.45, 0.25);
+  } else if (id === 'cuca-doce-de-leite') {
+    addDrizzle(group, seed, '#8f4c1a', disposables, 3);
+    spread(9, (x, z) => {
+      const g = new THREE.DodecahedronGeometry(0.024 + rand() * 0.016, 0);
+      place(g, rand() > 0.5 ? '#e4bf7c' : '#c9934c', x, z, 0.016, [rand() * 5, rand() * 5, 0], 0.68, 0.05);
+    });
+  } else if (id === 'doppio-di-latte') {
+    addDrizzle(group, seed, '#9c5822', disposables, 3);
+  } else if (id === 'cocco-mango-cioccolato') {
+    addDrizzle(group, seed, '#e9961d', disposables, 2);
+    spread(5, (x, z) => {
+      const g = new THREE.BoxGeometry(0.085, 0.01, 0.045);
+      place(g, rand() > 0.45 ? '#fbf7ee' : '#35180c', x, z, 0.024, [0.5 + rand() * 0.6, rand() * 6, 0.3], 0.32, 0.4);
+    });
+  } else if (id === 'brigadeiro-limao-siciliano') {
+    // Sicilian lemon zest curls + white chocolate pearls
+    spread(7, (x, z) => {
+      const g = new THREE.TorusGeometry(0.024, 0.006, 6, 12, Math.PI * 1.1);
+      place(g, '#e5c624', x, z, 0.018, [rand() * 2, rand() * 6, rand() * 2], 0.35, 0.5);
+    });
+    spread(4, (x, z) => place(new THREE.SphereGeometry(0.028, 12, 10), '#fff6e0', x * 0.7, z * 0.7, 0.02, [0, 0, 0], 0.22, 0.75));
+  } else if (id === 'baunilha') {
+    const pod = new THREE.CylinderGeometry(0.011, 0.014, 0.36, 10);
+    place(pod, '#2b1810', -0.02, 0, 0.025, [0.1, 0.35, Math.PI / 2 + 0.14], 0.32, 0.55);
+  } else if (id === 'creme-de-la-crema') {
+    addDrizzle(group, seed, '#c8892c', disposables, 2);
+  } else if (id === 'milho-doro') {
+    spread(8, (x, z) => {
+      const g = new THREE.SphereGeometry(0.024, 10, 8);
+      g.scale(1.15, 0.75, 0.9);
+      place(g, '#eab826', x, z, 0.016, [rand(), rand() * 6, 0], 0.25, 0.7);
+    });
+  } else if (id === 'pina-colada') {
+    addDrizzle(group, seed, '#e7b52b', disposables, 2);
+    spread(4, (x, z) => {
+      const g = new THREE.BoxGeometry(0.075, 0.014, 0.055);
+      place(g, '#f3c63b', x, z, 0.024, [0.5, rand() * 6, 0.4], 0.24, 0.65);
     });
   } else if (id === 'fior-di-canella') {
-    const g = new THREE.CylinderGeometry(0.014, 0.014, 0.34, 10);
-    place(g, '#7a4421', -0.06, -0.02, 0.03, [0, 0, Math.PI / 2 + 0.22], 0.7);
-    const g2 = new THREE.CylinderGeometry(0.014, 0.014, 0.28, 10);
-    place(g2, '#6a3a1b', 0.04, 0.05, 0.05, [0.2, 0.5, Math.PI / 2 - 0.15], 0.7);
+    const g = new THREE.CylinderGeometry(0.015, 0.015, 0.34, 10);
+    place(g, '#7a4421', -0.06, -0.02, 0.03, [0, 0, Math.PI / 2 + 0.22], 0.65, 0.1);
+    const g2 = new THREE.CylinderGeometry(0.015, 0.015, 0.28, 10);
+    place(g2, '#6a3a1b', 0.04, 0.05, 0.05, [0.2, 0.5, Math.PI / 2 - 0.15], 0.65, 0.1);
   }
 }
 

@@ -8,6 +8,11 @@ import { createCounter, createGlassSweep } from '@/features/lab/scene/set/counte
 import { PALETTE } from '@/features/lab/scene/set/palette';
 import { createKitchen, createLamps, createPothos } from '@/features/lab/scene/set/props';
 import { createFacadeTexture, createSweepTexture } from '@/features/lab/scene/set/textures';
+import {
+  createLabPlaqueTexture,
+  createMonogramSealTexture,
+  createSalonMuralTexture,
+} from '@/features/lab/scene/set/brandTextures';
 import { createTubRow, type Tub } from '@/features/lab/scene/set/tubs';
 import {
   createCrystalNormal,
@@ -390,13 +395,40 @@ export function buildHouse(options: HouseOptions): House {
   }
   root.add(createKitchen(BACK_Z));
 
-  // the sign hung in the middle arch: this is the way to the lab
+  // the sign hung in the middle arch: authentic CL monogram + italic "lab" + −12 °C plaque
   const labSign = new THREE.Mesh(
-    own(new THREE.CircleGeometry(0.62, 48)),
-    own(new THREE.MeshBasicMaterial({ map: own(createLabSignTexture()), transparent: true }))
+    own(new THREE.CircleGeometry(0.68, 48)),
+    own(new THREE.MeshBasicMaterial({ map: own(createLabPlaqueTexture()), transparent: true }))
   );
   labSign.position.set(0, 2.95, BACK_Z + 0.06);
   root.add(labSign);
+
+  // real Batel salon wall mural on the left interior plaster wall (visible during the walkthrough)
+  const muralTex = own(createSalonMuralTexture());
+  const mural = new THREE.Mesh(
+    own(new THREE.PlaneGeometry(5.6, 2.8)),
+    own(new THREE.MeshStandardMaterial({ map: muralTex, roughness: 0.88 }))
+  );
+  mural.rotation.y = Math.PI / 2;
+  mural.position.set(-FACADE_W / 2 + 0.32, 3.25, -4.3);
+  mural.receiveShadow = true;
+  root.add(mural);
+
+  // matching Crema Lab CL medallion on the right interior wall for architectural balance
+  const wallSeal = new THREE.Mesh(
+    own(new THREE.CircleGeometry(0.68, 44)),
+    own(
+      new THREE.MeshStandardMaterial({
+        map: own(createMonogramSealTexture()),
+        transparent: true,
+        roughness: 0.4,
+        metalness: 0.18,
+      })
+    )
+  );
+  wallSeal.rotation.y = -Math.PI / 2;
+  wallSeal.position.set(FACADE_W / 2 - 0.32, 3.45, -4.3);
+  root.add(wallSeal);
 
   // shelves of cones in the side niches
   const waffle = createWaffleTextures();
@@ -689,32 +721,6 @@ function createWordmarkTexture(): THREE.CanvasTexture {
 }
 
 /** Ochre and cream stripes with a scalloped hem (the hem is the alpha). */
-/** The round ochre "lab" plate, the same as on the door of the Lab section. */
-function createLabSignTexture(): THREE.CanvasTexture {
-  const canvas = document.createElement('canvas');
-  canvas.width = 256;
-  canvas.height = 256;
-  const ctx = canvas.getContext('2d')!;
-  ctx.fillStyle = PALETTE.ochre;
-  ctx.beginPath();
-  ctx.arc(128, 128, 126, 0, Math.PI * 2);
-  ctx.fill();
-  ctx.strokeStyle = PALETTE.cream;
-  ctx.lineWidth = 6;
-  ctx.beginPath();
-  ctx.arc(128, 128, 108, 0, Math.PI * 2);
-  ctx.stroke();
-  ctx.fillStyle = PALETTE.ink;
-  ctx.textAlign = 'center';
-  ctx.textBaseline = 'middle';
-  ctx.font = 'italic 600 112px "Cormorant Garamond Variable", "Cormorant Garamond", Georgia, serif';
-  ctx.fillText('lab', 128, 120);
-  const tex = new THREE.CanvasTexture(canvas);
-  tex.colorSpace = THREE.SRGBColorSpace;
-  tex.anisotropy = 4;
-  return tex;
-}
-
 function createAwningTexture(): THREE.CanvasTexture {
   const W = 512;
   const H = 256;

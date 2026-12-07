@@ -35,6 +35,7 @@ import { FrameBudget } from '../scene/frameBudget';
 import { createKitchen, createLamps, createPothos } from '../scene/set/props';
 import { createCounter, createGlassSweep } from '../scene/set/counter';
 import { createSweepTexture } from '../scene/set/textures';
+import { createLabPlaqueTexture } from '../scene/set/brandTextures';
 import { createTubRow, type Tub } from '../scene/set/tubs';
 import { serveDuration, servePose } from './serveMotion';
 
@@ -621,12 +622,12 @@ export class VitrineScene {
     // Warm interior vitrine showcase lights so the gelato mounds catch creamy specular sheen
     // the vitrine's own light strip, under the top: what makes the gelato glisten in a real shop
     // a touch cooler than the room: the cold case reads as the brightest, freshest thing in it
-    const vitrineLeft = new THREE.PointLight(0xfffaf3, 3.4, 5, 1.4);
-    vitrineLeft.position.set(-2.6, GLASS_TOP - 0.1, 0.25);
-    const vitrineCenter = new THREE.PointLight(0xfffaf3, 3.4, 5, 1.4);
-    vitrineCenter.position.set(0, GLASS_TOP - 0.1, 0.25);
-    const vitrineRight = new THREE.PointLight(0xfffaf3, 3.4, 5, 1.4);
-    vitrineRight.position.set(2.6, GLASS_TOP - 0.1, 0.25);
+    const vitrineLeft = new THREE.PointLight(0xfffaf3, 4.0, 5.4, 1.35);
+    vitrineLeft.position.set(-2.6, GLASS_TOP - 0.08, 0.28);
+    const vitrineCenter = new THREE.PointLight(0xfffaf3, 4.0, 5.4, 1.35);
+    vitrineCenter.position.set(0, GLASS_TOP - 0.08, 0.28);
+    const vitrineRight = new THREE.PointLight(0xfffaf3, 4.0, 5.4, 1.35);
+    vitrineRight.position.set(2.6, GLASS_TOP - 0.08, 0.28);
     this.scene.add(
       key,
       key.target,
@@ -748,6 +749,14 @@ export class VitrineScene {
     }
 
     this.scene.add(createKitchen(wallZ), this.lamps);
+
+    // Authentic CL · lab · −12 °C plaque crowning the vaulted doorway behind the counter
+    const labPlaque = new THREE.Mesh(
+      this.own(new THREE.CircleGeometry(0.58, 44)),
+      this.own(new THREE.MeshBasicMaterial({ map: this.own(createLabPlaqueTexture()), transparent: true }))
+    );
+    labPlaque.position.set(0, 4.92, wallZ + 0.06);
+    this.scene.add(labPlaque);
 
     // two little posters on the wall either side of the arch: the only cool colours in the room
     for (const poster of POSTERS) {
