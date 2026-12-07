@@ -6,8 +6,6 @@ import { CURITIBA_UNITS } from '@/domain/locations';
 import { TickRule } from '@/components/brand';
 import { SoundToggle } from '@/components/ui/SoundToggle';
 import { CremaMonogramBadge, CremaWordmark } from '@/components/visuals/BrandLogo';
-import { localTime, networkStatus } from '@/domain/hours';
-import { useNow } from '@/features/landing/hooks';
 
 interface HeaderProps {
   readonly onOpenOrderModal: () => void;
@@ -34,17 +32,6 @@ const HEADER_ITEMS: ReadonlyArray<{ readonly label: string; readonly to: AppRout
 ]);
 
 const MENU_ID = 'site-mobile-menu';
-
-/** "Aberto até 22h" / "Fechado, abre amanhã às 10h": true for the minute you read it. */
-function OpenNowPill({ className = '' }: { readonly className?: string }) {
-  const status = networkStatus(localTime(useNow()));
-  return (
-    <AppLink to="/unidades" className={`open-pill ${status.open ? 'is-open' : ''} ${className}`.trim()}>
-      <span className="open-pill-dot" aria-hidden="true" />
-      <span>{status.label}</span>
-    </AppLink>
-  );
-}
 
 function supportsPopover(): boolean {
   return typeof HTMLElement !== 'undefined' && 'popover' in HTMLElement.prototype;
@@ -160,7 +147,6 @@ export function Header({ onOpenOrderModal }: HeaderProps) {
         </nav>
 
         <div className="header-actions">
-          <OpenNowPill className="header-open-pill" />
           <SoundToggle className="header-sound-toggle" />
           <button type="button" onClick={onOpenOrderModal} className="btn-coral header-cta">
             <span>PEÇA AGORA</span>
@@ -212,7 +198,6 @@ export function Header({ onOpenOrderModal }: HeaderProps) {
           ))}
         </nav>
         <TickRule />
-        <OpenNowPill className="mobile-menu-open-pill" />
         <ul className="mobile-menu-units">
           {CURITIBA_UNITS.map((unit) => (
             <li key={unit.id}>

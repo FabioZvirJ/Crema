@@ -767,7 +767,7 @@ function createSteamTexture(): THREE.CanvasTexture {
   return tex;
 }
 
-/** The A-frame chalkboard on the sidewalk: says whether the house is open. */
+/** The A-frame chalkboard on the sidewalk, chalked with what the house makes. */
 function createBoard(own: <T extends { dispose(): void }>(item: T) => T): {
   group: THREE.Group;
   setText: (lines: ReadonlyArray<string>) => void;
@@ -780,7 +780,7 @@ function createBoard(own: <T extends { dispose(): void }>(item: T) => T): {
   const tex = own(new THREE.CanvasTexture(canvas));
   tex.colorSpace = THREE.SRGBColorSpace;
   tex.anisotropy = 8;
-  let current: ReadonlyArray<string> = ['hoje', 'aberto até 22h', 'gelato · café'];
+  let current: ReadonlyArray<string> = ['gelato', 'feito na casa', 'café · lab'];
 
   const draw = () => {
     const ctx = canvas.getContext('2d')!;

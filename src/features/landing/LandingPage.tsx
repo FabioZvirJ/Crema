@@ -2,7 +2,6 @@ import type { FlavorItem } from '@/domain/types';
 import { HeroJourney } from './HeroJourney';
 import { Horarios } from './Horarios';
 import { ContatoSection, EncontrosSection } from './Embedded';
-import { DeVoltaABase } from './DeVoltaABase';
 import { LabDoor } from './LabDoor';
 import { Montagem } from './Montagem';
 import { NamesWall } from './NamesWall';
@@ -23,7 +22,6 @@ export function LandingPage({ onSelectFlavor }: { readonly onSelectFlavor: (flav
       <Horarios />
       <EncontrosSection />
       <ContatoSection />
-      <DeVoltaABase />
     </div>
   );
 }

@@ -8,7 +8,6 @@ import {
 } from 'lucide-react';
 import { BRAND_CONFIG } from '@/config/brand';
 import { RATE_LIMIT_POLICIES, SECURITY_LIMITS } from '@/config/security';
-import { EVENT_FAQ_CARDS, EVENT_FORMATS } from '@/domain/content';
 import { sanitizeLiveInput } from '@/security/sanitizer';
 import {
   validateContactForm,
@@ -29,7 +28,8 @@ const INQUIRY_TABS: ReadonlyArray<{
   { id: 'fale-com-o-lab', label: 'Fale com o Lab' },
 ]);
 
-export function ContactPage({ embedded: _embedded = true }: { readonly embedded?: boolean } = {}) {
+/** The contact block: the channels on one side, the form that prepares a WhatsApp message on the other. */
+export function ContactPage() {
   const [category, setCategory] = useState<InquiryCategory>('eventos-casamentos');
   const [name, setName] = useState('');
   const [email, setEmail] = useState('');
@@ -81,19 +81,6 @@ export function ContactPage({ embedded: _embedded = true }: { readonly embedded?
     setMessage('');
   };
 
-  // "Solicitar orçamento" in the events banner: back up to the form, on the events tab.
-  const handleRequestQuote = () => {
-    setCategory('eventos-casamentos');
-    setErrors({});
-    const card = document.getElementById('contato-formulario');
-    const prefersReducedMotion = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
-    card?.scrollIntoView?.({ behavior: prefersReducedMotion ? 'auto' : 'smooth', block: 'center' });
-    window.setTimeout(
-      () => document.getElementById('contact-name')?.focus({ preventScroll: true }),
-      prefersReducedMotion ? 0 : 450
-    );
-  };
-
   const whatsappDirectHref = buildSafeWhatsAppUrl(
     'Olá, Crema Lab! Gostaria de conversar sobre eventos e encomendas em Curitiba.'
   );
@@ -117,366 +104,265 @@ export function ContactPage({ embedded: _embedded = true }: { readonly embedded?
     : whatsappDirectHref;
 
   return (
-    <div className="contact-page">
-      {/* FORM & DIRECT CHANNELS SECTION */}
-      <section className="contact-main-section" aria-label="Formulário de Contato">
-        <div className="site-container contact-main-grid">
-          {/* Left: White Elevated Form Card */}
-          <div id="contato-formulario" className="contact-form-card">
-            <div
-              className="contact-category-tabs"
-              role="tablist"
-              aria-label="Tipo de atendimento"
-            >
-              {INQUIRY_TABS.map((tab) => {
-                const isSelected = category === tab.id;
-                return (
-                  <button
-                    key={tab.id}
-                    type="button"
-                    role="tab"
-                    aria-selected={isSelected}
-                    onClick={() => {
-                      setCategory(tab.id);
-                      setErrors({});
-                    }}
-                    className={`contact-tab-pill ${isSelected ? 'active' : ''}`}
-                  >
-                    {tab.label}
-                  </button>
-                );
-              })}
-            </div>
+    <div className="contact-layout">
+      <div className="contact-intro">
+        <p className="contact-eyebrow">Contato</p>
+        <h2 id="contato-title" className="contact-title">
+          Vamos conversar?
+        </h2>
+        <p className="contact-lead">Dúvidas, encontros ou o Carretino no seu evento.</p>
 
-            <form onSubmit={handleSubmit} noValidate className="contact-form">
-              {/* Honeypot anti-bot field (hidden from screen readers and visual users) */}
-              <div className="sr-only" aria-hidden="true">
-                <label htmlFor="contact-website-hp">Não preencha este campo</label>
-                <input
-                  id="contact-website-hp"
-                  type="text"
-                  tabIndex={-1}
-                  autoComplete="off"
-                  value={websiteHoneypot}
-                  onChange={(e) => setWebsiteHoneypot(e.target.value)}
-                />
-              </div>
+        <ul className="contact-channels">
+          <li>
+            <SafeExternalLink href={whatsappDirectHref} className="contact-channel">
+              <MessageCircle size={18} strokeWidth={1.6} aria-hidden="true" />
+              <span className="contact-channel-name">WhatsApp</span>
+              <span className="contact-channel-value">{BRAND_CONFIG.whatsappDisplay}</span>
+            </SafeExternalLink>
+          </li>
+          <li>
+            <SafeExternalLink href={BRAND_CONFIG.instagramUrl} className="contact-channel">
+              <InstagramIcon size={18} />
+              <span className="contact-channel-name">Instagram</span>
+              <span className="contact-channel-value">{BRAND_CONFIG.instagramHandle}</span>
+            </SafeExternalLink>
+          </li>
+          <li>
+            <SafeExternalLink href={`mailto:${BRAND_CONFIG.email}`} className="contact-channel">
+              <Mail size={18} strokeWidth={1.6} aria-hidden="true" />
+              <span className="contact-channel-name">E-mail</span>
+              <span className="contact-channel-value">{BRAND_CONFIG.emailDisplay}</span>
+            </SafeExternalLink>
+          </li>
+        </ul>
+      </div>
 
-              <div className="contact-row-two">
-                <div className="contact-field-group">
-                  <label htmlFor="contact-name" className="contact-label">
-                    Nome
-                  </label>
-                  <input
-                    id="contact-name"
-                    name="name"
-                    type="text"
-                    autoComplete="name"
-                    required
-                    maxLength={SECURITY_LIMITS.MAX_NAME_LENGTH}
-                    value={name}
-                    onChange={(e) =>
-                      setName(
-                        sanitizeLiveInput(e.target.value, {
-                          maxLength: SECURITY_LIMITS.MAX_NAME_LENGTH,
-                        })
-                      )
-                    }
-                    aria-invalid={Boolean(errors.name)}
-                    aria-describedby={errors.name ? 'err-name' : undefined}
-                    className="contact-input"
-                  />
-                  {errors.name && (
-                    <span id="err-name" className="contact-field-error" role="alert">
-                      {errors.name}
-                    </span>
-                  )}
-                </div>
-
-                <div className="contact-field-group">
-                  <label htmlFor="contact-email" className="contact-label">
-                    E-mail
-                  </label>
-                  <input
-                    id="contact-email"
-                    name="email"
-                    type="email"
-                    inputMode="email"
-                    autoComplete="email"
-                    required
-                    maxLength={SECURITY_LIMITS.MAX_EMAIL_LENGTH}
-                    value={email}
-                    onChange={(e) =>
-                      setEmail(
-                        sanitizeLiveInput(e.target.value, {
-                          maxLength: SECURITY_LIMITS.MAX_EMAIL_LENGTH,
-                        })
-                      )
-                    }
-                    aria-invalid={Boolean(errors.email)}
-                    aria-describedby={errors.email ? 'err-email' : undefined}
-                    className="contact-input"
-                  />
-                  {errors.email && (
-                    <span id="err-email" className="contact-field-error" role="alert">
-                      {errors.email}
-                    </span>
-                  )}
-                </div>
-              </div>
-
-              <div className="contact-field-group">
-                <label htmlFor="contact-phone" className="contact-label">
-                  Telefone
-                </label>
-                <input
-                  id="contact-phone"
-                  name="phone"
-                  type="tel"
-                  inputMode="tel"
-                  autoComplete="tel"
-                  required
-                  maxLength={SECURITY_LIMITS.MAX_PHONE_LENGTH}
-                  value={phone}
-                  onChange={(e) =>
-                    setPhone(
-                      sanitizeLiveInput(e.target.value, {
-                        maxLength: SECURITY_LIMITS.MAX_PHONE_LENGTH,
-                      })
-                    )
-                  }
-                  aria-invalid={Boolean(errors.phone)}
-                  aria-describedby={errors.phone ? 'err-phone' : undefined}
-                  className="contact-input"
-                />
-                {errors.phone && (
-                  <span id="err-phone" className="contact-field-error" role="alert">
-                    {errors.phone}
-                  </span>
-                )}
-              </div>
-
-              <div className="contact-field-group">
-                <label htmlFor="contact-event" className="contact-label">
-                  Seu Evento
-                </label>
-                <input
-                  id="contact-event"
-                  name="eventDetails"
-                  type="text"
-                  placeholder="Data, local, convidados"
-                  maxLength={SECURITY_LIMITS.MAX_EVENT_DETAILS_LENGTH}
-                  value={eventDetails}
-                  onChange={(e) =>
-                    setEventDetails(
-                      sanitizeLiveInput(e.target.value, {
-                        maxLength: SECURITY_LIMITS.MAX_EVENT_DETAILS_LENGTH,
-                      })
-                    )
-                  }
-                  aria-invalid={Boolean(errors.eventDetails)}
-                  aria-describedby={errors.eventDetails ? 'err-event' : undefined}
-                  className="contact-input"
-                />
-                {errors.eventDetails && (
-                  <span id="err-event" className="contact-field-error" role="alert">
-                    {errors.eventDetails}
-                  </span>
-                )}
-              </div>
-
-              <div className="contact-field-group">
-                <label htmlFor="contact-message" className="contact-label">
-                  Mensagem
-                </label>
-                <textarea
-                  id="contact-message"
-                  name="message"
-                  rows={2}
-                  required
-                  maxLength={SECURITY_LIMITS.MAX_MESSAGE_LENGTH}
-                  value={message}
-                  onChange={(e) =>
-                    setMessage(
-                      sanitizeLiveInput(e.target.value, {
-                        maxLength: SECURITY_LIMITS.MAX_MESSAGE_LENGTH,
-                        preserveNewlines: true,
-                      })
-                    )
-                  }
-                  aria-invalid={Boolean(errors.message)}
-                  aria-describedby={errors.message ? 'err-message' : undefined}
-                  className="contact-textarea"
-                />
-                {errors.message && (
-                  <span id="err-message" className="contact-field-error" role="alert">
-                    {errors.message}
-                  </span>
-                )}
-              </div>
-
-              {errors.form && (
-                <div className="contact-banner-error" role="alert">
-                  <AlertCircle size={15} />
-                  <span>{errors.form}</span>
-                </div>
-              )}
-
-              {submittedPayload && (
-                <div className="contact-banner-success" role="status">
-                  <div className="flex items-center gap-2 font-semibold">
-                    <CheckCircle2 size={16} />
-                    <span>Mensagem pronta. Falta só enviar.</span>
-                  </div>
-                  <p className="text-xs mt-1">
-                    O pedido vai pelo WhatsApp, já preenchido com o que você escreveu:
-                  </p>
-                  <SafeExternalLink
-                    href={submittedWhatsappHref}
-                    className="inline-flex items-center gap-1 text-xs font-semibold underline mt-1.5"
-                  >
-                    <span>Enviar pelo WhatsApp</span>
-                    <ArrowRight size={12} />
-                  </SafeExternalLink>
-                </div>
-              )}
-
-              <div className="mt-4">
-                <button type="submit" className="btn-coral btn-contact-submit">
-                  PREPARAR MENSAGEM
-                </button>
-              </div>
-            </form>
-          </div>
-
-          {/* Right: Direct Contact Channels + 3 Curitiba Box */}
-          <aside className="contact-sidebar" aria-label="Canais de Atendimento">
-            <div className="contact-channel-list">
-              <SafeExternalLink
-                href={whatsappDirectHref}
-                className="contact-channel-item"
+      <div id="contato-formulario" className="contact-form-card">
+        <div
+          className="contact-category-tabs"
+          role="tablist"
+          aria-label="Tipo de atendimento"
+        >
+          {INQUIRY_TABS.map((tab) => {
+            const isSelected = category === tab.id;
+            return (
+              <button
+                key={tab.id}
+                type="button"
+                role="tab"
+                aria-selected={isSelected}
+                onClick={() => {
+                  setCategory(tab.id);
+                  setErrors({});
+                }}
+                className={`contact-tab-pill ${isSelected ? 'active' : ''}`}
               >
-                <span className="contact-channel-icon">
-                  <MessageCircle size={20} strokeWidth={1.6} />
-                </span>
-                <div>
-                  <div className="contact-channel-title">
-                    WhatsApp Direto Curitiba
-                  </div>
-                  <div className="contact-channel-value">
-                    {BRAND_CONFIG.whatsappDisplay}
-                  </div>
-                </div>
-              </SafeExternalLink>
-
-              <SafeExternalLink
-                href={`mailto:${BRAND_CONFIG.email}`}
-                className="contact-channel-item"
-              >
-                <span className="contact-channel-icon">
-                  <Mail size={20} strokeWidth={1.6} />
-                </span>
-                <div>
-                  <div className="contact-channel-title">
-                    E-mail de Atendimento
-                  </div>
-                  <div className="contact-channel-value">
-                    {BRAND_CONFIG.emailDisplay}
-                  </div>
-                </div>
-              </SafeExternalLink>
-
-              <SafeExternalLink
-                href={BRAND_CONFIG.instagramUrl}
-                className="contact-channel-item"
-              >
-                <span className="contact-channel-icon">
-                  <InstagramIcon size={20} />
-                </span>
-                <div>
-                  <div className="contact-channel-title">Instagram</div>
-                  <div className="contact-channel-value">
-                    {BRAND_CONFIG.instagramHandle}
-                  </div>
-                </div>
-              </SafeExternalLink>
-            </div>
-
-            <div className="contact-curitiba-box">
-              <span className="contact-curitiba-kicker">ATENDIMENTO DO LAB</span>
-
-              <div className="contact-unit-Mini">
-                <strong>Eventos & Carretino</strong>
-                <span>Cardápio autoral sob medida para casamentos, lançamentos e encontros.</span>
-              </div>
-
-              <div className="contact-unit-Mini">
-                <strong>Retorno em até 24h úteis</strong>
-                <span>Respondemos direto do nosso laboratório em Curitiba.</span>
-              </div>
-            </div>
-          </aside>
+                {tab.label}
+              </button>
+            );
+          })}
         </div>
-      </section>
 
-      {/* CREMA LAB EM EVENTOS + NOTAS PRÁTICAS (FAIXA TERRACOTA UNIFICADA) */}
-      <section
-        className="contact-events-wave-section"
-        aria-labelledby="contact-events-heading"
-      >
-        <div className="site-container contact-events-inner">
-          <div className="contact-cart-arch">
-            <img
-              src="/assets/images/real/carretino-eventos-3.webp"
-              alt="Carrinho de gelato artesanal da Crema Lab em frente à loja, usado em eventos"
-              width={801}
-              height={1200}
-              className="contact-cart-img"
-              loading="lazy"
-              decoding="async"
+        <form onSubmit={handleSubmit} noValidate className="contact-form">
+          {/* Honeypot anti-bot field (hidden from screen readers and visual users) */}
+          <div className="sr-only" aria-hidden="true">
+            <label htmlFor="contact-website-hp">Não preencha este campo</label>
+            <input
+              id="contact-website-hp"
+              type="text"
+              tabIndex={-1}
+              autoComplete="off"
+              value={websiteHoneypot}
+              onChange={(e) => setWebsiteHoneypot(e.target.value)}
             />
           </div>
 
-          <div className="contact-events-copy-col">
-            <span className="contact-events-eyebrow">Crema Lab em Eventos</span>
-            <h2 id="contact-events-heading" className="contact-events-title">
-              Leve o nosso laboratório
-              <br />
-              para a sua celebração
-            </h2>
-            <p className="contact-events-desc">
-              Menus personalizados, atendimento interativo, serviço artesanal e
-              estrutura completa para eventos sociais, casamentos e eventos
-              corporativos em Curitiba.
-            </p>
-            <dl className="contact-events-formats">
-              {EVENT_FORMATS.map((format) => (
-                <div key={format.name}>
-                  <dt>{format.name}</dt>
-                  <dd>{format.text}</dd>
-                </div>
-              ))}
-            </dl>
-            <div className="mt-4">
-              <button type="button" onClick={handleRequestQuote} className="contact-events-cta">
-                <span>SOLICITAR ORÇAMENTO</span>
-                <ArrowRight size={13} aria-hidden="true" />
-              </button>
+          <div className="contact-row-two">
+            <div className="contact-field-group">
+              <label htmlFor="contact-name" className="contact-label">
+                Nome
+              </label>
+              <input
+                id="contact-name"
+                name="name"
+                type="text"
+                autoComplete="name"
+                required
+                maxLength={SECURITY_LIMITS.MAX_NAME_LENGTH}
+                value={name}
+                onChange={(e) =>
+                  setName(
+                    sanitizeLiveInput(e.target.value, {
+                      maxLength: SECURITY_LIMITS.MAX_NAME_LENGTH,
+                    })
+                  )
+                }
+                aria-invalid={Boolean(errors.name)}
+                aria-describedby={errors.name ? 'err-name' : undefined}
+                className="contact-input"
+              />
+              {errors.name && (
+                <span id="err-name" className="contact-field-error" role="alert">
+                  {errors.name}
+                </span>
+              )}
+            </div>
+
+            <div className="contact-field-group">
+              <label htmlFor="contact-email" className="contact-label">
+                E-mail
+              </label>
+              <input
+                id="contact-email"
+                name="email"
+                type="email"
+                inputMode="email"
+                autoComplete="email"
+                required
+                maxLength={SECURITY_LIMITS.MAX_EMAIL_LENGTH}
+                value={email}
+                onChange={(e) =>
+                  setEmail(
+                    sanitizeLiveInput(e.target.value, {
+                      maxLength: SECURITY_LIMITS.MAX_EMAIL_LENGTH,
+                    })
+                  )
+                }
+                aria-invalid={Boolean(errors.email)}
+                aria-describedby={errors.email ? 'err-email' : undefined}
+                className="contact-input"
+              />
+              {errors.email && (
+                <span id="err-email" className="contact-field-error" role="alert">
+                  {errors.email}
+                </span>
+              )}
             </div>
           </div>
-        </div>
 
-        <div className="site-container contact-faq-wrap" aria-label="Informações sobre Eventos e Encomendas">
-          <div className="contact-faq-grid">
-            {EVENT_FAQ_CARDS.map((card) => (
-              <article key={card.id} className="contact-faq-card">
-                <h3 className="contact-faq-title">{card.title}</h3>
-                <p className="contact-faq-desc">{card.description}</p>
-              </article>
-            ))}
+          <div className="contact-field-group">
+            <label htmlFor="contact-phone" className="contact-label">
+              Telefone
+            </label>
+            <input
+              id="contact-phone"
+              name="phone"
+              type="tel"
+              inputMode="tel"
+              autoComplete="tel"
+              required
+              maxLength={SECURITY_LIMITS.MAX_PHONE_LENGTH}
+              value={phone}
+              onChange={(e) =>
+                setPhone(
+                  sanitizeLiveInput(e.target.value, {
+                    maxLength: SECURITY_LIMITS.MAX_PHONE_LENGTH,
+                  })
+                )
+              }
+              aria-invalid={Boolean(errors.phone)}
+              aria-describedby={errors.phone ? 'err-phone' : undefined}
+              className="contact-input"
+            />
+            {errors.phone && (
+              <span id="err-phone" className="contact-field-error" role="alert">
+                {errors.phone}
+              </span>
+            )}
           </div>
-        </div>
-      </section>
+
+          <div className="contact-field-group">
+            <label htmlFor="contact-event" className="contact-label">
+              Seu Evento
+            </label>
+            <input
+              id="contact-event"
+              name="eventDetails"
+              type="text"
+              placeholder="Data, local, convidados"
+              maxLength={SECURITY_LIMITS.MAX_EVENT_DETAILS_LENGTH}
+              value={eventDetails}
+              onChange={(e) =>
+                setEventDetails(
+                  sanitizeLiveInput(e.target.value, {
+                    maxLength: SECURITY_LIMITS.MAX_EVENT_DETAILS_LENGTH,
+                  })
+                )
+              }
+              aria-invalid={Boolean(errors.eventDetails)}
+              aria-describedby={errors.eventDetails ? 'err-event' : undefined}
+              className="contact-input"
+            />
+            {errors.eventDetails && (
+              <span id="err-event" className="contact-field-error" role="alert">
+                {errors.eventDetails}
+              </span>
+            )}
+          </div>
+
+          <div className="contact-field-group">
+            <label htmlFor="contact-message" className="contact-label">
+              Mensagem
+            </label>
+            <textarea
+              id="contact-message"
+              name="message"
+              rows={2}
+              required
+              maxLength={SECURITY_LIMITS.MAX_MESSAGE_LENGTH}
+              value={message}
+              onChange={(e) =>
+                setMessage(
+                  sanitizeLiveInput(e.target.value, {
+                    maxLength: SECURITY_LIMITS.MAX_MESSAGE_LENGTH,
+                    preserveNewlines: true,
+                  })
+                )
+              }
+              aria-invalid={Boolean(errors.message)}
+              aria-describedby={errors.message ? 'err-message' : undefined}
+              className="contact-textarea"
+            />
+            {errors.message && (
+              <span id="err-message" className="contact-field-error" role="alert">
+                {errors.message}
+              </span>
+            )}
+          </div>
+
+          {errors.form && (
+            <div className="contact-banner-error" role="alert">
+              <AlertCircle size={15} />
+              <span>{errors.form}</span>
+            </div>
+          )}
+
+          {submittedPayload && (
+            <div className="contact-banner-success" role="status">
+              <div className="contact-banner-head">
+                <CheckCircle2 size={16} />
+                <span>Mensagem pronta. Falta só enviar.</span>
+              </div>
+              <p>
+                O pedido vai pelo WhatsApp, já preenchido com o que você escreveu:
+              </p>
+              <SafeExternalLink
+                href={submittedWhatsappHref}
+                className="contact-banner-link"
+              >
+                <span>Enviar pelo WhatsApp</span>
+                <ArrowRight size={12} />
+              </SafeExternalLink>
+            </div>
+          )}
+
+          <div className="contact-submit-row">
+            <button type="submit" className="btn-coral btn-contact-submit">
+              PREPARAR MENSAGEM
+            </button>
+          </div>
+        </form>
+      </div>
     </div>
   );
 }

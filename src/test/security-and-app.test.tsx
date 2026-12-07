@@ -16,7 +16,6 @@ import { normalizeSafeRoute } from '@/app/router';
 import { App } from '@/app/App';
 import { FLAVORS_CATALOG, ORDERABLE_FLAVORS } from '@/domain/flavors';
 import { CURITIBA_UNITS } from '@/domain/locations';
-import { EVENT_FAQ_CARDS } from '@/domain/content';
 
 describe('Crema Lab — Security Hardening Suite', () => {
   beforeEach(() => {
@@ -142,24 +141,23 @@ describe('Crema Lab — Single-Page Application Integration', () => {
     expect(screen.getByRole('heading', { name: 'ParkShoppingBarigui' })).toBeInTheDocument();
     expect(screen.getByRole('heading', { name: 'Shopping Mueller' })).toBeInTheDocument();
     expect(await screen.findByRole('heading', { name: /Vamos conversar/i }, { timeout: 4000 })).toBeInTheDocument();
-    expect(
-      await screen.findByRole('heading', { name: /Leve o nosso laboratório/i }, { timeout: 4000 })
-    ).toBeInTheDocument();
+    expect(screen.getByRole('heading', { name: /Quando a Crema\s*encontra alguém/i })).toBeInTheDocument();
 
     const ids = [...document.querySelectorAll('main section[id]')].map((el) => el.id);
     const order = ['inicio', 'sobre', 'historia', 'sabores', 'lab', 'unidades', 'encontros', 'contato'];
     expect(ids).toEqual(order);
 
     // The menu is a set of links to places on this page: it scrolls instead of swapping pages.
-    fireEvent.click(screen.getAllByRole('link', { name: /^unidades$/i })[0]!);
+    fireEvent.click(screen.getAllByRole('link', { name: /^casas$/i })[0]!);
     await waitFor(() => expect(scrollIntoView).toHaveBeenCalled());
     expect(window.location.pathname).toBe('/unidades');
   }, 10000);
 
-  it('shows the live status of the network in the header and on the units', () => {
+  it('never claims the houses are open or closed right now, only lists their hours', () => {
     render(<App initialRoute="/" />);
+    expect(document.body.textContent).not.toMatch(/Aberto até|Fechado, abre/);
     const section = document.getElementById('unidades')!;
-    expect(within(section).getAllByText(/^(Aberto até|Fechado, abre)/).length).toBeGreaterThanOrEqual(3);
+    expect(within(section).getByText(/Diariamente, das 11h às 21h/)).toBeInTheDocument();
   });
 
   it('opens FlavorModal on flavor card interaction and opens OrderDrawerModal from Header CTA', async () => {
@@ -310,23 +308,14 @@ describe('Crema Lab — Single-Page Application Integration', () => {
     expect(document.body.style.overflow).not.toBe('hidden');
   });
 
-  it('events banner on Contato asks for a quote instead of leaving the page', async () => {
-    render(<App initialRoute="/contato" />);
-
-    const button = await screen.findByRole('button', { name: /SOLICITAR ORÇAMENTO/i });
-
-    fireEvent.click(screen.getByRole('tab', { name: /Fale com o Lab/i }));
-    fireEvent.click(button);
-    expect(screen.getByRole('tab', { name: /Eventos & Casamentos/i })).toHaveAttribute(
-      'aria-selected',
-      'true'
-    );
+  it('offers events a quote that leads to the contact form, opened on the events tab', async () => {
+    render(<App initialRoute="/" />);
+    const link = await screen.findByRole('link', { name: /PEDIR ORÇAMENTO/i });
+    expect(link).toHaveAttribute('href', '/contato');
+    expect(screen.getByRole('tab', { name: /Eventos & Casamentos/i })).toHaveAttribute('aria-selected', 'true');
   });
 
-  it('has no repeated titles in the FAQ cards and no dangling separator in the unit hours', () => {
-    for (const card of EVENT_FAQ_CARDS) {
-      expect(card.description.startsWith(card.title)).toBe(false);
-    }
+  it('has no dangling separator in the unit hours', () => {
     for (const unit of CURITIBA_UNITS) {
       expect(unit.hoursPrimary.trim().endsWith('|')).toBe(false);
     }

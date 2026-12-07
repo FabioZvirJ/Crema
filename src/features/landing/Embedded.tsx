@@ -1,8 +1,8 @@
-import type { ReactNode } from 'react';
 import { ArrowRight } from 'lucide-react';
 import { AppLink } from '@/app/router';
 import { DisplayTitle } from '@/components/brand';
 import { COLLABS } from '@/domain/collabs';
+import { EVENT_FORMATS } from '@/domain/content';
 import { ContactPage } from '@/features/contact/ContactPage';
 
 const ENCOUNTERS = [
@@ -24,35 +24,10 @@ const ENCOUNTERS = [
   },
 ] as const;
 
-interface EmbeddedProps {
-  readonly id: string;
-  readonly eyebrow: string;
-  readonly title: ReadonlyArray<ReactNode>;
-  readonly lead?: string;
-  readonly className?: string;
-  readonly children: ReactNode;
-}
-
 /**
- * Full-width landing section wrapper rendered eagerly so the document height stays 100% stable
- * during fast scrolling (no lazy placeholder jump).
- */
-function Embedded({ id, eyebrow, title, lead, className = '', children }: EmbeddedProps) {
-  return (
-    <section id={id} className={`embedded ${className}`.trim()} aria-labelledby={`${id}-title`}>
-      <header className="site-container embedded-head">
-        <p className="embedded-eyebrow">{eyebrow}</p>
-        <DisplayTitle id={`${id}-title`} size="l" reveal="none" lines={title} />
-        {lead ? <p className="embedded-lead">{lead}</p> : null}
-      </header>
-      <div className="embedded-body">{children}</div>
-    </section>
-  );
-}
-
-/**
- * Encontros, in one screen: who the Crema has made something with, the cart that goes to other
- * people's parties and the coffee on the counter, with an open door for the next one.
+ * Encontros, in one screen: the first collab, the cart that goes to other people's parties (with
+ * its three formats) and the coffee on the counter. One way out: the contact form, which opens on
+ * the events tab.
  */
 export function EncontrosSection() {
   const first = COLLABS[0];
@@ -60,7 +35,7 @@ export function EncontrosSection() {
     <section id="encontros" className="encontros" aria-labelledby="encontros-title">
       <div className="site-container encontros-inner">
         <div className="encontros-copy">
-          <p className="encontros-eyebrow">Encontros</p>
+          <p className="encontros-eyebrow">Encontros e eventos</p>
           <DisplayTitle
             id="encontros-title"
             size="l"
@@ -69,15 +44,23 @@ export function EncontrosSection() {
           />
           {first ? (
             <p className="encontros-text">
-              O primeiro foi com a {first.partnerName}: o blend{' '}
+              O primeiro encontro foi com a {first.partnerName}: o blend{' '}
               <strong>
                 {first.titleLead} {first.titleEmphasis}
               </strong>
-              , que leva para a xícara a pausa de um gelato. O próximo está sendo preparado.
+              . Para festas, o gelato vai até você em três formatos.
             </p>
           ) : null}
+          <dl className="encontros-formats">
+            {EVENT_FORMATS.map((format) => (
+              <div key={format.name}>
+                <dt>{format.name}</dt>
+                <dd>{format.text}</dd>
+              </div>
+            ))}
+          </dl>
           <AppLink to="/contato" className="encontros-cta">
-            <span>PROPOR UM ENCONTRO</span>
+            <span>PEDIR ORÇAMENTO</span>
             <ArrowRight size={13} aria-hidden="true" />
           </AppLink>
         </div>
@@ -103,16 +86,13 @@ export function EncontrosSection() {
   );
 }
 
+/** Contato, in one screen: the channels and the form side by side. */
 export function ContatoSection() {
   return (
-    <Embedded
-      id="contato"
-      eyebrow="Contato"
-      title={['Vamos conversar?']}
-      lead="Dúvidas, sugestões ou o carrinho da Crema Lab no seu evento."
-      className="embedded--contact"
-    >
-      <ContactPage embedded />
-    </Embedded>
+    <section id="contato" className="contato" aria-labelledby="contato-title">
+      <div className="site-container">
+        <ContactPage />
+      </div>
+    </section>
   );
 }

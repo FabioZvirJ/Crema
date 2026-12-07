@@ -7,7 +7,6 @@ import { InstagramIcon, TikTokIcon } from '@/components/visuals/BotanicalVectors
 import { CremaWordmark } from '@/components/visuals/BrandLogo';
 import { TickRule } from '@/components/brand';
 import { CURITIBA_UNITS } from '@/domain/locations';
-import { NAV_ITEMS } from './Header';
 
 export function Footer() {
   const whatsappHref = buildSafeWhatsAppUrl('Olá, Crema Lab! Quero saber dos sabores da semana.');
@@ -53,24 +52,15 @@ export function Footer() {
                 {CURITIBA_UNITS.map((unit) => (
                   <li key={unit.id}>
                     <strong>{unit.name}</strong>
-                    <span>{unit.hoursPrimary}</span>
+                    <span>
+                      {unit.hoursPrimary}
+                      {unit.hoursSecondary ? ` · ${unit.hoursSecondary}` : null}
+                    </span>
                   </li>
                 ))}
               </ul>
             </div>
 
-            <nav className="footer-col" aria-label="Links do Rodapé">
-              <p className="footer-col-title">Navegar</p>
-              <ul className="footer-nav">
-                {NAV_ITEMS.map((item) => (
-                  <li key={item.to}>
-                    <AppLink to={item.to} className="footer-nav-link">
-                      {item.label}
-                    </AppLink>
-                  </li>
-                ))}
-              </ul>
-            </nav>
 
             {/* an invitation to the channels that exist, not a sign-up form with nowhere to send */}
             <div className="footer-col footer-follow">

@@ -1,7 +1,6 @@
 /*
  * The landing page: the whole site as one page.
- * Hero → sobre → montagem → galeria → parede de nomes → lab → turma → horários →
- * encontros → contato. Colors and type are the Crema tokens (see DESIGN.md); what changes
+ * Hero → sobre → montagem → parede de nomes → lab → casas → encontros → contato → rodapé. Colors and type are the Crema tokens (see DESIGN.md); what changes
  * from the old pages is the structure: full-width blocks of color, scalloped edges, an oversized
  * display voice and one pinned 3D gelato that is made out of its ingredients.
  */
@@ -31,8 +30,7 @@
 .hero-eyebrow,
 .montagem-eyebrow,
 .names-eyebrow,
-.horarios-eyebrow,
-.embedded-eyebrow {
+.horarios-eyebrow {
   font-family: var(--font-sans);
   font-size: var(--type-mark);
   font-weight: 600;
@@ -41,68 +39,9 @@
   color: var(--accent-terracotta);
 }
 
-/* ===================================================================== */
-/* Open now pill (header + mobile menu)                                    */
-/* ===================================================================== */
-.open-pill {
-  display: inline-flex;
-  align-items: center;
-  gap: 0.55rem;
-  padding: 0.5rem 0.9rem;
-  border: 1px solid var(--border-warm-strong);
-  border-radius: 999px;
-  font-family: var(--font-sans);
-  font-size: 0.7rem;
-  font-weight: 600;
-  letter-spacing: 0.12em;
-  text-transform: uppercase;
-  color: var(--text-primary);
-  text-decoration: none;
-  white-space: nowrap;
-  background: color-mix(in oklch, var(--bg-white-card) 70%, transparent);
-  transition: border-color var(--dur-2) ease, background-color var(--dur-2) ease;
-}
-
-.open-pill:hover {
-  border-color: var(--accent-terracotta);
-  background: var(--bg-white-card);
-}
-
-.open-pill-dot {
-  inline-size: 0.5rem;
-  block-size: 0.5rem;
-  border-radius: 50%;
-  background: var(--text-muted);
-}
-
-.open-pill.is-open .open-pill-dot {
-  background: oklch(68% 0.17 150);
-  box-shadow: 0 0 0 0 oklch(68% 0.17 150 / 0.5);
-}
-
-@media (prefers-reduced-motion: no-preference) {
-  .open-pill.is-open .open-pill-dot {
-    animation: pill-pulse 2.4s var(--ease-melt) infinite;
-  }
-}
-
-@keyframes pill-pulse {
-  0% {
-    box-shadow: 0 0 0 0 oklch(68% 0.17 150 / 0.5);
-  }
-  70%,
-  100% {
-    box-shadow: 0 0 0 0.55rem oklch(68% 0.17 150 / 0);
-  }
-}
-
-.header-open-pill {
-  display: none;
-}
 
 /* the header is tight below very wide screens: the tagline gives way, the buttons never wrap */
-.header-cta,
-.open-pill {
+.header-cta {
   white-space: nowrap;
 }
 
@@ -117,16 +56,6 @@
   max-inline-size: 84rem;
 }
 
-@media (min-width: 1400px) {
-  .header-open-pill {
-    display: inline-flex;
-  }
-}
-
-.mobile-menu-open-pill {
-  margin-block: var(--space-4);
-  align-self: flex-start;
-}
 
 /* ===================================================================== */
 /* Hero — Editorial Poster + Real Batel Arch Photography                   */
@@ -1116,36 +1045,8 @@ button.names-name:focus-visible {
 }
 
 /* ===================================================================== */
-/* Embedded sections (Lab, Encontros, Contato)                             */
+/* Encontros                                                               */
 /* ===================================================================== */
-.embedded {
-  padding-block-start: var(--space-section);
-}
-
-.embedded-head {
-  display: grid;
-  gap: var(--space-4);
-  margin-block-end: var(--space-7);
-}
-
-.embedded-lead {
-  max-inline-size: 36rem;
-  font-size: var(--type-lead);
-  line-height: 1.6;
-  color: var(--text-secondary);
-}
-
-.embedded-placeholder {
-  min-block-size: 70svh;
-}
-
-.embedded-loading {
-  display: grid;
-  place-items: center;
-  min-block-size: 40svh;
-  color: var(--text-muted);
-}
-
 /* Encontros: one dark band between the houses and the contact, the evening of the page */
 .encontros {
   position: relative;
@@ -1195,6 +1096,39 @@ button.names-name:focus-visible {
   gap: var(--space-5);
 }
 
+.encontros-formats {
+  display: grid;
+  inline-size: 100%;
+  max-inline-size: 34rem;
+  margin: 0;
+  font-size: 0.95rem;
+  line-height: 1.45;
+  color: var(--text-on-dark-muted);
+}
+
+.encontros-formats > div {
+  display: grid;
+  grid-template-columns: 7rem minmax(0, 1fr);
+  gap: var(--space-4);
+  padding-block: 0.6rem;
+  border-block-end: 1px solid oklch(96% 0.02 75 / 0.18);
+}
+
+.encontros-formats > div:first-child {
+  border-block-start: 1px solid oklch(96% 0.02 75 / 0.18);
+}
+
+.encontros-formats dt {
+  font-family: var(--font-serif);
+  font-size: 1.2rem;
+  font-style: italic;
+  color: var(--ochre-light);
+}
+
+.encontros-formats dd {
+  margin: 0;
+}
+
 .encontros-cards {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -1211,7 +1145,7 @@ button.names-name:focus-visible {
 .encontros-card img {
   display: block;
   inline-size: 100%;
-  block-size: min(22rem, 44svh);
+  block-size: min(21rem, 42svh);
   border-radius: 999px 999px 0.75rem 0.75rem;
   object-fit: cover;
 }
@@ -1290,55 +1224,18 @@ button.names-name:focus-visible {
   gap: 0.6rem;
   min-block-size: 3rem;
   padding-inline: var(--space-5);
-  border: 1px solid color-mix(in oklch, white 40%, transparent);
   border-radius: 999px;
+  background: var(--ochre-light);
   font-size: 0.75rem;
   font-weight: 700;
   letter-spacing: 0.14em;
-  color: var(--text-on-dark);
+  color: var(--ochre-ink);
   text-decoration: none;
-  transition: background-color var(--dur-2) ease, color var(--dur-2) ease;
+  transition: background-color var(--dur-2) ease;
 }
 
 .encontros-cta:hover {
   background: var(--bg-cream);
-  color: var(--bg-burgundy);
-}
-
-.embedded--contact {
-  background: var(--bg-sand-strip);
-}
-
-/* The pages keep their own top paddings from the multi-page days; the section heading above
-   already provides the space. */
-.embedded .contact-page > :first-child {
-  margin-block-start: 0;
-}
-
-.turma-snap {
-  rotate: var(--tilt, 0deg);
-  padding: 0.7rem 0.7rem 0.4rem;
-  background: var(--bg-white-card);
-  box-shadow: var(--shadow-card);
-  transition: rotate var(--dur-3) var(--ease-gelato), translate var(--dur-3) var(--ease-gelato);
-}
-
-.turma-snap:hover {
-  rotate: 0deg;
-  translate: 0 -0.35rem;
-}
-
-.turma-snap a {
-  display: grid;
-  gap: 0.7rem;
-  color: inherit;
-  text-decoration: none;
-}
-
-.turma-snap img {
-  inline-size: 100%;
-  aspect-ratio: 4 / 5;
-  object-fit: cover;
 }
 
 /* ===================================================================== */
@@ -1352,58 +1249,50 @@ button.names-name:focus-visible {
   box-shadow: inset 0 14px 26px -18px oklch(18% 0.04 28 / 0.22);
 }
 
+.horarios-layout {
+  display: grid;
+  grid-template-columns: minmax(0, 0.95fr) minmax(0, 1.05fr);
+  gap: clamp(2rem, 5vw, 5rem);
+  align-items: stretch;
+}
+
 .horarios-head {
   display: grid;
-  gap: var(--space-4);
-  margin-block-end: var(--space-8);
+  gap: var(--space-3);
+  margin-block-end: var(--space-6);
 }
 
 .horarios-eyebrow {
   color: var(--accent-terracotta);
 }
 
-.horarios-status {
+.horarios-title {
   display: flex;
-  align-items: center;
-  gap: 0.35em;
+  align-items: baseline;
+  gap: 0.9rem;
+  margin: 0;
   font-family: var(--font-serif);
-  font-style: italic;
   font-weight: 500;
-  font-size: clamp(3rem, 9vw, 8.6rem);
-  line-height: 0.95;
-  letter-spacing: -0.03em;
-  text-wrap: balance;
+}
+
+.horarios-title strong {
+  font-size: min(clamp(5rem, 11vw, 9rem), 17svh);
+  font-weight: 500;
+  line-height: 0.8;
   color: var(--accent-terracotta);
 }
 
-.horarios-pulse {
-  flex: none;
-  inline-size: 0.16em;
-  block-size: 0.16em;
-  border-radius: 50%;
-  background: oklch(62% 0.17 150);
-}
-
-@media (prefers-reduced-motion: no-preference) {
-  .horarios-pulse {
-    animation: pill-pulse 2.4s var(--ease-melt) infinite;
-  }
-}
-
-.horarios .display-title {
-  color: var(--text-on-dark);
-}
-
-.horarios .display-title em {
-  color: oklch(94% 0.05 75);
+.horarios-title span {
+  font-size: clamp(1.5rem, 2.6vw, 2.3rem);
+  font-style: italic;
+  line-height: 1.1;
 }
 
 /* The map of the three houses: real streets, warmed to the cream of the page, melting at the edges */
 .horarios-map {
   position: relative;
   isolation: isolate;
-  block-size: clamp(20rem, 38vw, 30rem);
-  margin-block-end: var(--space-8);
+  min-block-size: 26rem;
   overflow: hidden;
   border: 1px solid var(--border-warm);
   border-radius: 1rem;
@@ -1582,18 +1471,13 @@ button.names-name:focus-visible {
 }
 
 .horarios-card-locate:hover .horarios-card-pin,
-.horarios-card.is-active .horarios-card-pin {
+.horarios-house.is-active .horarios-card-pin {
   border-color: var(--accent-terracotta);
   background: var(--accent-terracotta);
   color: var(--text-on-dark);
 }
 
 @media (max-width: 760px) {
-  .horarios-map {
-    block-size: 19rem;
-    margin-block-end: var(--space-7);
-  }
-
   /* on a phone the pins keep their letters (the cards below carry the same ones); only the
      chosen house shows its name */
   .horarios-map .map-pin-label {
@@ -1607,128 +1491,88 @@ button.names-name:focus-visible {
   }
 }
 
-.horarios-grid {
+.horarios-list {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(17rem, 1fr));
-  /* each card spans the same six rows (photo, status, name, address, hours, actions), so the three
-     line up row by row even when one has a longer address or a second line of hours */
-  row-gap: 0;
-  column-gap: var(--space-6);
   margin: 0;
   padding: 0;
   list-style: none;
+  border-block-start: 1px solid var(--border-warm-strong);
 }
 
-.horarios-card {
+.horarios-house {
   display: grid;
-  grid-row: span 6;
-  grid-template-rows: subgrid;
-  row-gap: var(--space-3);
-  margin-block-end: var(--space-7);
-}
-
-.horarios-card > .arch-frame {
-  margin-block-end: var(--space-3);
-}
-
-.horarios-card .horarios-pill {
-  align-self: end;
-}
-
-.horarios-card .arch-frame {
-  --arch-width: min(100%, 17rem);
-}
-
-.horarios-card-body {
-  display: contents;
-}
-
-.horarios-pill {
-  display: inline-flex;
+  grid-template-columns: 5.5rem minmax(0, 1fr);
+  gap: var(--space-5);
   align-items: center;
-  gap: 0.5rem;
-  justify-self: start;
-  padding: 0.35rem 0.8rem;
-  border: 1px solid var(--border-warm-strong);
-  border-radius: 999px;
-  font-size: 0.68rem;
-  font-weight: 700;
-  letter-spacing: 0.12em;
-  text-transform: uppercase;
+  padding-block: var(--space-4);
+  border-block-end: 1px solid var(--border-warm-strong);
 }
 
-.horarios-pill-dot {
-  inline-size: 0.5rem;
-  block-size: 0.5rem;
-  border-radius: 50%;
-  background: var(--text-muted);
+.horarios-thumb {
+  inline-size: 5.5rem;
+  block-size: 5.5rem;
+  border-radius: 0.75rem;
+  object-fit: cover;
 }
 
-.horarios-pill.is-open .horarios-pill-dot {
-  background: oklch(62% 0.17 150);
+.horarios-house-body {
+  display: grid;
+  gap: 0.3rem;
 }
 
-.horarios-card-title {
+.horarios-house-name {
+  margin: 0;
   font-family: var(--font-serif);
-  /* "ParkShoppingBarigui" is one long word beside its map letter: it must fit a third of the row */
-  font-size: clamp(1.6rem, 2.2vw, 2.3rem);
+  font-size: clamp(1.45rem, 1.9vw, 1.85rem);
   font-weight: 500;
-  line-height: 1;
+  line-height: 1.05;
 }
 
-.horarios-line {
-  display: flex;
-  gap: 0.6rem;
-  align-items: flex-start;
-  font-size: 0.92rem;
-  line-height: 1.5;
+.horarios-address {
+  font-size: 0.95rem;
+  line-height: 1.45;
   color: var(--text-secondary);
 }
 
-.horarios-line svg {
-  flex: none;
+.horarios-hours {
+  font-size: 0.95rem;
+  line-height: 1.45;
+  color: var(--text-primary);
+}
+
+.horarios-links {
+  display: flex;
+  gap: var(--space-5);
   margin-block-start: 0.2rem;
 }
 
-.horarios-hours {
-  font-family: var(--font-serif);
-  font-size: 1.3rem;
-  line-height: 1.3;
-}
-
-.horarios-actions {
-  display: flex;
-  flex-wrap: wrap;
-  gap: var(--space-3);
-  margin-block-start: var(--space-2);
-}
-
-.horarios-btn {
+.horarios-links a {
   display: inline-flex;
   align-items: center;
-  gap: 0.5rem;
-  padding: 0.7rem 1.1rem;
-  border: 1px solid var(--accent-terracotta);
-  border-radius: 999px;
-  background: var(--accent-terracotta);
-  color: var(--text-on-dark);
-  font-size: 0.72rem;
+  gap: 0.25rem;
+  font-size: 0.8rem;
   font-weight: 700;
-  letter-spacing: 0.14em;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--accent-terracotta);
   text-decoration: none;
-  transition: background-color var(--dur-2) ease, color var(--dur-2) ease;
+  border-block-end: 1px solid transparent;
+  transition: border-color var(--dur-1) ease;
 }
 
-.horarios-btn.is-ghost {
-  background: transparent;
-  color: var(--text-primary);
-  border-color: var(--border-warm-strong);
+.horarios-links a:hover {
+  border-color: currentColor;
 }
 
-.horarios-btn:hover {
-  background: var(--bg-burgundy);
-  border-color: var(--bg-burgundy);
-  color: var(--text-on-dark);
+@media (max-width: 960px) {
+  .horarios-layout {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .horarios-map {
+    min-block-size: 0;
+    block-size: 19rem;
+  }
 }
 
 /* ===================================================================== */
@@ -1850,12 +1694,6 @@ button.names-name:focus-visible {
 
   .names-wall {
     margin-block: var(--space-7);
-  }
-}
-
-@media (max-width: 560px) {
-  .horarios-status {
-    font-size: clamp(2.6rem, 14vw, 4rem);
   }
 }
 
@@ -2100,27 +1938,6 @@ button.names-name:focus-visible {
   color: var(--text-primary);
 }
 
-.horarios-sub {
-  display: flex;
-  align-items: baseline;
-  gap: 0.9rem;
-  margin: var(--space-4) 0 0;
-  font-family: var(--font-serif);
-  color: inherit;
-}
-
-.horarios-sub strong {
-  font-size: clamp(5rem, 14vw, 11rem);
-  font-weight: 500;
-  line-height: 0.8;
-}
-
-.horarios-sub span {
-  font-size: clamp(1.4rem, 2.8vw, 2.4rem);
-  font-style: italic;
-  line-height: 1.1;
-}
-
 /* ===================================================================== */
 /* One light for every photograph of gelato (gallery, modal, montagem)     */
 /* ===================================================================== */
@@ -2146,199 +1963,4 @@ img.is-photo,
 /* ===================================================================== */
 /* Fechamento — "De volta à base": correlação final com a Home e 4 bases  */
 /* ===================================================================== */
-.fechamento {
-  position: relative;
-  padding-block: clamp(4rem, 7vw, 6rem) clamp(4.5rem, 8vw, 6.5rem);
-  background: linear-gradient(
-    180deg,
-    color-mix(in oklch, var(--bg-terracotta) 82%, var(--bg-burgundy)) 0%,
-    var(--bg-burgundy) 52%,
-    color-mix(in oklch, var(--bg-burgundy) 82%, var(--bg-footer)) 100%
-  );
-  color: var(--text-on-dark);
-}
 
-.fechamento-inner {
-  display: grid;
-  gap: clamp(2.25rem, 4vw, 3.25rem);
-}
-
-.fechamento-head {
-  display: grid;
-  justify-items: center;
-  gap: var(--space-4);
-  text-align: center;
-}
-
-.fechamento-eyebrow {
-  display: inline-flex;
-  align-items: center;
-  gap: var(--space-3);
-  font-size: var(--type-mark);
-  font-weight: 600;
-  letter-spacing: var(--tracking-mark);
-  text-transform: uppercase;
-  color: var(--ochre-light);
-}
-
-.fechamento-eyebrow::before,
-.fechamento-eyebrow::after {
-  content: '';
-  inline-size: 2.25rem;
-  block-size: 1px;
-  background: currentColor;
-  opacity: 0.55;
-}
-
-.fechamento .display-title {
-  color: var(--text-on-dark);
-}
-
-.fechamento .display-title em {
-  color: var(--ochre-light);
-}
-
-.fechamento-lead {
-  max-inline-size: 38rem;
-  font-size: var(--type-lead);
-  line-height: 1.6;
-  color: var(--text-on-dark-muted);
-}
-
-.fechamento-bases {
-  display: grid;
-  grid-template-columns: repeat(4, minmax(0, 1fr));
-  gap: 1rem;
-  margin: 0;
-  padding: 0;
-  list-style: none;
-}
-
-.fechamento-base {
-  border-radius: var(--radius-card);
-  overflow: hidden;
-  transition: transform var(--dur-2) var(--ease-gelato), box-shadow var(--dur-2) ease;
-}
-
-.fechamento-base:hover {
-  transform: translateY(-4px);
-  box-shadow: 0 18px 34px oklch(10% 0.03 20 / 0.32);
-}
-
-.fechamento-base-link {
-  display: flex;
-  flex-direction: column;
-  gap: 0.65rem;
-  block-size: 100%;
-  padding: 1.35rem 1.25rem 1.45rem;
-  text-decoration: none;
-  color: inherit;
-}
-
-.fechamento-base.is-cream {
-  background: var(--bg-cream-light);
-  color: var(--text-primary);
-}
-
-.fechamento-base.is-ochre {
-  background: var(--ochre-light);
-  color: var(--ochre-ink);
-}
-
-.fechamento-base.is-terracotta {
-  background: var(--bg-terracotta);
-  color: var(--text-on-dark);
-}
-
-.fechamento-base.is-burgundy {
-  background: color-mix(in oklch, var(--bg-burgundy) 78%, var(--bg-footer));
-  color: var(--text-on-dark);
-  border: 1px solid oklch(96% 0.02 75 / 0.2);
-}
-
-.fechamento-base-top {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 0.5rem;
-  font-size: 0.68rem;
-  font-weight: 700;
-  letter-spacing: 0.18em;
-  text-transform: uppercase;
-  opacity: 0.78;
-}
-
-.fechamento-base-title {
-  font-family: var(--font-serif);
-  font-size: 1.45rem;
-  font-weight: 600;
-  line-height: 1.1;
-}
-
-.fechamento-base-note {
-  font-size: 0.84rem;
-  line-height: 1.48;
-  opacity: 0.88;
-}
-
-.fechamento-actions {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  justify-content: center;
-  gap: var(--space-4);
-}
-
-.fechamento-cta-primary {
-  display: inline-flex;
-  align-items: center;
-  gap: 0.6rem;
-  min-block-size: 3.1rem;
-  padding-inline: 1.6rem;
-  border-radius: var(--radius-pill);
-  background: var(--ochre-light);
-  color: var(--ochre-ink);
-  font-size: 0.75rem;
-  font-weight: 700;
-  letter-spacing: 0.14em;
-  text-decoration: none;
-  transition: background-color var(--dur-2) ease, transform var(--dur-1) var(--ease-gelato);
-}
-
-.fechamento-cta-primary:hover {
-  background: var(--bg-cream-light);
-  transform: translateY(-1px);
-}
-
-.fechamento-cta-back {
-  display: inline-flex;
-  align-items: center;
-  gap: 0.55rem;
-  min-block-size: 3.1rem;
-  padding-inline: 1.45rem;
-  border-radius: var(--radius-pill);
-  border: 1px solid oklch(96% 0.02 75 / 0.34);
-  color: var(--text-on-dark);
-  font-size: 0.75rem;
-  font-weight: 700;
-  letter-spacing: 0.14em;
-  text-decoration: none;
-  transition: background-color var(--dur-2) ease, color var(--dur-2) ease;
-}
-
-.fechamento-cta-back:hover {
-  background: var(--bg-cream-light);
-  color: var(--bg-burgundy);
-}
-
-@media (max-width: 960px) {
-  .fechamento-bases {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-  }
-}
-
-@media (max-width: 560px) {
-  .fechamento-bases {
-    grid-template-columns: 1fr;
-  }
-}

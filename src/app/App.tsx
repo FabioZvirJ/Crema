@@ -25,16 +25,13 @@ const REVEAL_SELECTORS = [
   '.lab-door-copy > p',
   '.lab-door-arch',
   // Horários & Unidades
-  '.horarios-status',
-  '.horarios-card',
+  '.horarios-house',
   // Encontros
-  '.encontros-inner > *',
+  '.encontros-copy',
+  '.encontros-card',
   // Contato
+  '.contact-intro',
   '.contact-form-card',
-  '.contact-sidebar',
-  '.contact-cart-arch',
-  '.contact-events-copy-col',
-  '.contact-faq-card',
 ].join(',');
 
 const TITLE_FALLBACK_SELECTOR = '.display-title--reveal-scroll';

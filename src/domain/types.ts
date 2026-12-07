@@ -53,17 +53,3 @@ export interface LocationUnit {
   readonly mapPinCode: 'B' | 'C' | 'M';
   readonly coords: { readonly lat: number; readonly lng: number };
 }
-
-export interface InstagramItem {
-  readonly id: string;
-  readonly image: string;
-  readonly alt: string;
-  readonly caption: string;
-}
-
-export interface EventFaqCard {
-  readonly id: string;
-  readonly title: string;
-  readonly description: string;
-}
-

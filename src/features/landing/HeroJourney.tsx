@@ -1,15 +1,14 @@
-import { useEffect, useMemo, useRef, useState, type PointerEvent } from 'react';
+import { useEffect, useRef, useState, type PointerEvent } from 'react';
 import { ArrowRight } from 'lucide-react';
 import { AppLink, useRouter } from '@/app/router';
 import { morphInto } from '@/app/viewTransition';
 import { DisplayTitle } from '@/components/brand';
-import { localTime, networkStatus } from '@/domain/hours';
 import { FLAVORS_CATALOG } from '@/domain/flavors';
 import { BEATS, actAt, beatOpacity } from '@/features/home3d/journey';
 import { preloadLab } from '@/features/lab/experience/loadLab';
 import { supportsWebGL } from '@/features/lab/scene/useGelatoScene';
 import type { BatelScene } from '@/features/home3d/BatelScene';
-import { useNow, usePrefersReducedMotion, useScrollProgress } from './hooks';
+import { usePrefersReducedMotion, useScrollProgress } from './hooks';
 
 /** Shared by this stage and the Lab's: walking in, one becomes the other. */
 const PORTAL = 'lab-portal';
@@ -37,6 +36,9 @@ function isPhone(): boolean {
  *
  * Reduced motion, low-end devices and missing WebGL get the poster and the same copy, stacked.
  */
+/** The chalkboard on the sidewalk names the house; it never states an hour that could be wrong. */
+const BOARD = ['gelato', 'feito na casa', 'café · lab'] as const;
+
 export function HeroJourney() {
   const reduced = usePrefersReducedMotion();
   const [lightweight] = useState(prefersLightweight);
@@ -51,20 +53,6 @@ export function HeroJourney() {
   const progressRef = useRef(0);
   const [live, setLive] = useState(false);
 
-  const now = useNow();
-  const status = networkStatus(localTime(now));
-  const board = useMemo(
-    () =>
-      status.open
-        ? ['hoje', status.label.toLowerCase(), 'gelato · café']
-        : ['fechado', status.label.replace(/^Fechado,\s*/, ''), 'gelato · café'],
-    [status.open, status.label]
-  );
-  const openRef = useRef({ open: status.open, board });
-  openRef.current = { open: status.open, board };
-  useEffect(() => {
-    sceneRef.current?.setOpen(status.open, board);
-  }, [status.open, board]);
 
   // the scroll drives the camera and the lines of copy
   useScrollProgress(
@@ -140,7 +128,7 @@ export function HeroJourney() {
             setLive(false);
           };
           canvas.addEventListener('webglcontextlost', onLost);
-          scene.setOpen(openRef.current.open, openRef.current.board);
+          scene.setOpen(true, BOARD);
           scene.setProgress(progressRef.current, true);
           scene.start();
           setLive(true);
