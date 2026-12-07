@@ -88,8 +88,10 @@ export function createTubRow(options: TubRowOptions): { group: THREE.Group; tubs
 }
 
 /**
- * The height of a gelato tub at (x, z), in the tub's frame: a full, pillowy bed of soft
- * overlapping Italian spatula waves filling the pan edge-to-edge (never a pointy pyramid).
+ * The height of a gelato tub at (x, z), in the tub's frame: heaped above the rim the way an
+ * Italian vitrine is dressed, the spatula leaving two or three broad swoops with soft crests
+ * across a hill that peaks off-centre, and the gelato pressed down against the steel walls.
+ * (The old shape was a uniform cushion and read as a loaf of bread.)
  */
 function moundHeight(x: number, z: number, seed: number): number {
   const w = TUB_STEP - 0.15;
@@ -97,30 +99,39 @@ function moundHeight(x: number, z: number, seed: number): number {
   const nx = (2 * x) / w;
   const nz = (2 * z) / d;
   const s = (seed % 1000) / 97;
-  // Soft rounded pan-filling cushion (gentle drop only right at the steel walls)
-  const edge =
-    Math.max(0, 1 - Math.pow(Math.abs(nx), 8)) * Math.max(0, 1 - Math.pow(Math.abs(nz), 8));
-  const pillow = Math.pow(Math.max(0, 1 - nx * nx * 0.28 - nz * nz * 0.36), 0.42);
-  // Broad, creamy overlapping spatula folds running diagonally across the pan
-  const angle = 0.42 + (s % 0.7);
+  // pressed against the walls: full height inside, a short rounded fall in the last tenth
+  const wall = smooth(1, 0.86, Math.abs(nx)) * smooth(1, 0.8, Math.abs(nz));
+  // the heap: a broad hill whose top sits off-centre, towards the back of the pan
+  const px = 0.22 * Math.sin(s * 1.7);
+  const pz = -0.18 + 0.12 * Math.cos(s * 2.3);
+  const r2 = ((nx - px) / 1.25) ** 2 + ((nz - pz) / 1.15) ** 2;
+  const hill = Math.max(0, 1 - r2) ** 1.4;
+  // the spatula: swoops across the pan, each with a rounded crest and a sharper trough behind it
+  const angle = 0.35 + (s % 0.8);
   const u = nx * Math.cos(angle) + nz * Math.sin(angle);
   const v = -nx * Math.sin(angle) + nz * Math.cos(angle);
-  const wavePhase = u * 2.55 + 0.35 * Math.sin(v * 2.1 + s) + s;
-  const fold = 0.5 + 0.5 * Math.sin(wavePhase);
-  const ribbon = Math.pow(fold, 1.35) * 0.055;
-  // Secondary soft scoop swell slightly off-center (low and organic, not a spike)
-  const sx = Math.sin(s * 1.9) * 0.26;
-  const sz = Math.cos(s * 2.3) * 0.14;
-  const swell = Math.exp(-((nx - sx) ** 2 + (nz - sz) ** 2) / 0.48) * 0.032;
-  // Fine creamy spatula ripple
-  const ripple = 0.006 * Math.sin(19 * x + 13 * z + s) * Math.cos(15 * z - 11 * x + 2 * s);
-  return edge * (0.045 + pillow * (0.125 + ribbon + swell) + ripple * pillow);
+  const phase = u * 2.7 + 0.6 * Math.sin(v * 2.2 + s) + s;
+  const swoop = Math.pow(0.5 + 0.5 * Math.sin(phase), 1.8);
+  // one curl left where the spatula lifted off
+  const cx = px + 0.18;
+  const cz = pz + 0.1;
+  const curl = Math.exp(-(((nx - cx) / 0.18) ** 2 + ((nz - cz) / 0.24) ** 2)) * 0.045;
+  // fine drag marks of the blade
+  const drag = 0.0018 * Math.sin(38 * u + 3 * Math.sin(9 * v + s));
+  return wall * (0.04 + 0.22 * hill + (0.03 + 0.07 * hill) * swoop + curl * hill + drag);
+}
+
+/** 1 where |t| <= from, easing down to 0 at |t| = 1 (from < 1). */
+function smooth(_one: 1, from: number, t: number): number {
+  if (t <= from) return 1;
+  const k = Math.min(1, (t - from) / (1 - from));
+  return 1 - k * k * (3 - 2 * k) * 0.75;
 }
 
 function moundGeometry(seed: number): THREE.BufferGeometry {
   const w = TUB_STEP - 0.16;
   const d = 0.6;
-  const geo = new THREE.PlaneGeometry(w, d, 72, 40);
+  const geo = new THREE.PlaneGeometry(w, d, 110, 60);
   geo.rotateX(-Math.PI / 2);
   const pos = geo.getAttribute('position') as THREE.BufferAttribute;
   for (let i = 0; i < pos.count; i += 1) {
