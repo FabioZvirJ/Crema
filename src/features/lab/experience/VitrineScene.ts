@@ -37,6 +37,7 @@ import { createCounter, createGlassSweep } from '../scene/set/counter';
 import { createSweepTexture } from '../scene/set/textures';
 import { createLabPlaqueTexture } from '../scene/set/brandTextures';
 import { createTubRow, type Tub } from '../scene/set/tubs';
+import { createColdMist, createPuffTexture, type ColdMist } from '../scene/set/mist';
 import { serveDuration, servePose } from './serveMotion';
 
 /**
@@ -122,6 +123,8 @@ export class VitrineScene {
   private readonly lamps = createLamps();
   /** A slow band of light that runs along the curved glass now and then. */
   private sweep: THREE.Mesh | null = null;
+  /** The cold breathing off the chosen tubs. */
+  private mist: ColdMist | null = null;
   private raf = 0;
   private running = false;
   private lastFrame = 0;
@@ -375,17 +378,19 @@ export class VitrineScene {
     this.parallaxX = damp(this.parallaxX, this.parallaxTargetX, 3, dt);
     this.parallaxY = damp(this.parallaxY, this.parallaxTargetY, 3, dt);
 
-    this.ambient();
+    this.ambient(dt);
     this.placeCamera();
   }
 
   /**
    * The room breathing on its own, so it never looks like a still: the lamps swing a hair on their
-   * cords (and their light with them) and a slow sheen crosses the glass every few seconds.
+   * cords (and their light with them), a slow sheen crosses the glass every few seconds and the
+   * chosen tubs give off a faint cold mist.
    * Reduced motion keeps everything at rest.
    */
-  private ambient(): void {
+  private ambient(dt: number): void {
     const still = this.options.reducedMotion;
+    this.mist?.update(dt, this.time, still ? [] : this.selection);
     this.lamps.children.forEach((lamp, i) => {
       const baseX = (lamp.userData.baseX as number | undefined) ?? lamp.position.x;
       lamp.userData.baseX = baseX;
@@ -748,14 +753,15 @@ export class VitrineScene {
       this.scene.add(outline, niche);
     }
 
-    this.scene.add(createKitchen(wallZ), this.lamps);
+    // shelves set low, so the plaque above them stays clear
+    this.scene.add(createKitchen(wallZ, [2.8, 3.55]), this.lamps);
 
     // Authentic CL · lab · −12 °C plaque crowning the vaulted doorway behind the counter
     const labPlaque = new THREE.Mesh(
       this.own(new THREE.CircleGeometry(0.58, 44)),
       this.own(new THREE.MeshBasicMaterial({ map: this.own(createLabPlaqueTexture()), transparent: true }))
     );
-    labPlaque.position.set(0, 4.92, wallZ + 0.06);
+    labPlaque.position.set(0, 4.56, wallZ + 0.06);
     this.scene.add(labPlaque);
 
     // two little posters on the wall either side of the arch: the only cool colours in the room
@@ -812,6 +818,8 @@ export class VitrineScene {
     });
     this.scene.add(row.group);
     this.tubs.push(...row.tubs);
+    this.mist = createColdMist(row.tubs, this.own(createPuffTexture()), this.disposables);
+    this.scene.add(this.mist.group);
   }
 
   /** The tub's gelato: the same material as the balls, plus the occlusion baked in the heap. */

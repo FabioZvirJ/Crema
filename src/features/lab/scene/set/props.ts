@@ -3,7 +3,7 @@ import { mulberry32 } from '../textures';
 import { PALETTE } from './palette';
 
 /** Through the centre arch: the lab itself, warm light and shelves of jars. */
-export function createKitchen(wallZ: number): THREE.Group {
+export function createKitchen(wallZ: number, shelves: ReadonlyArray<number> = [3.75, 4.55]): THREE.Group {
   const out = new THREE.Group();
   const shelfMat = new THREE.MeshStandardMaterial({ color: '#c98c4f', roughness: 0.6 });
   const jarMat = new THREE.MeshPhysicalMaterial({
@@ -20,7 +20,7 @@ export function createKitchen(wallZ: number): THREE.Group {
   const lidGeo = new THREE.CylinderGeometry(0.135, 0.135, 0.05, 20);
   const lidMat = new THREE.MeshStandardMaterial({ color: PALETTE.ochre, roughness: 0.4, metalness: 0.3 });
   let k = 0;
-  for (const y of [3.75, 4.55]) {
+  for (const y of shelves) {
     const shelf = new THREE.Mesh(new THREE.BoxGeometry(2.6, 0.06, 0.32), shelfMat);
     shelf.position.set(0, y, wallZ + 0.2);
     shelf.castShadow = true;
