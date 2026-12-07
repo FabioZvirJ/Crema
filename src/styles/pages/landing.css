@@ -1644,10 +1644,6 @@
   transition: color var(--dur-2) var(--ease-melt);
 }
 
-span.names-name {
-  cursor: default;
-}
-
 .names-item:nth-child(even) .names-name {
   color: oklch(41% 0.14 33);
 }
@@ -1661,6 +1657,68 @@ button.names-name:focus-visible {
   font-style: normal;
   font-size: 1.4rem;
   color: var(--accent-coral);
+}
+
+/* the room takes the colour of the name under the pointer, kept pale so the dark names still read */
+.names-tint {
+  position: absolute;
+  inset: 0;
+  background-color: color-mix(in oklch, var(--peek-tone, var(--ochre)) 40%, white);
+  mask: radial-gradient(ellipse 75% 52% at 50% 55%, #000 20%, transparent 100%);
+  opacity: 0;
+  pointer-events: none;
+  transition:
+    opacity var(--dur-3) var(--ease-melt),
+    background-color var(--dur-3) var(--ease-melt);
+}
+
+.names.is-peeking .names-tint {
+  opacity: 0.85;
+}
+
+.names > :not(.names-tint, .names-peek) {
+  position: relative;
+}
+
+.names-peek {
+  position: absolute;
+  inset-block-start: 0;
+  inset-inline-start: 0;
+  z-index: 2;
+  inline-size: 0;
+  block-size: 0;
+  pointer-events: none;
+}
+
+.names-peek-card {
+  position: absolute;
+  inset-block-end: 2.5rem;
+  inset-inline-start: -6.5rem;
+  inline-size: 13rem;
+  aspect-ratio: 5 / 6;
+  padding: 0.35rem;
+  border-radius: 999px 999px 1rem 1rem;
+  background: var(--bg-cream-light);
+  box-shadow: 0 1.4rem 2.6rem -1.2rem oklch(25% 0.08 40 / 0.55);
+  transform-origin: 50% 100%;
+  opacity: 0;
+  scale: 0.86;
+  transition:
+    opacity var(--dur-2) var(--ease-melt),
+    scale var(--dur-3) var(--ease-melt);
+}
+
+.names-peek.is-on .names-peek-card {
+  opacity: 1;
+  scale: 1;
+}
+
+.names-peek-art {
+  display: block;
+  inline-size: 100%;
+  block-size: 100%;
+  border-radius: 999px 999px 0.7rem 0.7rem;
+  object-fit: cover;
 }
 
 @keyframes names-run {
