@@ -352,12 +352,13 @@ export class BatelScene {
       pivot.rotation.x = rest * (0.12 + 0.88 * this.awning) + breeze;
     });
 
-    // thermal shift as the camera enters from the Curitiba street into the warm salon
-    this.key.color.copy(STREET_KEY_COLOR).lerp(SALON_KEY_COLOR, inside * 0.85);
-    this.key.intensity = (2.7 - 0.35 * inside) * (1 - 0.55 * this.night);
-    this.fill.intensity = (0.65 - 0.12 * inside) * (1 - 0.5 * this.night);
-    this.hemi.intensity = 0.38 * (1 - 0.35 * this.night);
-    this.scene.environmentIntensity = (0.5 + 0.08 * inside) * (1 - 0.4 * this.night);
+    // thermal & contrast shift as the camera enters from the Curitiba street into the warm salon:
+    // quieter ambient fill + richer IBL studio softboxes make the vitrine gelato gleam like food photography
+    this.key.color.copy(STREET_KEY_COLOR).lerp(SALON_KEY_COLOR, inside * 0.9);
+    this.key.intensity = (2.7 - 0.55 * inside) * (1 - 0.55 * this.night);
+    this.fill.intensity = (0.65 - 0.34 * inside) * (1 - 0.5 * this.night);
+    this.hemi.intensity = (0.38 - 0.14 * inside) * (1 - 0.35 * this.night);
+    this.scene.environmentIntensity = (0.5 + 0.28 * inside) * (1 - 0.4 * this.night);
     this.background.copy(DAY_SKY).lerp(NIGHT_SKY, this.night * 0.85);
     (this.scene.fog as THREE.Fog).color.copy(this.background);
 

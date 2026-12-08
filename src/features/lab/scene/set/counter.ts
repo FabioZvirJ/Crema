@@ -92,7 +92,18 @@ export function createCounter(disposables: Array<{ dispose(): void }>, glare = 1
     new THREE.MeshStandardMaterial({ color: '#d4a24c', roughness: 0.28, metalness: 0.78 })
   );
   brassTrim.position.set(0, GLASS_TOP + 0.026, -0.225);
-  out.add(brassTrim);
+  // Warm interior showcase LED strip tucked under the canopy front lip
+  const vitrineLed = new THREE.Mesh(
+    new THREE.BoxGeometry(COUNTER_W - 0.36, 0.018, 0.024),
+    new THREE.MeshStandardMaterial({
+      color: '#fff7e8',
+      emissive: '#ffe3b3',
+      emissiveIntensity: 2.2,
+      roughness: 0.2,
+    })
+  );
+  vitrineLed.position.set(0, GLASS_TOP - 0.042, -0.24);
+  out.add(brassTrim, vitrineLed);
 
   // grounded contact shadow under the terracotta cabinet
   const counterShadowTex = createShadowTexture();

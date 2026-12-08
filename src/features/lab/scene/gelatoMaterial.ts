@@ -23,20 +23,20 @@ export function createGelatoMaterial(
     normalMap: surface.normal,
     normalScale: new THREE.Vector2(1.22, 1.22),
     roughnessMap: surface.roughness,
-    // Sweet spot of freshly-spatulated −12 °C gelato: silky creamy crests, velvety hollows, zero plastic glare
-    roughness: 0.82,
-    sheen: 0.65,
-    sheenRoughness: 0.48,
+    // Creamy freshly-spatulated −12 °C gelato: luscious wet highlight on spatula crests, velvety valleys
+    roughness: 0.7,
+    sheen: 0.72,
+    sheenRoughness: 0.44,
     sheenColor: new THREE.Color(look.light),
-    clearcoat: 0.34,
-    clearcoatRoughness: 0.32,
+    clearcoat: 0.48,
+    clearcoatRoughness: 0.24,
     clearcoatNormalMap: crystal,
-    clearcoatNormalScale: new THREE.Vector2(0.38, 0.38),
-    specularIntensity: 0.82,
+    clearcoatNormalScale: new THREE.Vector2(0.32, 0.32),
+    specularIntensity: 0.92,
     emissive: new THREE.Color('#ffffff'),
     emissiveMap: map,
-    emissiveIntensity: 0.08,
+    emissiveIntensity: 0.09,
   });
-  addSubsurface(material, new THREE.Color(look.light), 0.62);
+  addSubsurface(material, new THREE.Color(look.light), 0.68);
   return material;
 }

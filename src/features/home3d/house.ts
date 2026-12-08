@@ -6,14 +6,14 @@ import { createGelatoMaterial } from '@/features/lab/scene/gelatoMaterial';
 import { buildConeGeometry } from '@/features/lab/scene/geometry';
 import { createCounter, createGlassSweep } from '@/features/lab/scene/set/counter';
 import { PALETTE } from '@/features/lab/scene/set/palette';
-import { createEspressoBar, createKitchen, createLamps, createPothos } from '@/features/lab/scene/set/props';
+import { createEspressoBar, createKitchen, createLamps, createPothos, createWallSconce } from '@/features/lab/scene/set/props';
 import { createFacadeTexture, createSweepTexture } from '@/features/lab/scene/set/textures';
 import {
-  createLabPlaqueTexture,
   createMonogramSealTexture,
   createNicheBackdropTexture,
   createPlasterWallTexture,
   createSalonMuralTexture,
+  createZelligeTileTexture,
 } from '@/features/lab/scene/set/brandTextures';
 import { createTubRow, type Tub } from '@/features/lab/scene/set/tubs';
 import {
@@ -391,10 +391,15 @@ export function buildHouse(options: HouseOptions): House {
   root.add(chairRail);
 
   let labArch: THREE.MeshStandardMaterial | null = null;
-  const centerNicheTex = own(createNicheBackdropTexture(true));
+  const centerNicheTex = own(createZelligeTileTexture());
   const sideNicheTex = own(createNicheBackdropTexture(false));
 
-  // vaulted 3D niches on the back wall: extruded ochre moldings + cove-lit recessed plaster backdrops
+  // dark walnut crown molding across the top of the back wall
+  const crownMolding = shadowed(new THREE.Mesh(own(new THREE.BoxGeometry(FACADE_W - 0.5, 0.16, 0.22)), walnutMat));
+  crownMolding.position.set(0, FACADE_H - 0.12, BACK_Z + 0.08);
+  root.add(crownMolding);
+
+  // vaulted 3D niches on the back wall: extruded ochre moldings + glazed zellige center & travertine side niches
   for (const [x, w, h] of [
     [0, 3.4, 4.9],
     [-4.4, 2.4, 3.9],
@@ -408,10 +413,10 @@ export function buildHouse(options: HouseOptions): House {
     outlineShape.holes.push(hole);
     const frameGeo = own(
       new THREE.ExtrudeGeometry(outlineShape, {
-        depth: 0.2,
+        depth: 0.22,
         bevelEnabled: true,
-        bevelThickness: 0.022,
-        bevelSize: 0.02,
+        bevelThickness: 0.024,
+        bevelSize: 0.022,
         bevelSegments: 2,
         curveSegments: 28,
       })
@@ -429,9 +434,10 @@ export function buildHouse(options: HouseOptions): House {
         new THREE.MeshStandardMaterial({
           map: doorway ? centerNicheTex : sideNicheTex,
           color: '#ffffff',
-          emissive: doorway ? '#f5c77e' : '#f2d9b2',
-          emissiveIntensity: doorway ? 0.36 : 0.08,
-          roughness: 0.88,
+          emissive: doorway ? '#ffd69a' : '#f2d9b2',
+          emissiveIntensity: doorway ? 0.18 : 0.06,
+          roughness: doorway ? 0.34 : 0.86,
+          metalness: doorway ? 0.06 : 0,
         })
       )
     );
@@ -442,13 +448,18 @@ export function buildHouse(options: HouseOptions): House {
   }
   root.add(createKitchen(BACK_Z));
 
-  // the sign hung in the middle arch: clean gold medallion with italic "lab"
-  const labSign = new THREE.Mesh(
-    own(new THREE.CircleGeometry(0.66, 48)),
-    own(new THREE.MeshBasicMaterial({ map: own(createLabPlaqueTexture()), transparent: true }))
-  );
-  labSign.position.set(0, 2.96, BACK_Z + 0.06);
-  root.add(labSign);
+  // fluted travertine pilasters + warm brass globe wall sconces flanking the central arch
+  const interiorPilasterMat = own(stdMat('#ece0ce', 0.72));
+  for (const px of [-2.45, 2.45]) {
+    const shaft = shadowed(new THREE.Mesh(own(new THREE.BoxGeometry(0.42, 4.95, 0.16)), interiorPilasterMat));
+    shaft.position.set(px, 3.82, BACK_Z + 0.08);
+    const cap = shadowed(new THREE.Mesh(own(new THREE.BoxGeometry(0.52, 0.12, 0.22)), brassMat));
+    cap.position.set(px, 6.32, BACK_Z + 0.1);
+    const base = shadowed(new THREE.Mesh(own(new THREE.BoxGeometry(0.5, 0.14, 0.2)), walnutMat));
+    base.position.set(px, 1.38, BACK_Z + 0.1);
+    root.add(shaft, cap, base);
+    root.add(createWallSconce(px, 3.95, BACK_Z + 0.18));
+  }
 
   // real Batel salon wall mural on the left interior plaster wall (visible during the walkthrough)
   const muralTex = own(createSalonMuralTexture());
@@ -625,8 +636,8 @@ export function buildHouse(options: HouseOptions): House {
   });
   // dedicated warm raking showcase lights tucked inside the vitrine glass canopy so every gelato fold gleams
   for (const vx of [-2.55, 0, 2.55]) {
-    const vitrineLight = new THREE.PointLight(0xfff3de, 1.9, 5.4, 1.75);
-    vitrineLight.position.set(vx, 2.24, 0.36);
+    const vitrineLight = new THREE.PointLight(0xfff2dc, 2.6, 5.6, 1.7);
+    vitrineLight.position.set(vx, 2.26, 0.42);
     inner.add(vitrineLight);
   }
   inner.add(row.group);

@@ -101,24 +101,25 @@ function moundHeight(x: number, z: number, seed: number): number {
   const s = (seed % 1000) / 97;
   // pressed against the walls: full height inside, a short rounded fall in the last tenth
   const wall = smooth(1, 0.86, Math.abs(nx)) * smooth(1, 0.8, Math.abs(nz));
-  // the heap: a broad hill whose top sits off-centre, towards the back of the pan
-  const px = 0.22 * Math.sin(s * 1.7);
-  const pz = -0.18 + 0.12 * Math.cos(s * 2.3);
-  const r2 = ((nx - px) / 1.25) ** 2 + ((nz - pz) / 1.15) ** 2;
-  const hill = Math.max(0, 1 - r2) ** 1.4;
-  // the spatula: swoops across the pan, each with a rounded crest and a sharper trough behind it
-  const angle = 0.35 + (s % 0.8);
+  // the heap: a generous Italian mound peaking proudly above the stainless rim
+  const px = 0.2 * Math.sin(s * 1.7);
+  const pz = -0.16 + 0.1 * Math.cos(s * 2.3);
+  const r2 = ((nx - px) / 1.28) ** 2 + ((nz - pz) / 1.18) ** 2;
+  const hill = Math.max(0, 1 - r2) ** 1.32;
+  // dramatic Italian spatula ribbons: lush S-curved folds with plump crests and crisp valleys
+  const angle = 0.32 + (s % 0.75);
   const u = nx * Math.cos(angle) + nz * Math.sin(angle);
   const v = -nx * Math.sin(angle) + nz * Math.cos(angle);
-  const phase = u * 2.7 + 0.6 * Math.sin(v * 2.2 + s) + s;
-  const swoop = Math.pow(0.5 + 0.5 * Math.sin(phase), 1.8);
-  // one curl left where the spatula lifted off
-  const cx = px + 0.18;
+  const phase = u * 3.25 + 0.72 * Math.sin(v * 2.4 + s) + s;
+  const swoop = Math.pow(0.5 + 0.5 * Math.sin(phase), 1.65);
+  const ribbon = Math.pow(0.5 + 0.5 * Math.sin(phase * 1.9 + 0.9), 2.2) * 0.028;
+  // one luscious curl left where the spatula lifted off
+  const cx = px + 0.16;
   const cz = pz + 0.1;
-  const curl = Math.exp(-(((nx - cx) / 0.18) ** 2 + ((nz - cz) / 0.24) ** 2)) * 0.045;
+  const curl = Math.exp(-(((nx - cx) / 0.19) ** 2 + ((nz - cz) / 0.25) ** 2)) * 0.062;
   // fine drag marks of the blade
-  const drag = 0.0018 * Math.sin(38 * u + 3 * Math.sin(9 * v + s));
-  return wall * (0.04 + 0.22 * hill + (0.03 + 0.07 * hill) * swoop + curl * hill + drag);
+  const drag = 0.0022 * Math.sin(42 * u + 3.2 * Math.sin(9 * v + s));
+  return wall * (0.055 + 0.275 * hill + (0.042 + 0.095 * hill) * swoop + ribbon * hill + curl * hill + drag);
 }
 
 /** 1 where |t| <= from, easing down to 0 at |t| = 1 (from < 1). */
@@ -153,12 +154,12 @@ function moundGeometry(seed: number): THREE.BufferGeometry {
       4;
     // Warm subsurface-style occlusion: hollows deepen richly instead of turning muddy grey,
     // while spatula crests lift slightly so every fold reads creamy and appetizing.
-    const hollow = Math.max(0, Math.min(1, (around - h) * 95));
-    const ridge = Math.max(0, Math.min(1, (h - around) * 70));
-    const lift = 1 + 0.045 * ridge;
-    colors[i * 3] = Math.min(1.06, lift * (1 - 0.2 * hollow));
-    colors[i * 3 + 1] = Math.min(1.05, lift * (1 - 0.25 * hollow));
-    colors[i * 3 + 2] = Math.min(1.03, lift * (1 - 0.32 * hollow));
+    const hollow = Math.max(0, Math.min(1, (around - h) * 105));
+    const ridge = Math.max(0, Math.min(1, (h - around) * 78));
+    const lift = 1 + 0.065 * ridge;
+    colors[i * 3] = Math.min(1.08, lift * (1 - 0.26 * hollow));
+    colors[i * 3 + 1] = Math.min(1.07, lift * (1 - 0.32 * hollow));
+    colors[i * 3 + 2] = Math.min(1.04, lift * (1 - 0.4 * hollow));
   }
   geo.setAttribute('color', new THREE.BufferAttribute(colors, 3));
   return geo;
@@ -189,9 +190,62 @@ function decorate(group: THREE.Group, id: string, disposables: Array<{ dispose()
   }
   mesh.castShadow = true;
   group.add(mesh);
+  addGlazePools(group, id, seed, disposables);
   garnishFor(group, id, seed, disposables);
   if (id === 'pistacchio' || id === 'cioccolato' || id === 'frutas-vermelhas') {
     addSpatula(group, seed, disposables);
+  }
+}
+
+/**
+ * Glossy, wet sauce/crema pools hugging the gelato contour (pistachio crema, dark ganache,
+ * berry coulis, doce de leite). Gives an unmistakable appetizing specular contrast against
+ * the velvety gelato body without ever looking like floating plastic tubes.
+ */
+function addGlazePools(group: THREE.Group, id: string, seed: number, disposables: Array<{ dispose(): void }>): void {
+  const glazeColors: Record<string, string> = {
+    pistacchio: '#6d8a32',
+    cioccolato: '#261108',
+    'frutas-vermelhas': '#7f0e2c',
+    'cuca-doce-de-leite': '#9e5c1f',
+    nocciolotto: '#4c2611',
+    'brigadeiro-limao-siciliano': '#3a1b0c',
+  };
+  const color = glazeColors[id];
+  if (!color) return;
+
+  const rand = mulberry32(seed + 77);
+  const mat = new THREE.MeshPhysicalMaterial({
+    color,
+    roughness: 0.1,
+    clearcoat: 1,
+    clearcoatRoughness: 0.06,
+    reflectivity: 0.95,
+  });
+  disposables.push(mat);
+
+  for (let p = 0; p < 3; p += 1) {
+    const cx = (rand() - 0.5) * 0.34;
+    const cz = (rand() - 0.5) * 0.18;
+    const rx = 0.065 + rand() * 0.045;
+    const rz = 0.042 + rand() * 0.032;
+    const geo = new THREE.CircleGeometry(1, 18);
+    geo.rotateX(-Math.PI / 2);
+    const pos = geo.getAttribute('position') as THREE.BufferAttribute;
+    const rot = rand() * Math.PI;
+    const cos = Math.cos(rot);
+    const sin = Math.sin(rot);
+    for (let i = 0; i < pos.count; i += 1) {
+      const lx = pos.getX(i) * rx;
+      const lz = pos.getZ(i) * rz;
+      const wx = cx + lx * cos - lz * sin;
+      const wz = cz + lx * sin + lz * cos;
+      pos.setXYZ(i, wx, 0.11 + moundHeight(wx, wz, seed) + 0.0045, wz);
+    }
+    geo.computeVertexNormals();
+    disposables.push(geo);
+    const pool = new THREE.Mesh(geo, mat);
+    group.add(pool);
   }
 }
 

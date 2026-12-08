@@ -390,3 +390,90 @@ export function createCounterWordmarkPlaqueTexture(): THREE.CanvasTexture {
   tex.anisotropy = 8;
   return tex;
 }
+
+/**
+ * Artisanal Italian glazed Zellige ceramic tile texture for the central vaulted alcove.
+ * Warm ivory, sand, and soft honey tiles with subtle hand-thrown glaze variation,
+ * top cove-light pool, and architectural side cavity AO.
+ */
+export function createZelligeTileTexture(): THREE.CanvasTexture {
+  const W = 512;
+  const H = 640;
+  const canvas = document.createElement('canvas');
+  canvas.width = W;
+  canvas.height = H;
+  const ctx = canvas.getContext('2d')!;
+
+  // Warm sand grout base
+  ctx.fillStyle = '#c9b498';
+  ctx.fillRect(0, 0, W, H);
+
+  const cols = 12;
+  const rows = 26;
+  const tileW = W / cols;
+  const tileH = H / rows;
+  const tones = [
+    '#f6ece0',
+    '#f0e2cf',
+    '#ead8be',
+    '#f3e7d5',
+    '#e4cfa9',
+    '#f7efe3',
+    '#e7d4b8',
+  ];
+
+  // Deterministic pseudo-random glaze variation per ceramic tile
+  let seed = 73;
+  const rand = () => {
+    seed = (seed * 1664525 + 1013904223) >>> 0;
+    return seed / 4294967296;
+  };
+
+  for (let r = 0; r < rows; r += 1) {
+    const offset = r % 2 === 0 ? 0 : tileW * 0.5;
+    for (let c = -1; c <= cols; c += 1) {
+      const x = c * tileW + offset;
+      const y = r * tileH;
+      const tone = tones[Math.floor(rand() * tones.length)]!;
+      ctx.fillStyle = tone;
+      ctx.fillRect(x + 1.4, y + 1.4, tileW - 2.8, tileH - 2.8);
+
+      // Subtle hand-glazed top specular sheen per tile
+      const sheen = ctx.createLinearGradient(x, y, x + tileW, y + tileH);
+      sheen.addColorStop(0, `rgba(255, 250, 240, ${0.14 + rand() * 0.16})`);
+      sheen.addColorStop(0.5, 'rgba(255, 250, 240, 0)');
+      sheen.addColorStop(1, `rgba(110, 72, 38, ${0.06 + rand() * 0.08})`);
+      ctx.fillStyle = sheen;
+      ctx.fillRect(x + 1.4, y + 1.4, tileW - 2.8, tileH - 2.8);
+    }
+  }
+
+  // Warm golden cove light pooling down from the crown of the arch
+  const glow = ctx.createRadialGradient(W * 0.5, H * 0.18, 18, W * 0.5, H * 0.34, W * 0.85);
+  glow.addColorStop(0, 'rgba(255, 232, 182, 0.52)');
+  glow.addColorStop(0.55, 'rgba(245, 206, 142, 0.18)');
+  glow.addColorStop(1, 'rgba(130, 82, 42, 0.16)');
+  ctx.fillStyle = glow;
+  ctx.fillRect(0, 0, W, H);
+
+  // Architectural cavity ambient occlusion along the left, right, and bottom edges
+  const sideAO = ctx.createLinearGradient(0, 0, W, 0);
+  sideAO.addColorStop(0, 'rgba(46, 22, 10, 0.42)');
+  sideAO.addColorStop(0.14, 'rgba(46, 22, 10, 0.08)');
+  sideAO.addColorStop(0.5, 'rgba(46, 22, 10, 0)');
+  sideAO.addColorStop(0.86, 'rgba(46, 22, 10, 0.08)');
+  sideAO.addColorStop(1, 'rgba(46, 22, 10, 0.42)');
+  ctx.fillStyle = sideAO;
+  ctx.fillRect(0, 0, W, H);
+
+  const botAO = ctx.createLinearGradient(0, H * 0.72, 0, H);
+  botAO.addColorStop(0, 'rgba(46, 22, 10, 0)');
+  botAO.addColorStop(1, 'rgba(46, 22, 10, 0.32)');
+  ctx.fillStyle = botAO;
+  ctx.fillRect(0, H * 0.72, W, H * 0.28);
+
+  const tex = new THREE.CanvasTexture(canvas);
+  tex.colorSpace = THREE.SRGBColorSpace;
+  tex.anisotropy = 8;
+  return tex;
+}

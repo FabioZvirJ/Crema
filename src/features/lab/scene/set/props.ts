@@ -3,15 +3,16 @@ import { mulberry32 } from '../textures';
 import { PALETTE } from './palette';
 
 /**
- * Through the centre arch: rich walnut shelving with brass brackets, varied apothecary glass
- * ingredient jars (pistachio, cacao nibs, hazelnuts, amarena, coffee beans) and ceramic vessels.
+ * Through the centre arch: rich walnut shelving with embedded warm LED lighting, brass brackets,
+ * varied apothecary glass ingredient jars (pistachio, cacao nibs, hazelnuts, amarena, coffee beans),
+ * ceramic vessels, and a travertine marble tasting ledge with artisanal syrup decanters.
  */
 export function createKitchen(wallZ: number, shelves: ReadonlyArray<number> = [3.75, 4.55]): THREE.Group {
   const out = new THREE.Group();
-  const walnutMat = new THREE.MeshStandardMaterial({ color: '#6b3f24', roughness: 0.55, metalness: 0.05 });
-  const brassMat = new THREE.MeshStandardMaterial({ color: '#d4a24c', roughness: 0.28, metalness: 0.78 });
+  const walnutMat = new THREE.MeshStandardMaterial({ color: '#5c361e', roughness: 0.48, metalness: 0.06 });
+  const brassMat = new THREE.MeshStandardMaterial({ color: '#d4a24c', roughness: 0.26, metalness: 0.84 });
   const corkMat = new THREE.MeshStandardMaterial({ color: '#b58453', roughness: 0.85 });
-  const ceramicOlive = new THREE.MeshStandardMaterial({ color: '#8f9963', roughness: 0.35 });
+  const ceramicOlive = new THREE.MeshStandardMaterial({ color: '#8f9963', roughness: 0.34 });
   const ceramicCream = new THREE.MeshStandardMaterial({ color: '#f3e9d8', roughness: 0.32 });
   const jarMat = new THREE.MeshPhysicalMaterial({
     color: '#fff8ec',
@@ -31,12 +32,24 @@ export function createKitchen(wallZ: number, shelves: ReadonlyArray<number> = [3
   let k = 0;
   for (let sIdx = 0; sIdx < shelves.length; sIdx += 1) {
     const y = shelves[sIdx]!;
-    // Thick walnut floating shelf + two subtle brass brackets underneath
+    // Thick walnut floating shelf + embedded warm LED strip underneath + two brass brackets
     const shelf = new THREE.Mesh(new THREE.BoxGeometry(2.68, 0.08, 0.38), walnutMat);
     shelf.position.set(0, y, wallZ + 0.22);
     shelf.castShadow = true;
     shelf.receiveShadow = true;
     out.add(shelf);
+
+    const ledStrip = new THREE.Mesh(
+      new THREE.BoxGeometry(2.44, 0.014, 0.025),
+      new THREE.MeshStandardMaterial({
+        color: '#fff4da',
+        emissive: '#ffd28e',
+        emissiveIntensity: 2.1,
+        roughness: 0.2,
+      })
+    );
+    ledStrip.position.set(0, y - 0.044, wallZ + 0.14);
+    out.add(ledStrip);
 
     for (const bx of [-0.95, 0.95]) {
       const bracket = new THREE.Mesh(new THREE.BoxGeometry(0.04, 0.14, 0.26), brassMat);
@@ -90,6 +103,93 @@ export function createKitchen(wallZ: number, shelves: ReadonlyArray<number> = [3
       k += 1;
     }
   }
+
+  // Lower travertine marble tasting ledge below the shelves with artisanal syrup decanters
+  const lowY = (shelves[0] ?? 3.75) - 0.92;
+  const travertine = new THREE.MeshStandardMaterial({ color: '#efe3d1', roughness: 0.34, metalness: 0.04 });
+  const ledge = new THREE.Mesh(new THREE.BoxGeometry(2.86, 0.09, 0.48), travertine);
+  ledge.position.set(0, lowY, wallZ + 0.26);
+  ledge.castShadow = true;
+  ledge.receiveShadow = true;
+  const ledgeTrim = new THREE.Mesh(new THREE.BoxGeometry(2.86, 0.02, 0.022), brassMat);
+  ledgeTrim.position.set(0, lowY, wallZ + 0.5);
+  out.add(ledge, ledgeTrim);
+
+  // Three artisanal glass syrup decanters (pistachio crema, dark gianduia, ruby amarena) with brass spouts
+  const syrups: ReadonlyArray<readonly [number, string, number]> = [
+    [-0.78, '#738d36', 0.36],
+    [-0.36, '#36190d', 0.42],
+    [0.06, '#7b152c', 0.38],
+  ];
+  for (const [sx, color, bh] of syrups) {
+    const body = new THREE.Mesh(
+      new THREE.CylinderGeometry(0.085, 0.105, bh, 20),
+      new THREE.MeshPhysicalMaterial({
+        color,
+        roughness: 0.12,
+        clearcoat: 1,
+        clearcoatRoughness: 0.08,
+      })
+    );
+    body.position.set(sx, lowY + 0.045 + bh / 2, wallZ + 0.28);
+    body.castShadow = true;
+    const neck = new THREE.Mesh(new THREE.CylinderGeometry(0.028, 0.052, 0.11, 16), jarMat);
+    neck.position.set(sx, lowY + 0.045 + bh + 0.05, wallZ + 0.28);
+    const spout = new THREE.Mesh(new THREE.CylinderGeometry(0.014, 0.022, 0.075, 12), brassMat);
+    spout.position.set(sx, lowY + 0.045 + bh + 0.13, wallZ + 0.28);
+    out.add(body, neck, spout);
+  }
+
+  // Stainless milk pitcher + small olive ceramic herb pot on the right side of the travertine ledge
+  const pitcher = new THREE.Mesh(
+    new THREE.CylinderGeometry(0.09, 0.115, 0.26, 20),
+    new THREE.MeshStandardMaterial({ color: '#ece9e4', roughness: 0.22, metalness: 0.85 })
+  );
+  pitcher.position.set(0.56, lowY + 0.175, wallZ + 0.28);
+  pitcher.castShadow = true;
+  const herbPot = new THREE.Mesh(new THREE.CylinderGeometry(0.11, 0.085, 0.18, 18), ceramicOlive);
+  herbPot.position.set(0.98, lowY + 0.135, wallZ + 0.28);
+  herbPot.castShadow = true;
+  const foliageMat = new THREE.MeshStandardMaterial({ color: '#5b7a36', roughness: 0.65 });
+  for (const [fx, fy, fz, fr] of [
+    [0.98, lowY + 0.27, wallZ + 0.28, 0.1],
+    [0.92, lowY + 0.24, wallZ + 0.32, 0.075],
+    [1.04, lowY + 0.25, wallZ + 0.24, 0.08],
+  ] as const) {
+    const puff = new THREE.Mesh(new THREE.IcosahedronGeometry(fr, 1), foliageMat);
+    puff.position.set(fx, fy, fz);
+    out.add(puff);
+  }
+  out.add(pitcher, herbPot);
+
+  return out;
+}
+
+/** Warm Italian brass & frosted-glass globe wall sconce for the pilasters between arches. */
+export function createWallSconce(x: number, y: number, z: number): THREE.Group {
+  const out = new THREE.Group();
+  out.position.set(x, y, z);
+  const brass = new THREE.MeshStandardMaterial({ color: '#d4a24c', roughness: 0.25, metalness: 0.86 });
+  const plate = new THREE.Mesh(new THREE.CylinderGeometry(0.1, 0.11, 0.035, 20), brass);
+  plate.rotation.x = Math.PI / 2;
+  const arm = new THREE.Mesh(new THREE.CylinderGeometry(0.016, 0.016, 0.18, 10), brass);
+  arm.rotation.x = Math.PI / 2;
+  arm.position.set(0, 0, 0.09);
+  const cup = new THREE.Mesh(new THREE.CylinderGeometry(0.055, 0.03, 0.05, 16), brass);
+  cup.position.set(0, 0.04, 0.17);
+  const globe = new THREE.Mesh(
+    new THREE.SphereGeometry(0.145, 22, 16),
+    new THREE.MeshStandardMaterial({
+      color: '#fff6e4',
+      emissive: '#ffd592',
+      emissiveIntensity: 1.9,
+      roughness: 0.28,
+    })
+  );
+  globe.position.set(0, 0.17, 0.17);
+  const light = new THREE.PointLight(0xffd699, 1.35, 5.2, 1.8);
+  light.position.set(0, 0.17, 0.32);
+  out.add(plate, arm, cup, globe, light);
   return out;
 }
 

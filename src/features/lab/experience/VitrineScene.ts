@@ -32,10 +32,10 @@ import {
 } from '../scene/set/palette';
 import { damp } from '../scene/math';
 import { FrameBudget } from '../scene/frameBudget';
-import { createKitchen, createLamps, createPothos } from '../scene/set/props';
+import { createKitchen, createLamps, createPothos, createWallSconce } from '../scene/set/props';
 import { createCounter, createGlassSweep } from '../scene/set/counter';
 import { createSweepTexture } from '../scene/set/textures';
-import { createLabPlaqueTexture, createNicheBackdropTexture } from '../scene/set/brandTextures';
+import { createNicheBackdropTexture, createZelligeTileTexture } from '../scene/set/brandTextures';
 import { createTubRow, type Tub } from '../scene/set/tubs';
 import { createColdMist, createPuffTexture, type ColdMist } from '../scene/set/mist';
 import { serveDuration, servePose } from './serveMotion';
@@ -726,7 +726,7 @@ export class VitrineScene {
       shape.lineTo(-r, 0);
       return shape;
     };
-    const centerNicheTex = this.own(createNicheBackdropTexture(true));
+    const centerNicheTex = this.own(createZelligeTileTexture());
     const sideNicheTex = this.own(createNicheBackdropTexture(false));
     for (const [x, w, h] of [
       [0, 3.4, 4.9],
@@ -766,9 +766,10 @@ export class VitrineScene {
           new THREE.MeshStandardMaterial({
             map: doorway ? centerNicheTex : sideNicheTex,
             color: '#ffffff',
-            emissive: doorway ? '#f5c77e' : '#f2d9b2',
-            emissiveIntensity: doorway ? 0.34 : 0.08,
-            roughness: 0.88,
+            emissive: doorway ? '#ffd69a' : '#f2d9b2',
+            emissiveIntensity: doorway ? 0.18 : 0.06,
+            roughness: doorway ? 0.34 : 0.86,
+            metalness: doorway ? 0.06 : 0,
           })
         )
       );
@@ -776,16 +777,9 @@ export class VitrineScene {
       this.scene.add(outline, niche);
     }
 
-    // shelves set low, so the plaque above them stays clear
-    this.scene.add(createKitchen(wallZ, [2.8, 3.55]), this.lamps);
-
-    // Authentic CL · lab · −12 °C plaque crowning the vaulted doorway behind the counter
-    const labPlaque = new THREE.Mesh(
-      this.own(new THREE.CircleGeometry(0.58, 44)),
-      this.own(new THREE.MeshBasicMaterial({ map: this.own(createLabPlaqueTexture()), transparent: true }))
-    );
-    labPlaque.position.set(0, 4.56, wallZ + 0.06);
-    this.scene.add(labPlaque);
+    // warm walnut shelves, zellige alcove & travertine tasting ledge (no floating lab emblem)
+    this.scene.add(createKitchen(wallZ, [3.5, 4.3]), this.lamps);
+    this.scene.add(createWallSconce(-2.35, 4.15, wallZ + 0.08), createWallSconce(2.35, 4.15, wallZ + 0.08));
 
     // two little posters on the wall either side of the arch: the only cool colours in the room
     for (const poster of POSTERS) {
