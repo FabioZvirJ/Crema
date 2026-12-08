@@ -35,7 +35,7 @@ import { FrameBudget } from '../scene/frameBudget';
 import { createKitchen, createLamps, createPothos } from '../scene/set/props';
 import { createCounter, createGlassSweep } from '../scene/set/counter';
 import { createSweepTexture } from '../scene/set/textures';
-import { createLabPlaqueTexture } from '../scene/set/brandTextures';
+import { createLabPlaqueTexture, createNicheBackdropTexture } from '../scene/set/brandTextures';
 import { createTubRow, type Tub } from '../scene/set/tubs';
 import { createColdMist, createPuffTexture, type ColdMist } from '../scene/set/mist';
 import { serveDuration, servePose } from './serveMotion';
@@ -726,27 +726,53 @@ export class VitrineScene {
       shape.lineTo(-r, 0);
       return shape;
     };
+    const centerNicheTex = this.own(createNicheBackdropTexture(true));
+    const sideNicheTex = this.own(createNicheBackdropTexture(false));
     for (const [x, w, h] of [
       [0, 3.4, 4.9],
       [-6.2, 2.4, 3.9],
       [6.2, 2.4, 3.9],
     ] as const) {
+      const outlineShape = arch(w + 0.26, h + 0.13);
+      const hole = arch(w, h);
+      outlineShape.holes.push(hole);
       const outline = new THREE.Mesh(
-        new THREE.ShapeGeometry(arch(w + 0.24, h + 0.12), 32),
-        new THREE.MeshStandardMaterial({ color: PALETTE.ochre, roughness: 0.7 })
+        this.own(
+          new THREE.ExtrudeGeometry(outlineShape, {
+            depth: 0.18,
+            bevelEnabled: true,
+            bevelThickness: 0.02,
+            bevelSize: 0.018,
+            bevelSegments: 2,
+            curveSegments: 28,
+          })
+        ),
+        this.own(new THREE.MeshStandardMaterial({ color: PALETTE.ochre, roughness: 0.62 }))
       );
-      outline.position.set(x, 1.3, wallZ + 0.02);
+      outline.position.set(x, 1.3, wallZ + 0.01);
+      outline.castShadow = true;
+      outline.receiveShadow = true;
+
       const doorway = x === 0;
+      const nicheGeo = this.own(new THREE.ShapeGeometry(arch(w, h), 32));
+      const uv = nicheGeo.getAttribute('uv') as THREE.BufferAttribute;
+      for (let i = 0; i < uv.count; i += 1) {
+        uv.setXY(i, (uv.getX(i) + w / 2) / w, uv.getY(i) / h);
+      }
+      uv.needsUpdate = true;
       const niche = new THREE.Mesh(
-        new THREE.ShapeGeometry(arch(w, h), 32),
-        new THREE.MeshStandardMaterial({
-          color: doorway ? '#f0cf93' : PALETTE.creamDeep,
-          emissive: doorway ? '#f6c983' : '#000000',
-          emissiveIntensity: doorway ? 0.45 : 0,
-          roughness: 0.9,
-        })
+        nicheGeo,
+        this.own(
+          new THREE.MeshStandardMaterial({
+            map: doorway ? centerNicheTex : sideNicheTex,
+            color: '#ffffff',
+            emissive: doorway ? '#f5c77e' : '#f2d9b2',
+            emissiveIntensity: doorway ? 0.34 : 0.08,
+            roughness: 0.88,
+          })
+        )
       );
-      niche.position.set(x, 1.3, wallZ + 0.03);
+      niche.position.set(x, 1.3, wallZ + 0.025);
       this.scene.add(outline, niche);
     }
 

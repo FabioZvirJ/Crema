@@ -33,8 +33,8 @@ export function createTubRow(options: TubRowOptions): { group: THREE.Group; tubs
   const lidPlateGeo = new THREE.BoxGeometry(TUB_STEP - 0.08, 0.024, 0.68);
   const lidBellGeo = new THREE.CylinderGeometry(0.22, 0.27, 0.075, 28);
   const knobGeo = new THREE.SphereGeometry(0.042, 16, 12);
-  // brushed steel, but mostly lit rather than mirrored: a mirror would only show the dark room
-  const lidMat = new THREE.MeshStandardMaterial({ color: '#e4dfd8', roughness: 0.34, metalness: 0.55 });
+  // crisp brushed Italian stainless steel pans & carapina dome lids
+  const lidMat = new THREE.MeshStandardMaterial({ color: '#f0ede7', roughness: 0.26, metalness: 0.64 });
   const brassKnobMat = new THREE.MeshStandardMaterial({ color: '#d4a24c', roughness: 0.28, metalness: 0.82 });
   disposables.push(panGeo, lidPlateGeo, lidBellGeo, knobGeo, lidMat, brassKnobMat);
 
@@ -48,7 +48,7 @@ export function createTubRow(options: TubRowOptions): { group: THREE.Group; tubs
     group.rotation.x = 0.2;
     group.userData.baseY = baseY;
 
-    const panMaterial = new THREE.MeshStandardMaterial({ color: '#e6e1da', roughness: 0.3, metalness: 0.55 });
+    const panMaterial = new THREE.MeshStandardMaterial({ color: '#f2f0ec', roughness: 0.22, metalness: 0.68 });
     disposables.push(panMaterial);
     const pan = new THREE.Mesh(panGeo, panMaterial);
     pan.castShadow = true;
@@ -190,6 +190,51 @@ function decorate(group: THREE.Group, id: string, disposables: Array<{ dispose()
   mesh.castShadow = true;
   group.add(mesh);
   garnishFor(group, id, seed, disposables);
+  if (id === 'pistacchio' || id === 'cioccolato' || id === 'frutas-vermelhas') {
+    addSpatula(group, seed, disposables);
+  }
+}
+
+/** Authentic Italian stainless-steel gelato spatula resting in the featured tubs. */
+function addSpatula(group: THREE.Group, seed: number, disposables: Array<{ dispose(): void }>): void {
+  const spatula = new THREE.Group();
+  const steelMat = new THREE.MeshStandardMaterial({ color: '#f4f2ee', roughness: 0.16, metalness: 0.88 });
+  const handleMat = new THREE.MeshStandardMaterial({ color: '#4d301e', roughness: 0.45, metalness: 0.08 });
+  const collarMat = new THREE.MeshStandardMaterial({ color: '#d4a24c', roughness: 0.26, metalness: 0.85 });
+
+  // Broad flat stainless blade dipped partway into the gelato
+  const bladeGeo = new THREE.BoxGeometry(0.095, 0.009, 0.16);
+  const neckGeo = new THREE.CylinderGeometry(0.012, 0.015, 0.14, 10);
+  const collarGeo = new THREE.CylinderGeometry(0.02, 0.017, 0.024, 12);
+  const handleGeo = new THREE.CylinderGeometry(0.024, 0.019, 0.16, 12);
+  disposables.push(steelMat, handleMat, collarMat, bladeGeo, neckGeo, collarGeo, handleGeo);
+
+  const blade = new THREE.Mesh(bladeGeo, steelMat);
+  blade.position.set(0, 0, -0.05);
+  blade.castShadow = true;
+
+  const neck = new THREE.Mesh(neckGeo, steelMat);
+  neck.rotation.x = Math.PI / 2 - 0.18;
+  neck.position.set(0, 0.025, 0.08);
+  neck.castShadow = true;
+
+  const collar = new THREE.Mesh(collarGeo, collarMat);
+  collar.rotation.x = Math.PI / 2 - 0.18;
+  collar.position.set(0, 0.044, 0.155);
+
+  const handle = new THREE.Mesh(handleGeo, handleMat);
+  handle.rotation.x = Math.PI / 2 - 0.18;
+  handle.position.set(0, 0.068, 0.24);
+  handle.castShadow = true;
+
+  spatula.add(blade, neck, collar, handle);
+
+  const side = seed % 2 === 0 ? 1 : -1;
+  const x = side * 0.21;
+  const z = -0.06;
+  spatula.position.set(x, 0.11 + moundHeight(x, z, seed) + 0.015, z);
+  spatula.rotation.set(-0.24, side * -0.35, side * 0.08);
+  group.add(spatula);
 }
 
 /** Delicate, realistic pastry finishes nestled into the gelato folds. */
@@ -216,33 +261,39 @@ function garnishFor(group: THREE.Group, id: string, seed: number, disposables: A
     for (let i = 0; i < n; i += 1) fn((rand() - 0.5) * 0.48, (rand() - 0.5) * 0.24, i);
   };
   if (id === 'pistacchio') {
-    // Crushed pistachio farofinha & small half-pistachios nestled into the cream
-    spread(6, (x, z) => {
-      const g = new THREE.SphereGeometry(0.022, 10, 8);
-      g.scale(1, 0.58, 1.35);
-      place(g, rand() > 0.4 ? '#849a42' : '#aebc6e', x, z, 0.004, [rand() * 0.5, rand() * 6, rand() * 0.5], 0.72);
+    // Crushed roasted pistachio farofinha & half-pistachios nestled into the cream
+    spread(9, (x, z) => {
+      const g = new THREE.SphereGeometry(0.021, 10, 8);
+      g.scale(1, 0.56, 1.38);
+      place(g, rand() > 0.38 ? '#7f983c' : '#b2c272', x, z, 0.004, [rand() * 0.5, rand() * 6, rand() * 0.5], 0.68);
     });
   } else if (id === 'nocciolotto') {
-    spread(5, (x, z) => {
+    spread(6, (x, z) => {
       const g = new THREE.SphereGeometry(0.024, 12, 10);
       g.scale(1, 0.82, 1);
-      place(g, '#7c4c26', x, z, 0.006, [rand(), rand() * 6, 0], 0.58);
+      place(g, '#7c4c26', x, z, 0.006, [rand(), rand() * 6, 0], 0.52);
     });
   } else if (id === 'cioccolato' || id === 'stracciatella') {
-    spread(5, (x, z) => {
+    spread(7, (x, z) => {
       const g = new THREE.BoxGeometry(0.068, 0.007, 0.036);
-      place(g, '#2e160c', x, z, 0.012, [0.55 + rand() * 0.4, rand() * 6, rand() * 0.5], 0.45);
+      place(g, '#2e160c', x, z, 0.011, [0.55 + rand() * 0.4, rand() * 6, rand() * 0.5], 0.38);
     });
   } else if (id === 'frutas-vermelhas') {
-    spread(4, (x, z) => {
+    spread(6, (x, z) => {
       const g = new THREE.SphereGeometry(0.022, 12, 10);
       g.scale(1, 0.78, 1);
-      place(g, rand() > 0.4 ? '#6e112b' : '#a82246', x, z, 0.006, [0, 0, 0], 0.48);
+      place(g, rand() > 0.4 ? '#6e112b' : '#b02149', x, z, 0.006, [0, 0, 0], 0.42);
     });
+    // two fresh mint leaves nestled on top for bright color contrast
+    for (const [mx, mz, ry] of [[-0.06, -0.02, 0.4], [0.02, -0.05, -0.6]] as const) {
+      const leaf = new THREE.SphereGeometry(0.026, 10, 8);
+      leaf.scale(1.35, 0.16, 0.78);
+      place(leaf, '#3f7d3e', mx, mz, 0.012, [0.18, ry, -0.14], 0.55);
+    }
   } else if (id === 'cuca-doce-de-leite') {
-    spread(8, (x, z) => {
+    spread(11, (x, z) => {
       const g = new THREE.DodecahedronGeometry(0.014 + rand() * 0.01, 0);
-      place(g, rand() > 0.5 ? '#deb875' : '#bf8a46', x, z, 0.004, [rand() * 5, rand() * 5, 0], 0.82);
+      place(g, rand() > 0.5 ? '#deb875' : '#bf8a46', x, z, 0.004, [rand() * 5, rand() * 5, 0], 0.8);
     });
   } else if (id === 'cocco-mango-cioccolato') {
     spread(5, (x, z) => {

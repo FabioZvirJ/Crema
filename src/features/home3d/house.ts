@@ -6,11 +6,13 @@ import { createGelatoMaterial } from '@/features/lab/scene/gelatoMaterial';
 import { buildConeGeometry } from '@/features/lab/scene/geometry';
 import { createCounter, createGlassSweep } from '@/features/lab/scene/set/counter';
 import { PALETTE } from '@/features/lab/scene/set/palette';
-import { createKitchen, createLamps, createPothos } from '@/features/lab/scene/set/props';
+import { createEspressoBar, createKitchen, createLamps, createPothos } from '@/features/lab/scene/set/props';
 import { createFacadeTexture, createSweepTexture } from '@/features/lab/scene/set/textures';
 import {
   createLabPlaqueTexture,
   createMonogramSealTexture,
+  createNicheBackdropTexture,
+  createPlasterWallTexture,
   createSalonMuralTexture,
 } from '@/features/lab/scene/set/brandTextures';
 import { createTubRow, type Tub } from '@/features/lab/scene/set/tubs';
@@ -80,6 +82,15 @@ function archPath(target: THREE.Path, cx: number, bottom: number, w: number, h: 
   target.absarc(cx, bottom + h - r, r, Math.PI, 0, true);
   target.lineTo(cx + r, bottom);
   target.lineTo(cx - r, bottom);
+}
+
+/** Maps a ShapeGeometry's world-space UVs into [0, 1] across the arch bounds. */
+function normalizeShapeUVs(geo: THREE.ShapeGeometry, minX: number, minY: number, w: number, h: number): void {
+  const uv = geo.getAttribute('uv') as THREE.BufferAttribute;
+  for (let i = 0; i < uv.count; i += 1) {
+    uv.setXY(i, (uv.getX(i) - minX) / w, (uv.getY(i) - minY) / h);
+  }
+  uv.needsUpdate = true;
 }
 
 export function buildHouse(options: HouseOptions): House {
@@ -347,7 +358,15 @@ export function buildHouse(options: HouseOptions): House {
   floor.receiveShadow = true;
   root.add(floor);
 
-  const cream2 = own(stdMat(PALETTE.cream, 0.95));
+  const plasterTex = own(createPlasterWallTexture());
+  plasterTex.repeat.set(2.4, 1.4);
+  const cream2 = own(
+    new THREE.MeshStandardMaterial({
+      map: plasterTex,
+      color: '#f8f0e4',
+      roughness: 0.92,
+    })
+  );
   const side = (x: number, outer: number) => {
     const mats = [0, 1, 2, 3, 4, 5].map((i) => (i === outer ? facadeMat : cream2));
     const m = shadowed(new THREE.Mesh(own(new THREE.BoxGeometry(0.3, FACADE_H, Math.abs(BACK_Z) + 0.3 - WALL_T)), mats));
@@ -364,8 +383,18 @@ export function buildHouse(options: HouseOptions): House {
   wainscot.position.set(0, 0.65, BACK_Z + 0.01);
   root.add(wainscot);
 
+  // dark walnut chair rail crowning the terracotta wainscot
+  const walnutMat = own(stdMat('#4c301f', 0.56));
+  const brassMat = own(stdMat('#d4a24c', 0.28, { metalness: 0.84 }));
+  const chairRail = shadowed(new THREE.Mesh(own(new THREE.BoxGeometry(FACADE_W - 0.6, 0.09, 0.1)), walnutMat));
+  chairRail.position.set(0, 1.32, BACK_Z + 0.05);
+  root.add(chairRail);
+
   let labArch: THREE.MeshStandardMaterial | null = null;
-  // vaulted niches on the back wall: the middle one is the doorway to the lab
+  const centerNicheTex = own(createNicheBackdropTexture(true));
+  const sideNicheTex = own(createNicheBackdropTexture(false));
+
+  // vaulted 3D niches on the back wall: extruded ochre moldings + cove-lit recessed plaster backdrops
   for (const [x, w, h] of [
     [0, 3.4, 4.9],
     [-4.4, 2.4, 3.9],
@@ -373,34 +402,52 @@ export function buildHouse(options: HouseOptions): House {
   ] as const) {
     const doorway = x === 0;
     const outlineShape = new THREE.Shape();
-    archPath(outlineShape, x, 1.3, w + 0.26, h + 0.13);
-    const outline = new THREE.Mesh(own(new THREE.ShapeGeometry(outlineShape, 32)), ochre);
-    outline.position.z = BACK_Z + 0.02;
+    archPath(outlineShape, x, 1.3, w + 0.28, h + 0.14);
+    const hole = new THREE.Path();
+    archPath(hole, x, 1.3, w, h);
+    outlineShape.holes.push(hole);
+    const frameGeo = own(
+      new THREE.ExtrudeGeometry(outlineShape, {
+        depth: 0.2,
+        bevelEnabled: true,
+        bevelThickness: 0.022,
+        bevelSize: 0.02,
+        bevelSegments: 2,
+        curveSegments: 28,
+      })
+    );
+    const outline = shadowed(new THREE.Mesh(frameGeo, ochre));
+    outline.position.z = BACK_Z + 0.01;
+
     const nicheShape = new THREE.Shape();
     archPath(nicheShape, x, 1.3, w, h);
+    const nicheGeo = own(new THREE.ShapeGeometry(nicheShape, 32));
+    normalizeShapeUVs(nicheGeo, x - w / 2, 1.3, w, h);
     const niche = new THREE.Mesh(
-      own(new THREE.ShapeGeometry(nicheShape, 32)),
+      nicheGeo,
       own(
         new THREE.MeshStandardMaterial({
-          color: doorway ? '#f0cf93' : PALETTE.creamDeep,
-          emissive: doorway ? '#f6c983' : '#000000',
-          emissiveIntensity: doorway ? 0.5 : 0,
-          roughness: 0.9,
+          map: doorway ? centerNicheTex : sideNicheTex,
+          color: '#ffffff',
+          emissive: doorway ? '#f5c77e' : '#f2d9b2',
+          emissiveIntensity: doorway ? 0.36 : 0.08,
+          roughness: 0.88,
         })
       )
     );
-    niche.position.z = BACK_Z + 0.03;
+    niche.position.z = BACK_Z + 0.025;
+    niche.receiveShadow = true;
     if (doorway) labArch = niche.material as THREE.MeshStandardMaterial;
     root.add(outline, niche);
   }
   root.add(createKitchen(BACK_Z));
 
-  // the sign hung in the middle arch: authentic CL monogram + italic "lab" + −12 °C plaque
+  // the sign hung in the middle arch: clean gold medallion with italic "lab"
   const labSign = new THREE.Mesh(
-    own(new THREE.CircleGeometry(0.68, 48)),
+    own(new THREE.CircleGeometry(0.66, 48)),
     own(new THREE.MeshBasicMaterial({ map: own(createLabPlaqueTexture()), transparent: true }))
   );
-  labSign.position.set(0, 2.95, BACK_Z + 0.06);
+  labSign.position.set(0, 2.96, BACK_Z + 0.06);
   root.add(labSign);
 
   // real Batel salon wall mural on the left interior plaster wall (visible during the walkthrough)
@@ -430,24 +477,93 @@ export function buildHouse(options: HouseOptions): House {
   wallSeal.position.set(FACADE_W / 2 - 0.32, 3.45, -4.3);
   root.add(wallSeal);
 
-  // shelves of cones in the side niches
+  // side niches: dark walnut credenza shelves with artisan cones, stacked kraft cups, espresso bar & greenery
   const waffle = createWaffleTextures();
   own(waffle.map);
   own(waffle.bump);
-  const coneMat = own(new THREE.MeshStandardMaterial({ map: waffle.map, bumpMap: waffle.bump, roughness: 0.8 }));
+  const coneMat = own(new THREE.MeshStandardMaterial({ map: waffle.map, bumpMap: waffle.bump, roughness: 0.78 }));
   const coneGeo = own(buildConeGeometry());
+  const kraftCupMat = own(stdMat('#d8b58a', 0.88));
+  const cupRimMat = own(stdMat('#f7efe4', 0.62));
+  const clocheGlassMat = own(
+    new THREE.MeshPhysicalMaterial({
+      color: '#ffffff',
+      roughness: 0.08,
+      transmission: 0.72,
+      transparent: true,
+      opacity: 0.34,
+      ior: 1.48,
+    })
+  );
+
   for (const s of [-1, 1]) {
-    const shelf = shadowed(new THREE.Mesh(own(new THREE.BoxGeometry(2.1, 0.08, 0.5)), own(stdMat(PALETTE.terracotta, 0.7))));
-    shelf.position.set(s * 4.4, 2.9, BACK_Z + 0.3);
-    root.add(shelf);
-    for (let k = 0; k < 4; k += 1) {
-      const c = new THREE.Mesh(coneGeo, coneMat);
-      c.scale.setScalar(0.17);
-      c.position.set(s * 4.4 - 0.75 + k * 0.5, 2.94, BACK_Z + 0.3);
-      c.castShadow = true;
-      root.add(c);
+    const shelf = shadowed(new THREE.Mesh(own(new RoundedBoxGeometry(2.18, 0.1, 0.58, 2, 0.02)), walnutMat));
+    shelf.position.set(s * 4.4, 2.86, BACK_Z + 0.32);
+    const lip = new THREE.Mesh(own(new THREE.BoxGeometry(2.14, 0.018, 0.02)), brassMat);
+    lip.position.set(s * 4.4, 2.86, BACK_Z + 0.61);
+    root.add(shelf, lip);
+  }
+
+  // Left niche (-4.4): stacked kraft Crema Lab gelato cups + brass waffle cone stand + glass pastry cloche
+  const cupBodyGeo = own(new THREE.CylinderGeometry(0.145, 0.11, 0.16, 20));
+  const cupRimGeo = own(new THREE.TorusGeometry(0.145, 0.012, 8, 20));
+  const stackPositions: ReadonlyArray<readonly [number, number, number]> = [
+    [-5.02, 4, BACK_Z + 0.34],
+    [-4.68, 3, BACK_Z + 0.42],
+  ];
+  for (const [sx, count, sz] of stackPositions) {
+    for (let k = 0; k < count; k += 1) {
+      const y = 2.99 + k * 0.095;
+      const cup = shadowed(new THREE.Mesh(cupBodyGeo, kraftCupMat));
+      cup.position.set(sx, y, sz);
+      const rim = new THREE.Mesh(cupRimGeo, cupRimMat);
+      rim.rotation.x = Math.PI / 2;
+      rim.position.set(sx, y + 0.08, sz);
+      root.add(cup, rim);
     }
   }
+
+  // Brass cone stand holding 3 crisp artisan waffle cones at natural angles
+  const standBase = shadowed(new THREE.Mesh(own(new THREE.CylinderGeometry(0.18, 0.21, 0.03, 20)), brassMat));
+  standBase.position.set(-4.18, 2.925, BACK_Z + 0.34);
+  const standPost = shadowed(new THREE.Mesh(own(new THREE.CylinderGeometry(0.016, 0.02, 0.34, 10)), brassMat));
+  standPost.position.set(-4.18, 3.09, BACK_Z + 0.34);
+  const standRing = new THREE.Mesh(own(new THREE.TorusGeometry(0.15, 0.012, 8, 24)), brassMat);
+  standRing.rotation.x = Math.PI / 2;
+  standRing.position.set(-4.18, 3.22, BACK_Z + 0.34);
+  root.add(standBase, standPost, standRing);
+  const coneOffsets: ReadonlyArray<readonly [number, number, number, number]> = [
+    [-0.07, 0.03, 0.09, 0.05],
+    [0.07, 0.02, -0.08, 0.04],
+    [0.0, -0.06, 0.02, -0.09],
+  ];
+  for (const [dx, dz, rz, rx] of coneOffsets) {
+    const c = new THREE.Mesh(coneGeo, coneMat);
+    c.scale.setScalar(0.165);
+    c.position.set(-4.18 + dx, 2.96, BACK_Z + 0.34 + dz);
+    c.rotation.set(rx, 0, rz);
+    c.castShadow = true;
+    root.add(c);
+  }
+
+  // Glass pastry cloche over a walnut pedestal on the right of the left niche
+  const pedestal = shadowed(new THREE.Mesh(own(new THREE.CylinderGeometry(0.24, 0.22, 0.04, 24)), walnutMat));
+  pedestal.position.set(-3.66, 2.93, BACK_Z + 0.36);
+  const dome = new THREE.Mesh(
+    own(new THREE.SphereGeometry(0.21, 24, 16, 0, Math.PI * 2, 0, Math.PI * 0.56)),
+    clocheGlassMat
+  );
+  dome.position.set(-3.66, 2.95, BACK_Z + 0.36);
+  const domeKnob = new THREE.Mesh(own(new THREE.SphereGeometry(0.028, 12, 10)), brassMat);
+  domeKnob.position.set(-3.66, 3.17, BACK_Z + 0.36);
+  root.add(pedestal, dome, domeKnob);
+
+  // Right niche (+4.4): authentic Italian stainless & brass espresso bar with stacked ceramic cups
+  root.add(createEspressoBar(4.4, 2.91, BACK_Z + 0.34));
+
+  // Trailing pothos greenery softly framing both outer niche ledges
+  root.add(createPothos(-5.32, 3.06, BACK_Z + 0.42, 401));
+  root.add(createPothos(5.32, 3.06, BACK_Z + 0.42, 409));
 
   // a wooden beam across the room, where the lamps hang from
   const beam = shadowed(new THREE.Mesh(own(new RoundedBoxGeometry(FACADE_W - 0.3, 0.26, 0.4, 2, 0.06)), wood));
@@ -507,6 +623,12 @@ export function buildHouse(options: HouseOptions): House {
       return m;
     },
   });
+  // dedicated warm raking showcase lights tucked inside the vitrine glass canopy so every gelato fold gleams
+  for (const vx of [-2.55, 0, 2.55]) {
+    const vitrineLight = new THREE.PointLight(0xfff3de, 1.9, 5.4, 1.75);
+    vitrineLight.position.set(vx, 2.24, 0.36);
+    inner.add(vitrineLight);
+  }
   inner.add(row.group);
   inner.updateMatrixWorld(true);
   // the tubs measured their own surface before the counter had moved: move them with it

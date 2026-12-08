@@ -256,3 +256,137 @@ export function createSalonMuralTexture(): THREE.CanvasTexture {
   tex.anisotropy = 8;
   return tex;
 }
+
+/**
+ * Warm Italian limewash / travertine plaster texture for the Batel salon walls.
+ */
+export function createPlasterWallTexture(): THREE.CanvasTexture {
+  const W = 512;
+  const H = 512;
+  const canvas = document.createElement('canvas');
+  canvas.width = W;
+  canvas.height = H;
+  const ctx = canvas.getContext('2d')!;
+
+  // Warm sand-plaster gradient (slightly deeper near floor and ceiling for architectural depth)
+  const bg = ctx.createLinearGradient(0, 0, 0, H);
+  bg.addColorStop(0, '#e3d3bc');
+  bg.addColorStop(0.45, '#efe2cf');
+  bg.addColorStop(1, '#dfd0b8');
+  ctx.fillStyle = bg;
+  ctx.fillRect(0, 0, W, H);
+
+  // Subtle limewash trowel clouds
+  for (let i = 0; i < 140; i += 1) {
+    const x = ((i * 73) % W);
+    const y = ((i * 137) % H);
+    const rx = 28 + ((i * 29) % 70);
+    const ry = 18 + ((i * 41) % 45);
+    const warm = i % 2 === 0;
+    const g = ctx.createRadialGradient(x, y, 2, x, y, rx);
+    g.addColorStop(0, warm ? 'rgba(190, 152, 112, 0.08)' : 'rgba(255, 249, 238, 0.1)');
+    g.addColorStop(1, 'rgba(239, 226, 207, 0)');
+    ctx.fillStyle = g;
+    ctx.beginPath();
+    ctx.ellipse(x, y, rx, ry, (i % 7) * 0.4, 0, Math.PI * 2);
+    ctx.fill();
+  }
+
+  const tex = new THREE.CanvasTexture(canvas);
+  tex.colorSpace = THREE.SRGBColorSpace;
+  tex.wrapS = THREE.RepeatWrapping;
+  tex.wrapT = THREE.RepeatWrapping;
+  tex.repeat.set(2, 1);
+  tex.anisotropy = 4;
+  return tex;
+}
+
+/**
+ * Recessed arched alcove backdrop with warm overhead cove-light glow and soft depth vignette.
+ */
+export function createNicheBackdropTexture(isCenter: boolean): THREE.CanvasTexture {
+  const W = 256;
+  const H = 384;
+  const canvas = document.createElement('canvas');
+  canvas.width = W;
+  canvas.height = H;
+  const ctx = canvas.getContext('2d')!;
+
+  // Deep warm architectural backdrop (richer amber-terracotta glow in center, warm travertine in side niches)
+  const baseGrad = ctx.createLinearGradient(0, 0, 0, H);
+  if (isCenter) {
+    baseGrad.addColorStop(0, '#c88c4b');
+    baseGrad.addColorStop(0.32, '#e2b574');
+    baseGrad.addColorStop(0.75, '#cfa064');
+    baseGrad.addColorStop(1, '#9c683d');
+  } else {
+    baseGrad.addColorStop(0, '#bfa484');
+    baseGrad.addColorStop(0.35, '#e2d0b6');
+    baseGrad.addColorStop(0.8, '#d2bca0');
+    baseGrad.addColorStop(1, '#a88c6c');
+  }
+  ctx.fillStyle = baseGrad;
+  ctx.fillRect(0, 0, W, H);
+
+  // Subtle vertical fluted plaster ribs for artisanal depth
+  ctx.fillStyle = 'rgba(72, 38, 18, 0.05)';
+  for (let x = 0; x < W; x += 12) {
+    ctx.fillRect(x, 0, 3, H);
+  }
+
+  // Warm cove spotlight pool at upper center of the arch
+  const glow = ctx.createRadialGradient(W * 0.5, H * 0.24, 10, W * 0.5, H * 0.28, W * 0.72);
+  glow.addColorStop(0, isCenter ? 'rgba(255, 240, 200, 0.55)' : 'rgba(255, 246, 224, 0.35)');
+  glow.addColorStop(1, 'rgba(255, 240, 200, 0)');
+  ctx.fillStyle = glow;
+  ctx.fillRect(0, 0, W, H);
+
+  // Soft recessed cavity shadow along the left & right inner edges of the arch
+  const sideAO = ctx.createLinearGradient(0, 0, W, 0);
+  sideAO.addColorStop(0, 'rgba(42, 18, 10, 0.34)');
+  sideAO.addColorStop(0.14, 'rgba(42, 18, 10, 0.06)');
+  sideAO.addColorStop(0.5, 'rgba(42, 18, 10, 0)');
+  sideAO.addColorStop(0.86, 'rgba(42, 18, 10, 0.06)');
+  sideAO.addColorStop(1, 'rgba(42, 18, 10, 0.34)');
+  ctx.fillStyle = sideAO;
+  ctx.fillRect(0, 0, W, H);
+
+  const tex = new THREE.CanvasTexture(canvas);
+  tex.colorSpace = THREE.SRGBColorSpace;
+  tex.anisotropy = 4;
+  return tex;
+}
+
+/**
+ * Horizontal brushed-brass & burgundy `crema lab` nameplate for the front of the vitrine cabinet.
+ */
+export function createCounterWordmarkPlaqueTexture(): THREE.CanvasTexture {
+  const W = 512;
+  const H = 128;
+  const canvas = document.createElement('canvas');
+  canvas.width = W;
+  canvas.height = H;
+  const ctx = canvas.getContext('2d')!;
+
+  ctx.fillStyle = '#47151b';
+  ctx.fillRect(0, 0, W, H);
+
+  ctx.strokeStyle = '#d8a64e';
+  ctx.lineWidth = 6;
+  ctx.strokeRect(5, 5, W - 10, H - 10);
+
+  ctx.strokeStyle = 'rgba(246, 232, 206, 0.35)';
+  ctx.lineWidth = 1.5;
+  ctx.strokeRect(14, 14, W - 28, H - 28);
+
+  ctx.fillStyle = '#f8ecd8';
+  ctx.textAlign = 'center';
+  ctx.textBaseline = 'middle';
+  ctx.font = '500 58px "Plus Jakarta Sans Variable", "Plus Jakarta Sans", sans-serif';
+  ctx.fillText('crema lab', W / 2, H / 2 - 4);
+
+  const tex = new THREE.CanvasTexture(canvas);
+  tex.colorSpace = THREE.SRGBColorSpace;
+  tex.anisotropy = 8;
+  return tex;
+}

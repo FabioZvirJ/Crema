@@ -2,7 +2,7 @@ import * as THREE from 'three';
 import { createShadowTexture } from '../textures';
 import { BASE_H, COUNTER_W, GLASS_TOP, PALETTE } from './palette';
 import { createFacadeTexture, createGlassGlintTexture } from './textures';
-import { createMonogramSealTexture } from './brandTextures';
+import { createCounterWordmarkPlaqueTexture } from './brandTextures';
 
 /**
  * The counter of the vitrine without its tubs: terracotta cabinet with the diamond relief, ochre
@@ -60,14 +60,14 @@ export function createCounter(disposables: Array<{ dispose(): void }>, glare = 1
   band.castShadow = true;
   out.add(body, kick, band);
 
-  // Crema Lab brass-and-cream CL medallion mounted on the front face of the cabinet
-  const sealTex = own(createMonogramSealTexture());
-  const seal = new THREE.Mesh(
-    own(new THREE.CircleGeometry(0.32, 40)),
-    own(new THREE.MeshStandardMaterial({ map: sealTex, transparent: true, roughness: 0.42, metalness: 0.12 }))
+  // Sleek horizontal burgundy & brass `crema lab` nameplate centered on the upper cabinet face
+  const plaqueTex = own(createCounterWordmarkPlaqueTexture());
+  const plaque = new THREE.Mesh(
+    own(new THREE.BoxGeometry(1.48, 0.36, 0.03)),
+    own(new THREE.MeshStandardMaterial({ map: plaqueTex, roughness: 0.32, metalness: 0.25 }))
   );
-  seal.position.set(0, 0.62, 0.96);
-  out.add(seal);
+  plaque.position.set(0, 0.72, 0.96);
+  out.add(plaque);
 
   // inner floor and back panel (hides the gelatiere's legs)
   const steel = new THREE.MeshStandardMaterial({ color: PALETTE.steel, roughness: 0.3, metalness: 0.85 });

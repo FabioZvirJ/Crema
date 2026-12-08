@@ -362,8 +362,9 @@ export class BatelScene {
     (this.scene.fog as THREE.Fog).color.copy(this.background);
 
     // sunlit threshold beam & drifting dust motes visible as you cross the arched doorway
-    const beamEnv = smooth(0.24, 0.46, p) * (1 - smooth(0.62, 0.86, p));
-    (this.house.sunbeam.material as THREE.MeshBasicMaterial).opacity = 0.24 * beamEnv * open;
+    // kept delicate so it never washes out the vitrine colors or left-side typography
+    const beamEnv = smooth(0.24, 0.46, p) * (1 - smooth(0.58, 0.78, p));
+    (this.house.sunbeam.material as THREE.MeshBasicMaterial).opacity = 0.08 * beamEnv * open;
     const moteEnv = smooth(0.3, 0.55, p) * (0.35 + 0.65 * open);
     (this.house.motes.material as THREE.PointsMaterial).opacity = 0.52 * moteEnv;
     if (!this.options.reducedMotion) {
