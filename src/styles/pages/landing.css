@@ -1768,27 +1768,30 @@ button.names-name:focus-visible {
   box-shadow: 0 8px 18px oklch(14% 0.04 24 / 0.24);
 }
 
-/* words on one side, the door standing on the floor on the other: the whole entrance in one screen */
+/* words on one side, the door standing on the floor on the other: balanced below the awning */
 .lab-door-grid {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
-  gap: clamp(2rem, 5vw, 5rem);
+  grid-template-columns: minmax(0, 1.08fr) auto;
+  justify-content: space-between;
+  gap: clamp(2rem, 4.5vw, 4.5rem);
   align-items: end;
-  padding-block-start: clamp(2rem, 6svh, 4.5rem);
+  max-inline-size: 74rem;
+  margin-inline: auto;
+  padding-block-start: clamp(3.75rem, 8svh, 5.75rem);
 }
 
 .lab-door-copy {
   align-self: center;
-  max-inline-size: 40rem;
-  padding-block-end: clamp(2rem, 6svh, 4.5rem);
+  max-inline-size: 36rem;
+  padding-block: clamp(0.75rem, 2svh, 1.5rem) clamp(2.5rem, 5svh, 4rem);
 }
 
 .lab-door .display-title {
-  font-size: min(var(--type-display-l), 12svh);
+  font-size: min(var(--type-display-l), 11.5svh);
 }
 
 .lab-door-eyebrow {
-  margin: 0 0 var(--space-4);
+  margin: 0 0 var(--space-3);
   font-family: var(--font-sans);
   font-size: var(--type-mark);
   font-weight: 600;
@@ -1806,7 +1809,7 @@ button.names-name:focus-visible {
 }
 
 .lab-door-text {
-  margin: var(--space-5) 0 var(--space-5);
+  margin: var(--space-4) 0 var(--space-4);
   max-inline-size: 30rem;
   font-size: var(--type-lead);
   line-height: 1.55;
@@ -1817,7 +1820,7 @@ button.names-name:focus-visible {
   display: flex;
   flex-wrap: wrap;
   gap: 0.4rem 0.9rem;
-  margin: 0 0 var(--space-6);
+  margin: 0 0 var(--space-5);
   padding: 0;
   list-style: none;
   font-size: 0.8rem;
@@ -1869,10 +1872,10 @@ button.names-name:focus-visible {
   position: relative;
   display: block;
   /* as wide as the screen height allows, so the door never runs off the bottom */
-  justify-self: center;
-  inline-size: min(28rem, 36vw, calc((100svh - 15rem) * 5 / 7));
+  justify-self: end;
+  inline-size: min(26rem, 34vw, calc((100svh - 14.5rem) * 5 / 7));
   min-inline-size: 15rem;
-  margin-block-start: 1.4rem;
+  margin-block-start: 0;
   color: inherit;
 }
 
@@ -1913,7 +1916,7 @@ button.names-name:focus-visible {
   }
 
   .lab-door-copy {
-    padding-block-end: 0;
+    padding-block: 0;
   }
 
   .lab-door-specs li + li::before {
