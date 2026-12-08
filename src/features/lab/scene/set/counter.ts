@@ -3,6 +3,7 @@ import { createShadowTexture } from '../textures';
 import { BASE_H, COUNTER_W, GLASS_TOP, PALETTE } from './palette';
 import { createFacadeTexture, createGlassGlintTexture } from './textures';
 import { createCounterWordmarkPlaqueTexture } from './brandTextures';
+import { loadPbrTexture } from '../pbrAssets';
 
 /**
  * The counter of the vitrine without its tubs: terracotta cabinet with the diamond relief, ochre
@@ -79,19 +80,34 @@ export function createCounter(disposables: Array<{ dispose(): void }>, glare = 1
   );
   back.position.set(0, (BASE_H + GLASS_TOP) / 2, -0.95);
   back.receiveShadow = true;
-  // the ledge on top, where the gelato is served: honed travertine with a brushed brass lip
+  // the ledge on top, where the gelato is served: honed photographic travertine with brushed brass lip & chrome glass hinges
+  const travertineTex = own(loadPbrTexture('travertine_marble.jpg', 3.4, 0.6));
   const ledge = new THREE.Mesh(
     new THREE.BoxGeometry(COUNTER_W, 0.07, 0.75),
-    new THREE.MeshStandardMaterial({ color: '#f6ede0', roughness: 0.28, metalness: 0.04 })
+    new THREE.MeshStandardMaterial({
+      map: travertineTex,
+      bumpMap: travertineTex,
+      bumpScale: 0.01,
+      color: '#f8f0e4',
+      roughness: 0.24,
+      metalness: 0.04,
+    })
   );
   ledge.position.set(0, GLASS_TOP, -0.6);
   ledge.castShadow = true;
   ledge.receiveShadow = true;
   const brassTrim = new THREE.Mesh(
     new THREE.BoxGeometry(COUNTER_W + 0.02, 0.022, 0.03),
-    new THREE.MeshStandardMaterial({ color: '#d4a24c', roughness: 0.28, metalness: 0.78 })
+    new THREE.MeshStandardMaterial({ color: '#d4a24c', roughness: 0.22, metalness: 0.88 })
   );
   brassTrim.position.set(0, GLASS_TOP + 0.026, -0.225);
+  const chromeMat = own(new THREE.MeshStandardMaterial({ color: '#f6f5f2', roughness: 0.1, metalness: 0.96 }));
+  for (const hx of [-half + 0.35, -1.8, 1.8, half - 0.35]) {
+    const hinge = new THREE.Mesh(own(new THREE.CylinderGeometry(0.022, 0.022, 0.09, 14)), chromeMat);
+    hinge.rotation.z = Math.PI / 2;
+    hinge.position.set(hx, GLASS_TOP - 0.02, -0.22);
+    out.add(hinge);
+  }
   // Warm interior showcase LED strip tucked under the canopy front lip
   const vitrineLed = new THREE.Mesh(
     new THREE.BoxGeometry(COUNTER_W - 0.36, 0.018, 0.024),

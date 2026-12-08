@@ -11,10 +11,9 @@ import { createFacadeTexture, createSweepTexture } from '@/features/lab/scene/se
 import {
   createMonogramSealTexture,
   createNicheBackdropTexture,
-  createPlasterWallTexture,
   createSalonMuralTexture,
-  createZelligeTileTexture,
 } from '@/features/lab/scene/set/brandTextures';
+import { loadPbrTexture } from '@/features/lab/scene/pbrAssets';
 import { createTubRow, type Tub } from '@/features/lab/scene/set/tubs';
 import {
   createCrystalNormal,
@@ -358,13 +357,14 @@ export function buildHouse(options: HouseOptions): House {
   floor.receiveShadow = true;
   root.add(floor);
 
-  const plasterTex = own(createPlasterWallTexture());
-  plasterTex.repeat.set(2.4, 1.4);
+  const plasterTex = own(loadPbrTexture('plaster_venetian.jpg', 2.2, 1.4, options.onTexture));
   const cream2 = own(
     new THREE.MeshStandardMaterial({
       map: plasterTex,
-      color: '#f8f0e4',
-      roughness: 0.92,
+      bumpMap: plasterTex,
+      bumpScale: 0.015,
+      color: '#fbf4ea',
+      roughness: 0.9,
     })
   );
   const side = (x: number, outer: number) => {
@@ -383,15 +383,25 @@ export function buildHouse(options: HouseOptions): House {
   wainscot.position.set(0, 0.65, BACK_Z + 0.01);
   root.add(wainscot);
 
-  // dark walnut chair rail crowning the terracotta wainscot
-  const walnutMat = own(stdMat('#4c301f', 0.56));
-  const brassMat = own(stdMat('#d4a24c', 0.28, { metalness: 0.84 }));
+  // dark walnut chair rail crowning the terracotta wainscot (photographic walnut PBR map)
+  const walnutTex = own(loadPbrTexture('walnut_wood.jpg', 3.5, 1, options.onTexture));
+  const walnutMat = own(
+    new THREE.MeshStandardMaterial({
+      map: walnutTex,
+      bumpMap: walnutTex,
+      bumpScale: 0.012,
+      color: '#9e785e',
+      roughness: 0.42,
+      metalness: 0.06,
+    })
+  );
+  const brassMat = own(stdMat('#d4a24c', 0.22, { metalness: 0.88 }));
   const chairRail = shadowed(new THREE.Mesh(own(new THREE.BoxGeometry(FACADE_W - 0.6, 0.09, 0.1)), walnutMat));
   chairRail.position.set(0, 1.32, BACK_Z + 0.05);
   root.add(chairRail);
 
   let labArch: THREE.MeshStandardMaterial | null = null;
-  const centerNicheTex = own(createZelligeTileTexture());
+  const centerNicheTex = own(loadPbrTexture('zellige_cream.jpg', 1.6, 2.2, options.onTexture));
   const sideNicheTex = own(createNicheBackdropTexture(false));
 
   // dark walnut crown molding across the top of the back wall
@@ -399,7 +409,7 @@ export function buildHouse(options: HouseOptions): House {
   crownMolding.position.set(0, FACADE_H - 0.12, BACK_Z + 0.08);
   root.add(crownMolding);
 
-  // vaulted 3D niches on the back wall: extruded ochre moldings + glazed zellige center & travertine side niches
+  // vaulted 3D niches on the back wall: extruded ochre moldings + glazed photographic zellige center & travertine side niches
   for (const [x, w, h] of [
     [0, 3.4, 4.9],
     [-4.4, 2.4, 3.9],
@@ -433,11 +443,13 @@ export function buildHouse(options: HouseOptions): House {
       own(
         new THREE.MeshStandardMaterial({
           map: doorway ? centerNicheTex : sideNicheTex,
+          bumpMap: doorway ? centerNicheTex : undefined,
+          bumpScale: doorway ? 0.018 : 0,
           color: '#ffffff',
           emissive: doorway ? '#ffd69a' : '#f2d9b2',
-          emissiveIntensity: doorway ? 0.18 : 0.06,
-          roughness: doorway ? 0.34 : 0.86,
-          metalness: doorway ? 0.06 : 0,
+          emissiveIntensity: doorway ? 0.14 : 0.06,
+          roughness: doorway ? 0.24 : 0.86,
+          metalness: doorway ? 0.08 : 0,
         })
       )
     );
@@ -448,17 +460,35 @@ export function buildHouse(options: HouseOptions): House {
   }
   root.add(createKitchen(BACK_Z));
 
-  // fluted travertine pilasters + warm brass globe wall sconces flanking the central arch
-  const interiorPilasterMat = own(stdMat('#ece0ce', 0.72));
+  // sculpted 3D fluted travertine pilasters + warm brass globe wall sconces flanking the central arch
+  const travertineTex = own(loadPbrTexture('travertine_marble.jpg', 0.6, 3.2, options.onTexture));
+  const interiorPilasterMat = own(
+    new THREE.MeshStandardMaterial({
+      map: travertineTex,
+      bumpMap: travertineTex,
+      bumpScale: 0.014,
+      color: '#f5ebdc',
+      roughness: 0.42,
+      metalness: 0.04,
+    })
+  );
+  const fluteMat = own(stdMat('#d8c8b2', 0.62));
+  const fluteGeo = own(new THREE.CylinderGeometry(0.022, 0.022, 4.5, 10));
   for (const px of [-2.45, 2.45]) {
-    const shaft = shadowed(new THREE.Mesh(own(new THREE.BoxGeometry(0.42, 4.95, 0.16)), interiorPilasterMat));
-    shaft.position.set(px, 3.82, BACK_Z + 0.08);
-    const cap = shadowed(new THREE.Mesh(own(new THREE.BoxGeometry(0.52, 0.12, 0.22)), brassMat));
-    cap.position.set(px, 6.32, BACK_Z + 0.1);
-    const base = shadowed(new THREE.Mesh(own(new THREE.BoxGeometry(0.5, 0.14, 0.2)), walnutMat));
-    base.position.set(px, 1.38, BACK_Z + 0.1);
+    const shaft = shadowed(new THREE.Mesh(own(new THREE.BoxGeometry(0.46, 4.95, 0.18)), interiorPilasterMat));
+    shaft.position.set(px, 3.82, BACK_Z + 0.09);
+    // 4 sculpted architectural flutes carved down the front face of each travertine pilaster
+    for (const fx of [-0.14, -0.048, 0.048, 0.14]) {
+      const flute = new THREE.Mesh(fluteGeo, fluteMat);
+      flute.position.set(px + fx, 3.82, BACK_Z + 0.185);
+      root.add(flute);
+    }
+    const cap = shadowed(new THREE.Mesh(own(new THREE.BoxGeometry(0.56, 0.13, 0.24)), brassMat));
+    cap.position.set(px, 6.32, BACK_Z + 0.11);
+    const base = shadowed(new THREE.Mesh(own(new THREE.BoxGeometry(0.54, 0.15, 0.22)), walnutMat));
+    base.position.set(px, 1.38, BACK_Z + 0.11);
     root.add(shaft, cap, base);
-    root.add(createWallSconce(px, 3.95, BACK_Z + 0.18));
+    root.add(createWallSconce(px, 3.95, BACK_Z + 0.2));
   }
 
   // real Batel salon wall mural on the left interior plaster wall (visible during the walkthrough)

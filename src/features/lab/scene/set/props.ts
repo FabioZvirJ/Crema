@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import { mulberry32 } from '../textures';
+import { loadOptionalGlb, loadPbrTexture } from '../pbrAssets';
 import { PALETTE } from './palette';
 
 /**
@@ -9,8 +10,16 @@ import { PALETTE } from './palette';
  */
 export function createKitchen(wallZ: number, shelves: ReadonlyArray<number> = [3.75, 4.55]): THREE.Group {
   const out = new THREE.Group();
-  const walnutMat = new THREE.MeshStandardMaterial({ color: '#5c361e', roughness: 0.48, metalness: 0.06 });
-  const brassMat = new THREE.MeshStandardMaterial({ color: '#d4a24c', roughness: 0.26, metalness: 0.84 });
+  const walnutTex = loadPbrTexture('walnut_wood.jpg', 2.2, 1);
+  const walnutMat = new THREE.MeshStandardMaterial({
+    map: walnutTex,
+    bumpMap: walnutTex,
+    bumpScale: 0.012,
+    color: '#9e785e',
+    roughness: 0.42,
+    metalness: 0.06,
+  });
+  const brassMat = new THREE.MeshStandardMaterial({ color: '#d4a24c', roughness: 0.22, metalness: 0.88 });
   const corkMat = new THREE.MeshStandardMaterial({ color: '#b58453', roughness: 0.85 });
   const ceramicOlive = new THREE.MeshStandardMaterial({ color: '#8f9963', roughness: 0.34 });
   const ceramicCream = new THREE.MeshStandardMaterial({ color: '#f3e9d8', roughness: 0.32 });
@@ -106,7 +115,15 @@ export function createKitchen(wallZ: number, shelves: ReadonlyArray<number> = [3
 
   // Lower travertine marble tasting ledge below the shelves with artisanal syrup decanters
   const lowY = (shelves[0] ?? 3.75) - 0.92;
-  const travertine = new THREE.MeshStandardMaterial({ color: '#efe3d1', roughness: 0.34, metalness: 0.04 });
+  const travTex = loadPbrTexture('travertine_marble.jpg', 2.4, 0.8);
+  const travertine = new THREE.MeshStandardMaterial({
+    map: travTex,
+    bumpMap: travTex,
+    bumpScale: 0.01,
+    color: '#f5ece0',
+    roughness: 0.28,
+    metalness: 0.04,
+  });
   const ledge = new THREE.Mesh(new THREE.BoxGeometry(2.86, 0.09, 0.48), travertine);
   ledge.position.set(0, lowY, wallZ + 0.26);
   ledge.castShadow = true;
@@ -194,55 +211,104 @@ export function createWallSconce(x: number, y: number, z: number): THREE.Group {
 }
 
 /**
- * Artisan Italian espresso station (stainless & brass espresso machine + stacked ceramic cups)
- * for the right side niche of the Batel house.
+ * Artisan Italian espresso station (La Marzocco-inspired polished stainless & walnut machine
+ * with dual brass groupheads, pressure gauges, curved steam wands, drip tray grate, porcelain cups
+ * & saucers). Automatically upgrades to `public/models/espresso-machine.glb` if present.
  */
 export function createEspressoBar(x: number, y: number, z: number): THREE.Group {
   const out = new THREE.Group();
   out.position.set(x, y, z);
 
-  const steel = new THREE.MeshStandardMaterial({ color: '#e6e4e0', roughness: 0.24, metalness: 0.82 });
-  const darkSteel = new THREE.MeshStandardMaterial({ color: '#332722', roughness: 0.42, metalness: 0.55 });
-  const brass = new THREE.MeshStandardMaterial({ color: '#d4a24c', roughness: 0.25, metalness: 0.85 });
-  const walnut = new THREE.MeshStandardMaterial({ color: '#6b3f24', roughness: 0.52 });
-  const oliveCup = new THREE.MeshStandardMaterial({ color: '#8f9963', roughness: 0.34 });
-  const creamCup = new THREE.MeshStandardMaterial({ color: '#f3e9d8', roughness: 0.32 });
+  const procedural = new THREE.Group();
+  out.add(procedural);
 
-  // Espresso machine main body & side panels
-  const base = new THREE.Mesh(new THREE.BoxGeometry(0.92, 0.14, 0.54), darkSteel);
-  base.position.set(0, 0.07, 0);
+  const walnutTex = loadPbrTexture('walnut_wood.jpg', 1, 1);
+  const steel = new THREE.MeshStandardMaterial({ color: '#f0eee9', roughness: 0.14, metalness: 0.92 });
+  const chrome = new THREE.MeshStandardMaterial({ color: '#f8f7f5', roughness: 0.08, metalness: 0.96 });
+  const darkSteel = new THREE.MeshStandardMaterial({ color: '#2b221e', roughness: 0.38, metalness: 0.6 });
+  const brass = new THREE.MeshStandardMaterial({ color: '#d8a64e', roughness: 0.2, metalness: 0.9 });
+  const walnut = new THREE.MeshStandardMaterial({ map: walnutTex, color: '#8f674b', roughness: 0.44 });
+  const oliveCup = new THREE.MeshStandardMaterial({ color: '#8f9963', roughness: 0.24 });
+  const creamCup = new THREE.MeshStandardMaterial({ color: '#f6efe4', roughness: 0.22 });
+  const dialFace = new THREE.MeshStandardMaterial({ color: '#faf3e6', roughness: 0.35 });
+
+  // Drip tray base + brushed chrome drip grate slats
+  const base = new THREE.Mesh(new THREE.BoxGeometry(0.96, 0.13, 0.56), darkSteel);
+  base.position.set(0, 0.065, 0.02);
   base.castShadow = true;
-  const backBody = new THREE.Mesh(new THREE.BoxGeometry(0.9, 0.56, 0.28), steel);
-  backBody.position.set(0, 0.42, -0.11);
+  const dripGrate = new THREE.Mesh(new THREE.BoxGeometry(0.86, 0.016, 0.22), chrome);
+  dripGrate.position.set(0, 0.138, 0.17);
+  procedural.add(base, dripGrate);
+
+  // Main stainless chassis + walnut wood side panels
+  const backBody = new THREE.Mesh(new THREE.BoxGeometry(0.92, 0.56, 0.3), steel);
+  backBody.position.set(0, 0.41, -0.1);
   backBody.castShadow = true;
-  const hood = new THREE.Mesh(new THREE.BoxGeometry(0.92, 0.15, 0.48), steel);
-  hood.position.set(0, 0.64, -0.02);
+  for (const sx of [-0.47, 0.47]) {
+    const sidePanel = new THREE.Mesh(new THREE.BoxGeometry(0.032, 0.54, 0.46), walnut);
+    sidePanel.position.set(sx, 0.41, -0.02);
+    sidePanel.castShadow = true;
+    procedural.add(sidePanel);
+  }
+  const hood = new THREE.Mesh(new THREE.BoxGeometry(0.94, 0.16, 0.48), steel);
+  hood.position.set(0, 0.64, -0.01);
   hood.castShadow = true;
-  const brassRail = new THREE.Mesh(new THREE.BoxGeometry(0.88, 0.03, 0.03), brass);
-  brassRail.position.set(0, 0.74, 0.19);
 
-  // Two brass groupheads + walnut portafilter handles
-  for (const gx of [-0.22, 0.22]) {
-    const head = new THREE.Mesh(new THREE.CylinderGeometry(0.07, 0.065, 0.1, 16), brass);
-    head.position.set(gx, 0.52, 0.12);
-    const handle = new THREE.Mesh(new THREE.CylinderGeometry(0.022, 0.018, 0.24, 10), walnut);
-    handle.rotation.x = Math.PI / 2 + 0.18;
-    handle.position.set(gx, 0.44, 0.26);
-    out.add(head, handle);
+  // Brass cup-warmer guard rails on top
+  const brassRailFront = new THREE.Mesh(new THREE.CylinderGeometry(0.011, 0.011, 0.88, 10), brass);
+  brassRailFront.rotation.z = Math.PI / 2;
+  brassRailFront.position.set(0, 0.76, 0.19);
+  for (const px of [-0.42, 0, 0.42]) {
+    const post = new THREE.Mesh(new THREE.CylinderGeometry(0.012, 0.012, 0.06, 10), brass);
+    post.position.set(px, 0.73, 0.19);
+    procedural.add(post);
+  }
+  procedural.add(backBody, hood, brassRailFront);
+
+  // Dual brass pressure gauges on the front fascia
+  for (const dx of [-0.33, 0.33]) {
+    const bezel = new THREE.Mesh(new THREE.CylinderGeometry(0.042, 0.042, 0.02, 20), brass);
+    bezel.rotation.x = Math.PI / 2;
+    bezel.position.set(dx, 0.635, 0.235);
+    const face = new THREE.Mesh(new THREE.CircleGeometry(0.034, 18), dialFace);
+    face.position.set(dx, 0.635, 0.246);
+    procedural.add(bezel, face);
   }
 
-  // Stacked olive & cream ceramic espresso cups warming on top
+  // Two brass groupheads + walnut-handled portafilters + curved chrome steam wands
+  for (const gx of [-0.19, 0.19]) {
+    const head = new THREE.Mesh(new THREE.CylinderGeometry(0.072, 0.064, 0.11, 20), brass);
+    head.position.set(gx, 0.51, 0.12);
+    const basket = new THREE.Mesh(new THREE.CylinderGeometry(0.066, 0.056, 0.065, 20), chrome);
+    basket.position.set(gx, 0.44, 0.12);
+    const handle = new THREE.Mesh(new THREE.CylinderGeometry(0.021, 0.016, 0.24, 12), walnut);
+    handle.rotation.x = Math.PI / 2 + 0.16;
+    handle.position.set(gx, 0.42, 0.27);
+    procedural.add(head, basket, handle);
+  }
+  for (const wx of [-0.36, 0.36]) {
+    const wand = new THREE.Mesh(new THREE.CylinderGeometry(0.008, 0.009, 0.28, 10), chrome);
+    wand.position.set(wx, 0.4, 0.14);
+    wand.rotation.set(0.24, 0, wx < 0 ? 0.16 : -0.16);
+    const tip = new THREE.Mesh(new THREE.CylinderGeometry(0.013, 0.011, 0.025, 10), brass);
+    tip.position.set(wx + (wx < 0 ? -0.022 : 0.022), 0.27, 0.175);
+    procedural.add(wand, tip);
+  }
+
+  // Porcelain espresso cups with saucers warming on top
   for (let i = 0; i < 4; i += 1) {
-    const cup = new THREE.Mesh(
-      new THREE.CylinderGeometry(0.068, 0.056, 0.095, 16),
-      i % 2 === 0 ? oliveCup : creamCup
-    );
-    cup.position.set(-0.27 + i * 0.18, 0.765, -0.02);
+    const cx = -0.27 + i * 0.18;
+    const mat = i % 2 === 0 ? oliveCup : creamCup;
+    const saucer = new THREE.Mesh(new THREE.CylinderGeometry(0.082, 0.055, 0.016, 18), mat);
+    saucer.position.set(cx, 0.728, -0.02);
+    const cup = new THREE.Mesh(new THREE.CylinderGeometry(0.064, 0.05, 0.095, 18), mat);
+    cup.position.set(cx, 0.782, -0.02);
     cup.castShadow = true;
-    out.add(cup);
+    procedural.add(saucer, cup);
   }
 
-  out.add(base, backBody, hood, brassRail);
+  // Optional custom Blender GLB drop-in support (`public/models/espresso-machine.glb`)
+  loadOptionalGlb('espresso-machine.glb', out, procedural, { scale: 1 });
   return out;
 }
 

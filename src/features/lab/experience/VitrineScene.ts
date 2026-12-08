@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import { getFlavorLook } from '../scene/flavorLook';
 import { createStudioEnvironment } from '../scene/studio';
+import { loadPbrTexture, loadSalonHDRI } from '../scene/pbrAssets';
 import { createGelatoMaterial } from '../scene/gelatoMaterial';
 import {
   BALL_CENTER,
@@ -35,7 +36,7 @@ import { FrameBudget } from '../scene/frameBudget';
 import { createKitchen, createLamps, createPothos, createWallSconce } from '../scene/set/props';
 import { createCounter, createGlassSweep } from '../scene/set/counter';
 import { createSweepTexture } from '../scene/set/textures';
-import { createNicheBackdropTexture, createZelligeTileTexture } from '../scene/set/brandTextures';
+import { createNicheBackdropTexture } from '../scene/set/brandTextures';
 import { createTubRow, type Tub } from '../scene/set/tubs';
 import { createColdMist, createPuffTexture, type ColdMist } from '../scene/set/mist';
 import { serveDuration, servePose } from './serveMotion';
@@ -129,18 +130,26 @@ export class VitrineScene {
   private running = false;
   private lastFrame = 0;
   private lastLayout = '';
+  private cancelHdri: (() => void) | null = null;
 
   constructor(canvas: HTMLCanvasElement, options: VitrineSceneOptions) {
     this.options = options;
     this.renderer = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: false });
     this.renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 1.75));
-    this.renderer.toneMapping = THREE.NeutralToneMapping;
+    this.renderer.toneMapping = THREE.ACESFilmicToneMapping;
+    this.renderer.toneMappingExposure = 1.04;
     this.renderer.shadowMap.enabled = true;
     this.renderer.shadowMap.type = THREE.PCFShadowMap;
 
     this.scene.background = new THREE.Color(PALETTE.cream);
     this.scene.environment = createStudioEnvironment(this.renderer);
-    this.scene.environmentIntensity = 0.42;
+    this.scene.environmentIntensity = 0.58;
+    this.cancelHdri = loadSalonHDRI(this.renderer, (envMap) => {
+      const prev = this.scene.environment;
+      this.scene.environment = envMap;
+      prev?.dispose();
+      if (!this.running) this.render();
+    });
     this.scene.fog = new THREE.Fog(PALETTE.cream, 28, 52);
 
     this.buildLights();
@@ -320,6 +329,7 @@ export class VitrineScene {
 
   dispose(): void {
     this.stop();
+    this.cancelHdri?.();
     const canvas = this.renderer.domElement;
     canvas.removeEventListener('pointermove', this.handlePointerMove);
     canvas.removeEventListener('pointerleave', this.handlePointerLeave);
@@ -726,7 +736,9 @@ export class VitrineScene {
       shape.lineTo(-r, 0);
       return shape;
     };
-    const centerNicheTex = this.own(createZelligeTileTexture());
+    const centerNicheTex = this.own(loadPbrTexture('zellige_cream.jpg', 1.6, 2.2, () => {
+      if (!this.running) this.render();
+    }));
     const sideNicheTex = this.own(createNicheBackdropTexture(false));
     for (const [x, w, h] of [
       [0, 3.4, 4.9],
@@ -765,11 +777,13 @@ export class VitrineScene {
         this.own(
           new THREE.MeshStandardMaterial({
             map: doorway ? centerNicheTex : sideNicheTex,
+            bumpMap: doorway ? centerNicheTex : undefined,
+            bumpScale: doorway ? 0.018 : 0,
             color: '#ffffff',
             emissive: doorway ? '#ffd69a' : '#f2d9b2',
-            emissiveIntensity: doorway ? 0.18 : 0.06,
-            roughness: doorway ? 0.34 : 0.86,
-            metalness: doorway ? 0.06 : 0,
+            emissiveIntensity: doorway ? 0.14 : 0.06,
+            roughness: doorway ? 0.24 : 0.86,
+            metalness: doorway ? 0.08 : 0,
           })
         )
       );

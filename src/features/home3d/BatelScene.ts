@@ -2,6 +2,7 @@ import * as THREE from 'three';
 import { springTo, type Spring } from '@/features/lab/scene/math';
 import { FrameBudget } from '@/features/lab/scene/frameBudget';
 import { createStudioEnvironment } from '@/features/lab/scene/studio';
+import { loadSalonHDRI } from '@/features/lab/scene/pbrAssets';
 import { buildHouse, type House } from './house';
 import { Post } from './post';
 import { actAt, cameraAt, lampGlowAt } from './journey';
@@ -39,6 +40,7 @@ export class BatelScene {
   private readonly scene = new THREE.Scene();
   private readonly camera = new THREE.PerspectiveCamera(30, 1, 0.5, 120);
   private readonly disposables: Array<{ dispose(): void }> = [];
+  private cancelHdri: (() => void) | null = null;
   private readonly house: House;
   private readonly key: THREE.DirectionalLight;
   private readonly fill: THREE.DirectionalLight;
@@ -76,6 +78,12 @@ export class BatelScene {
 
     this.scene.environment = createStudioEnvironment(this.renderer);
     this.scene.environmentIntensity = 0.5;
+    this.cancelHdri = loadSalonHDRI(this.renderer, (envMap) => {
+      const prev = this.scene.environment;
+      this.scene.environment = envMap;
+      prev?.dispose();
+      if (!this.running) this.render();
+    });
     this.background.copy(DAY_SKY);
     this.scene.background = this.background;
     this.scene.fog = new THREE.Fog(DAY_SKY.clone(), 40, 95);
@@ -225,6 +233,7 @@ export class BatelScene {
 
   dispose(): void {
     this.stop();
+    this.cancelHdri?.();
     this.post?.dispose();
     this.scene.traverse((object) => {
       const mesh = object as THREE.Mesh;
