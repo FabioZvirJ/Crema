@@ -151,12 +151,14 @@ function moundGeometry(seed: number): THREE.BufferGeometry {
         moundHeight(x, z + e, seed) +
         moundHeight(x, z - e, seed)) /
       4;
-    // positive where the surface sits below its neighbours (a hollow)
-    const hollow = Math.max(0, Math.min(1, (around - h) * 90));
-    const ao = 1 - 0.24 * hollow;
-    colors[i * 3] = ao;
-    colors[i * 3 + 1] = ao;
-    colors[i * 3 + 2] = ao;
+    // Warm subsurface-style occlusion: hollows deepen richly instead of turning muddy grey,
+    // while spatula crests lift slightly so every fold reads creamy and appetizing.
+    const hollow = Math.max(0, Math.min(1, (around - h) * 95));
+    const ridge = Math.max(0, Math.min(1, (h - around) * 70));
+    const lift = 1 + 0.045 * ridge;
+    colors[i * 3] = Math.min(1.06, lift * (1 - 0.2 * hollow));
+    colors[i * 3 + 1] = Math.min(1.05, lift * (1 - 0.25 * hollow));
+    colors[i * 3 + 2] = Math.min(1.03, lift * (1 - 0.32 * hollow));
   }
   geo.setAttribute('color', new THREE.BufferAttribute(colors, 3));
   return geo;

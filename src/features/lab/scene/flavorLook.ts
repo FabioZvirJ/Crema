@@ -37,41 +37,45 @@ const DEFAULT_LOOK: FlavorLook = {
 
 const FLAVOR_LOOKS: Readonly<Record<string, FlavorLook>> = Object.freeze({
   pistacchio: {
-    // real pistachio gelato is an olive, nutty green, never mint
-    base: '#a0ad74',
-    light: '#bcc78f',
-    dark: '#7f8e50',
+    // real roasted pistachio gelato: warm olive-cream with richer roasted pistachio ribbons
+    base: '#9eac6c',
+    light: '#c1cf8e',
+    dark: '#768646',
+    swirl: '#6d7f38',
     bits: [
-      { color: '#74843f', count: 70, size: [1.2, 2.6], shape: 'dot' },
-      { color: '#c4b27a', count: 16, size: [2, 3.6], shape: 'chunk' },
-      { color: '#55652c', count: 26, size: [1.2, 2.4], shape: 'dot' },
+      { color: '#6b7d35', count: 80, size: [1.2, 2.8], shape: 'dot' },
+      { color: '#cab778', count: 22, size: [2, 3.8], shape: 'chunk' },
+      { color: '#4d5d25', count: 30, size: [1.2, 2.4], shape: 'dot' },
     ],
   },
   cioccolato: {
-    base: '#6b3d26',
-    light: '#835033',
-    dark: '#4d2a19',
+    base: '#61341e',
+    light: '#7e492c',
+    dark: '#3e1e10',
+    swirl: '#2e1409',
     bits: [
-      { color: '#3a1d10', count: 70, size: [1.5, 3.2], shape: 'dot' },
-      { color: '#8f5b3b', count: 40, size: [1.5, 3], shape: 'dot' },
+      { color: '#2b1309', count: 75, size: [1.5, 3.4], shape: 'dot' },
+      { color: '#8f5938', count: 42, size: [1.5, 3], shape: 'dot' },
     ],
   },
   'frutas-vermelhas': {
     base: '#9c2d49',
-    light: '#b94c67',
-    dark: '#721b33',
+    light: '#bd506c',
+    dark: '#6e1830',
+    swirl: '#650f27',
     bits: [
-      { color: '#541229', count: 110, size: [1, 2.0], shape: 'dot' },
-      { color: '#d46a84', count: 24, size: [2.2, 3.8], shape: 'chunk' },
+      { color: '#4d0e23', count: 110, size: [1, 2.1], shape: 'dot' },
+      { color: '#d8708a', count: 28, size: [2.2, 3.8], shape: 'chunk' },
     ],
   },
   nocciolotto: {
-    base: '#bf9468',
-    light: '#d1a87c',
-    dark: '#a67b52',
+    base: '#bc8d5e',
+    light: '#d4a97a',
+    dark: '#966940',
+    swirl: '#6f4220',
     bits: [
-      { color: '#e6cea6', count: 58, size: [2.5, 4.6], shape: 'chunk' },
-      { color: '#7a4f2c', count: 60, size: [1.5, 3], shape: 'dot' },
+      { color: '#e8cfa6', count: 64, size: [2.5, 4.6], shape: 'chunk' },
+      { color: '#6f4321', count: 64, size: [1.5, 3], shape: 'dot' },
     ],
   },
   'cuca-doce-de-leite': {
@@ -102,9 +106,10 @@ const FLAVOR_LOOKS: Readonly<Record<string, FlavorLook>> = Object.freeze({
     swirl: '#a8692e',
   },
   'creme-de-la-crema': {
-    base: '#f5e3a8',
-    light: '#fbefc8',
-    dark: '#dcc581',
+    base: '#f4df9e',
+    light: '#fcf2ce',
+    dark: '#d6ba70',
+    swirl: '#d1973c',
   },
   'milho-doro': {
     base: '#f2d675',

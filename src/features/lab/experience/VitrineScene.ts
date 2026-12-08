@@ -604,11 +604,10 @@ export class VitrineScene {
   }
 
   private buildLights(): void {
-    // a near-neutral key and a slightly cool fill: the lamps alone bring the warmth, so the room has
-    // warm and cool in it instead of orange light on orange walls
-    const key = new THREE.DirectionalLight(0xfff4ea, 2.7);
-    key.position.set(-5, 9, 7);
-    key.target.position.set(0, 1.5, -0.5);
+    // Food-photography lighting: angled warm key + crisp back-rim to sculpt every gelato fold
+    const key = new THREE.DirectionalLight(0xfff1de, 2.85);
+    key.position.set(-6.5, 8.2, 5.2);
+    key.target.position.set(0, 1.5, -0.4);
     key.castShadow = true;
     key.shadow.mapSize.set(2048, 2048);
     const cam = key.shadow.camera;
@@ -620,19 +619,17 @@ export class VitrineScene {
     cam.far = 30;
     key.shadow.bias = -0.0004;
     key.shadow.normalBias = 0.03;
-    const fill = new THREE.DirectionalLight(0xe2e8ff, 0.6);
-    fill.position.set(6, 4, 5);
-    const rim = new THREE.DirectionalLight(0xfff3e0, 1.35);
-    rim.position.set(2, 6, -6);
-    // Warm interior vitrine showcase lights so the gelato mounds catch creamy specular sheen
-    // the vitrine's own light strip, under the top: what makes the gelato glisten in a real shop
-    // a touch cooler than the room: the cold case reads as the brightest, freshest thing in it
-    const vitrineLeft = new THREE.PointLight(0xfffaf3, 4.0, 5.4, 1.35);
-    vitrineLeft.position.set(-2.6, GLASS_TOP - 0.08, 0.28);
-    const vitrineCenter = new THREE.PointLight(0xfffaf3, 4.0, 5.4, 1.35);
-    vitrineCenter.position.set(0, GLASS_TOP - 0.08, 0.28);
-    const vitrineRight = new THREE.PointLight(0xfffaf3, 4.0, 5.4, 1.35);
-    vitrineRight.position.set(2.6, GLASS_TOP - 0.08, 0.28);
+    const fill = new THREE.DirectionalLight(0xe4eafc, 0.42);
+    fill.position.set(6.5, 4.2, 4.5);
+    const rim = new THREE.DirectionalLight(0xffe8c8, 2.05);
+    rim.position.set(2.5, 5.8, -5.8);
+    // Warm raking showcase strip inside the curved glass: catches silky highlights on gelato crests
+    const vitrineLeft = new THREE.PointLight(0xfff5e6, 4.2, 5.2, 1.35);
+    vitrineLeft.position.set(-2.5, GLASS_TOP - 0.12, -0.08);
+    const vitrineCenter = new THREE.PointLight(0xfff5e6, 4.4, 5.2, 1.35);
+    vitrineCenter.position.set(0, GLASS_TOP - 0.12, -0.08);
+    const vitrineRight = new THREE.PointLight(0xfff5e6, 4.2, 5.2, 1.35);
+    vitrineRight.position.set(2.5, GLASS_TOP - 0.12, -0.08);
     this.scene.add(
       key,
       key.target,

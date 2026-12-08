@@ -1243,7 +1243,7 @@ button.names-name:focus-visible {
 /* ===================================================================== */
 .horarios {
   position: relative;
-  padding-block: var(--space-section);
+  padding-block: clamp(1.75rem, 4svh, 3rem) var(--space-section);
   background: var(--bg-cream-light);
   color: var(--text-primary);
   box-shadow: inset 0 14px 26px -18px oklch(18% 0.04 28 / 0.22);
