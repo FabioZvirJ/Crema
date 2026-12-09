@@ -12,11 +12,12 @@ import {
   createSalonMuralTexture,
 } from '@/features/lab/scene/set/brandTextures';
 import { loadPbrTexture } from '@/features/lab/scene/pbrAssets';
+import { createSalonBackdrop, createVitrineLights } from '@/features/lab/scene/set/salon';
 import { createTubRow, type Tub } from '@/features/lab/scene/set/tubs';
 import {
   createCrystalNormal,
   createGelatoSurface,
-  createScoopTexture,
+  createMoundTexture,
   createShadowTexture,
   hashString,
   mulberry32,
@@ -62,8 +63,8 @@ export interface House {
   readonly motes: THREE.Points;
   /** The band of light that runs along the vitrine's glass while the camera travels past it. */
   readonly sweep: THREE.Mesh | null;
-  /** The lit arch of the lab on the back wall, which brightens at the end of the walk. */
-  readonly labArch: THREE.MeshStandardMaterial;
+  /** The photographed salon on the back wall (the Lab's own), which brightens at the end of the walk. */
+  readonly labArch: THREE.MeshBasicMaterial;
   setBoard(lines: ReadonlyArray<string>): void;
   readonly disposables: Array<{ dispose(): void }>;
 }
@@ -367,24 +368,11 @@ export function buildHouse(options: HouseOptions): House {
   back.position.set(0, FACADE_H / 2, BACK_Z - 0.15);
   root.add(back);
 
-  // Photorealistic Italian gelateria interior backdrop mounted cleanly on the back salon wall
-  const backdropTex = own(loadPbrTexture('salon_backdrop.jpg', 1, 1, options.onTexture));
-  backdropTex.wrapS = THREE.ClampToEdgeWrapping;
-  backdropTex.wrapT = THREE.ClampToEdgeWrapping;
-  const labArch = own(
-    new THREE.MeshStandardMaterial({
-      map: backdropTex,
-      emissiveMap: backdropTex,
-      emissive: new THREE.Color('#fff5e6'),
-      emissiveIntensity: 0.48,
-      roughness: 0.85,
-      metalness: 0.02,
-    })
-  );
-  const backdrop = new THREE.Mesh(own(new THREE.PlaneGeometry(FACADE_W - 0.56, FACADE_H - 0.14)), labArch);
-  backdrop.position.set(0, FACADE_H / 2, BACK_Z + 0.03);
-  backdrop.receiveShadow = true;
-  root.add(backdrop);
+  // the photographed salon on the back wall: the same photo, handled the same way, as in the Lab
+  const backdrop = createSalonBackdrop(FACADE_W - 0.56, FACADE_H - 0.14, disposables, options.onTexture);
+  backdrop.mesh.position.set(0, FACADE_H / 2, BACK_Z + 0.03);
+  root.add(backdrop.mesh);
+  const labArch = backdrop.material;
 
   // real Batel salon wall mural on the left interior plaster wall (visible during the walkthrough)
   const muralTex = own(createSalonMuralTexture());
@@ -457,11 +445,12 @@ export function buildHouse(options: HouseOptions): House {
     flavorIds: ids,
     unavailableIds: [],
     disposables,
+    onTexture: options.onTexture,
     moundMaterial: (id) => {
       let m = mounds.get(id);
       if (!m) {
         const look = getFlavorLook(id);
-        const map = own(createScoopTexture(look, hashString(id)));
+        const map = own(createMoundTexture(look, hashString(id), options.onTexture));
         const material = createGelatoMaterial(look, map, surface, crystal);
         material.vertexColors = true;
         own(material);
@@ -471,12 +460,8 @@ export function buildHouse(options: HouseOptions): House {
       return m;
     },
   });
-  // dedicated warm raking showcase lights tucked inside the vitrine glass canopy (balanced, never blown out)
-  for (const vx of [-2.55, 0, 2.55]) {
-    const vitrineLight = new THREE.PointLight(0xffefd6, 1.65, 5.4, 1.75);
-    vitrineLight.position.set(vx, 2.26, 0.42);
-    inner.add(vitrineLight);
-  }
+  // the strip lights inside the glass canopy, the same as in the Lab's vitrine
+  inner.add(createVitrineLights());
   inner.add(row.group);
   inner.updateMatrixWorld(true);
   // the tubs measured their own surface before the counter had moved: move them with it

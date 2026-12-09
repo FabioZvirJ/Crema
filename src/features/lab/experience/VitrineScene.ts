@@ -17,6 +17,7 @@ import {
   createCrystalNormal,
   createCupTexture,
   createGelatoSurface,
+  createMoundTexture,
   createScoopTexture,
   createShadowTexture,
   createWaffleTextures,
@@ -36,6 +37,7 @@ import { FrameBudget } from '../scene/frameBudget';
 import { createLamps } from '../scene/set/props';
 import { createCounter, createGlassSweep } from '../scene/set/counter';
 import { createSweepTexture } from '../scene/set/textures';
+import { createSalonBackdrop, createVitrineLights } from '../scene/set/salon';
 import { createTubRow, type Tub } from '../scene/set/tubs';
 import { createColdMist, createPuffTexture, type ColdMist } from '../scene/set/mist';
 import { serveDuration, servePose } from './serveMotion';
@@ -156,7 +158,8 @@ export class VitrineScene {
     this.buildVitrine();
 
     // the gelato being served, on the ledge behind the glass
-    this.served.position.set(STATION_X, GLASS_TOP + 0.05, LEDGE_Z);
+    // the cone hangs in its brass holder: the holder's foot stands on the ledge
+    this.served.position.set(STATION_X, GLASS_TOP + 0.05 + HOLDER_FOOT * SERVE_SCALE, LEDGE_Z);
     this.served.scale.setScalar(SERVE_SCALE);
     this.cone = this.buildCone();
     this.cup = this.buildCup();
@@ -606,6 +609,11 @@ export class VitrineScene {
 
   // ================================================================ building the set
 
+  /** A late texture (the gelato photo) is ready: show it, even when the loop is paused. */
+  private readonly repaint = () => {
+    if (!this.running) this.render();
+  };
+
   /** Registers a texture for disposal and hands it back. */
   private own<T extends { dispose(): void }>(item: T): T {
     this.disposables.push(item);
@@ -632,21 +640,13 @@ export class VitrineScene {
     fill.position.set(6.5, 4.2, 4.5);
     const rim = new THREE.DirectionalLight(0xffdcb2, 1.15);
     rim.position.set(2.5, 5.8, -5.8);
-    // Warm raking showcase strip inside the curved glass: catches silky highlights on gelato crests without blowing out colors
-    const vitrineLeft = new THREE.PointLight(0xfff0d9, 1.75, 5.2, 1.45);
-    vitrineLeft.position.set(-2.5, GLASS_TOP - 0.12, -0.08);
-    const vitrineCenter = new THREE.PointLight(0xfff0d9, 1.85, 5.2, 1.45);
-    vitrineCenter.position.set(0, GLASS_TOP - 0.12, -0.08);
-    const vitrineRight = new THREE.PointLight(0xfff0d9, 1.75, 5.2, 1.45);
-    vitrineRight.position.set(2.5, GLASS_TOP - 0.12, -0.08);
     this.scene.add(
       key,
       key.target,
       fill,
       rim,
-      vitrineLeft,
-      vitrineCenter,
-      vitrineRight,
+      // the strip lights inside the glass canopy (the same as in the home's vitrine)
+      createVitrineLights(),
       new THREE.HemisphereLight(0xf5eadc, 0x6b4734, 0.16),
     );
     // Gentle warm spotlight pooling onto the served gelato on the travertine ledge
@@ -721,22 +721,12 @@ export class VitrineScene {
     wainscot.position.set(0, 0.8, wallZ - 0.05);
     this.scene.add(wainscot);
 
-    const backdropTex = this.own(loadPbrTexture('salon_backdrop.jpg', 1, 1, () => {
+    // the photographed back wall, the same as at the end of the home's walk
+    const backdrop = createSalonBackdrop(14.2, 7.98, this.disposables, () => {
       if (!this.running) this.render();
-    }));
-    backdropTex.wrapS = THREE.ClampToEdgeWrapping;
-    backdropTex.wrapT = THREE.ClampToEdgeWrapping;
-    const backdrop = new THREE.Mesh(
-      this.own(new THREE.PlaneGeometry(14.2, 7.98)),
-      this.own(
-        new THREE.MeshBasicMaterial({
-          map: backdropTex,
-          toneMapped: false,
-        })
-      )
-    );
-    backdrop.position.set(0, 3.45, wallZ);
-    this.scene.add(backdrop);
+    });
+    backdrop.mesh.position.set(0, 3.45, wallZ);
+    this.scene.add(backdrop.mesh);
   }
 
   private buildVitrine(): void {
@@ -750,6 +740,9 @@ export class VitrineScene {
       unavailableIds: this.options.unavailableIds,
       moundMaterial: (id) => this.moundMaterial(id),
       disposables: this.disposables,
+      onTexture: () => {
+        if (!this.running) this.render();
+      },
     });
     this.scene.add(row.group);
     this.tubs.push(...row.tubs);
@@ -757,12 +750,14 @@ export class VitrineScene {
     this.scene.add(this.mist.group);
   }
 
-  /** The tub's gelato: the same material as the balls, plus the occlusion baked in the heap. */
+  /** The tub's gelato: the balls' paint laid out at the tub's scale, plus the occlusion baked in the heap. */
   private moundMaterial(id: string): THREE.MeshPhysicalMaterial {
     let material = this.moundMaterials.get(id);
     if (!material) {
       const look = getFlavorLook(id);
-      material = createGelatoMaterial(look, this.gelatoMaterial(id).map!, this.surface, this.crystal);
+      const map = createMoundTexture(look, hashString(id), this.repaint);
+      this.disposables.push(map);
+      material = createGelatoMaterial(look, map, this.surface, this.crystal);
       material.vertexColors = true;
       this.moundMaterials.set(id, material);
     }
@@ -773,7 +768,7 @@ export class VitrineScene {
     let material = this.gelatoMaterials.get(id);
     if (!material) {
       const look = getFlavorLook(id);
-      const map = createScoopTexture(look, hashString(id));
+      const map = createScoopTexture(look, hashString(id), this.repaint);
       this.disposables.push(map);
       material = createGelatoMaterial(look, map, this.surface, this.crystal);
       this.gelatoMaterials.set(id, material);
@@ -781,29 +776,48 @@ export class VitrineScene {
     return material;
   }
 
+  /**
+   * The cone, copied from the real ones on the salon's shelf in the photo behind it: slender, a
+   * fine toasted waffle, a plain cut rim, waiting in a thin brass holder (a ring on a post) instead
+   * of a painted stand. Its rim stays at CONE_H, where the balls are stacked.
+   */
   private buildCone(): THREE.Group {
     const group = new THREE.Group();
-    const waffle = createWaffleTextures();
+    const waffle = createWaffleTextures(24, 20);
     this.disposables.push(waffle.map, waffle.bump);
     const cone = new THREE.Mesh(
       buildConeGeometry(),
-      new THREE.MeshStandardMaterial({ map: waffle.map, bumpMap: waffle.bump, bumpScale: 3, roughness: 0.82 })
+      new THREE.MeshStandardMaterial({
+        map: waffle.map,
+        bumpMap: waffle.bump,
+        color: '#e2cbb0',
+        bumpScale: 3,
+        roughness: 0.86,
+        // the open rim shows the inside of the cone, not a hole
+        side: THREE.DoubleSide,
+      })
     );
+    // longer than the lathe, the tip lower and the rim where it was
+    cone.scale.y = CONE_STRETCH;
+    cone.position.y = CONE_H * (1 - CONE_STRETCH);
     cone.castShadow = true;
-    const lip = new THREE.Mesh(
-      new THREE.TorusGeometry(CONE_R + 0.005, 0.07, 12, 60),
-      new THREE.MeshStandardMaterial({ color: '#e0b073', roughness: 0.75 })
-    );
-    lip.rotation.x = Math.PI / 2;
-    lip.position.y = CONE_H;
-    // a little stand so the cone can wait upright on the ledge
-    const stand = new THREE.Mesh(
-      new THREE.CylinderGeometry(0.75, 0.95, 1.2, 32),
-      new THREE.MeshStandardMaterial({ color: PALETTE.ochre, roughness: 0.4, metalness: 0.15 })
-    );
-    stand.position.y = 0.6;
-    stand.castShadow = true;
-    group.add(cone, lip, stand);
+
+    const brass = new THREE.MeshStandardMaterial({ color: '#c99d4f', roughness: 0.3, metalness: 0.85 });
+    const tipY = CONE_H * (1 - CONE_STRETCH);
+    const ringY = CONE_H * 0.45;
+    // the cone's radius where the ring holds it
+    const ringR = CONE_R * ((ringY - tipY) / (CONE_H - tipY)) + 0.03;
+    const ring = new THREE.Mesh(new THREE.TorusGeometry(ringR, 0.035, 10, 48), brass);
+    ring.rotation.x = Math.PI / 2;
+    ring.position.y = ringY;
+    const postZ = -(ringR + 0.07);
+    const postH = ringY + HOLDER_FOOT;
+    const post = new THREE.Mesh(new THREE.CylinderGeometry(0.04, 0.04, postH, 12), brass);
+    post.position.set(0, ringY - postH / 2, postZ);
+    const foot = new THREE.Mesh(new THREE.CylinderGeometry(0.62, 0.66, 0.06, 40), brass);
+    foot.position.set(0, -HOLDER_FOOT + 0.03, postZ * 0.5);
+    for (const part of [ring, post, foot]) part.castShadow = true;
+    group.add(cone, ring, post, foot);
     return group;
   }
 
@@ -829,6 +843,11 @@ export class VitrineScene {
     this.scene.add(shadow);
   }
 }
+
+/** The served cone is this much longer than the lathe: slender, like the real ones on the shelf. */
+const CONE_STRETCH = 1.3;
+/** From the cone's tip down to the foot of its brass holder, in cone units. */
+const HOLDER_FOOT = CONE_H * (CONE_STRETCH - 1) + 0.16;
 
 /** Deep burgundy of the brand, a step lighter so it still reads in the room light. */
 const WAINSCOT = '#6a2a2e';

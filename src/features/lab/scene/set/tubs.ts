@@ -4,6 +4,30 @@ import { buildChunkGeometry } from '../geometry';
 import { hashString, mulberry32 } from '../textures';
 import { BASE_H, PER_ROW, TUB_STEP } from './palette';
 
+const BASE = import.meta.env.BASE_URL ?? '/';
+
+/** Flavors that have high-resolution transparent PNG cutout photographs in `public/assets/images/vitrine/`. */
+const PHOTO_TUB_IDS = new Set([
+  'pistacchio',
+  'cioccolato',
+  'frutas-vermelhas',
+  'nocciolotto',
+  'cuca-doce-de-leite',
+  'cocco-mango-cioccolato',
+  'baunilha',
+  'doppio-di-latte',
+  'creme-de-la-crema',
+  'milho-doro',
+  'brigadeiro-limao-siciliano',
+  'fior-di-canella',
+  'pina-colada',
+]);
+
+function tubPhotoUrl(id: string): string {
+  const prefix = BASE.endsWith('/') ? BASE : `${BASE}/`;
+  return `${prefix}assets/images/vitrine/cuba-${id}.png`;
+}
+
 export interface Tub {
   readonly id: string;
   readonly group: THREE.Group;
@@ -22,6 +46,8 @@ export interface TubRowOptions {
   readonly moundMaterial: (id: string) => THREE.Material;
   /** Everything created here that needs freeing goes in this list. */
   readonly disposables: Array<{ dispose(): void }>;
+  /** Optional callback invoked when a tub photograph finishes loading (triggers a re-render if idle). */
+  readonly onTexture?: () => void;
 }
 
 /** The vitrine's tubs: two rows tilted towards the guest, heaped like in an Italian vitrine. */
@@ -30,13 +56,17 @@ export function createTubRow(options: TubRowOptions): { group: THREE.Group; tubs
   const out = new THREE.Group();
   const tubs: Tub[] = [];
   const panGeo = new THREE.BoxGeometry(TUB_STEP - 0.1, 0.24, 0.66);
+  const photoTrayGeo = new THREE.BoxGeometry(TUB_STEP - 0.14, 0.032, 0.48);
+  // Matches the normalized 1000x640 (1.5625:1) transparent cutout PNGs
+  const photoPlaneGeo = new THREE.PlaneGeometry(TUB_STEP - 0.04, (TUB_STEP - 0.04) * 0.64);
   const lidPlateGeo = new THREE.BoxGeometry(TUB_STEP - 0.08, 0.024, 0.68);
   const lidBellGeo = new THREE.CylinderGeometry(0.22, 0.27, 0.075, 28);
   const knobGeo = new THREE.SphereGeometry(0.042, 16, 12);
   // crisp brushed Italian stainless steel pans & carapina dome lids
   const lidMat = new THREE.MeshStandardMaterial({ color: '#f0ede7', roughness: 0.26, metalness: 0.64 });
   const brassKnobMat = new THREE.MeshStandardMaterial({ color: '#d4a24c', roughness: 0.28, metalness: 0.82 });
-  disposables.push(panGeo, lidPlateGeo, lidBellGeo, knobGeo, lidMat, brassKnobMat);
+  const texLoader = new THREE.TextureLoader();
+  disposables.push(panGeo, photoTrayGeo, photoPlaneGeo, lidPlateGeo, lidBellGeo, knobGeo, lidMat, brassKnobMat);
 
   options.flavorIds.forEach((id, i) => {
     const rowIndex = i < PER_ROW ? 0 : 1; // 0 = back row
@@ -48,14 +78,23 @@ export function createTubRow(options: TubRowOptions): { group: THREE.Group; tubs
     group.rotation.x = 0.2;
     group.userData.baseY = baseY;
 
-    const panMaterial = new THREE.MeshStandardMaterial({ color: '#f2f0ec', roughness: 0.22, metalness: 0.68 });
+    const unavailable = options.unavailableIds?.includes(id) ?? false;
+    const hasPhoto = !unavailable && PHOTO_TUB_IDS.has(id);
+
+    const panMaterial = new THREE.MeshStandardMaterial({
+      color: hasPhoto ? '#d9cfc2' : '#f2f0ec',
+      roughness: 0.24,
+      metalness: 0.68,
+    });
     disposables.push(panMaterial);
-    const pan = new THREE.Mesh(panGeo, panMaterial);
-    pan.castShadow = true;
+    const pan = new THREE.Mesh(hasPhoto ? photoTrayGeo : panGeo, panMaterial);
+    if (hasPhoto) {
+      pan.position.set(0, -0.09, 0.02);
+    }
+    pan.castShadow = !hasPhoto;
     pan.receiveShadow = true;
     group.add(pan);
 
-    const unavailable = options.unavailableIds?.includes(id) ?? false;
     let mound: THREE.Mesh;
     if (unavailable) {
       // Closed Italian carapina/pozzetto dome lid in brushed steel with a brass acorn finial
@@ -68,6 +107,30 @@ export function createTubRow(options: TubRowOptions): { group: THREE.Group; tubs
       knob.position.y = 0.238;
       knob.castShadow = true;
       group.add(bell, knob);
+    } else if (hasPhoto) {
+      // Photorealistic cutout photograph of the real stainless pan & sculpted artisanal gelato
+      const photoTex = texLoader.load(
+        tubPhotoUrl(id),
+        () => {
+          options.onTexture?.();
+        },
+        undefined,
+        () => undefined
+      );
+      photoTex.colorSpace = THREE.SRGBColorSpace;
+      photoTex.anisotropy = 8;
+      const photoMat = new THREE.MeshBasicMaterial({
+        map: photoTex,
+        transparent: true,
+        alphaTest: 0.08,
+        toneMapped: false,
+      });
+      disposables.push(photoTex, photoMat);
+      mound = new THREE.Mesh(photoPlaneGeo, photoMat);
+      mound.position.set(0, 0.21, 0.04);
+      // Counter-tilt slightly so the 25°-photographed pan faces the viewer naturally inside the vitrine
+      mound.rotation.x = -0.18;
+      mound.renderOrder = rowIndex === 0 ? 1 : 2;
     } else {
       const geometry = moundGeometry(hashString(id));
       disposables.push(geometry);
@@ -75,8 +138,10 @@ export function createTubRow(options: TubRowOptions): { group: THREE.Group; tubs
       mound.position.y = 0.11;
       decorate(group, id, disposables);
     }
-    mound.castShadow = true;
-    mound.receiveShadow = true;
+    if (!hasPhoto) {
+      mound.castShadow = true;
+      mound.receiveShadow = true;
+    }
     group.add(mound);
 
     out.add(group);
@@ -168,9 +233,15 @@ function moundGeometry(seed: number): THREE.BufferGeometry {
 /** Fine pieces of real ingredient nestled into the cream surface (never large floating gravel). */
 function decorate(group: THREE.Group, id: string, disposables: Array<{ dispose(): void }>): void {
   const look = getFlavorLook(id);
-  const chunkColors = (look.bits ?? []).filter((b) => b.shape === 'chunk').map((b) => b.color);
-  const colors = chunkColors.length > 0 ? chunkColors : [look.swirl ?? look.dark];
+  const colors = (look.bits ?? []).filter((b) => b.shape === 'chunk').map((b) => b.color);
   const seed = hashString(id);
+  addGlazePools(group, id, seed, disposables);
+  garnishFor(group, id, seed, disposables);
+  if (id === 'pistacchio' || id === 'cioccolato' || id === 'frutas-vermelhas') {
+    addSpatula(group, seed, disposables);
+  }
+  // only flavors that really have pieces in them get pieces on top (a sauce is not gravel)
+  if (colors.length === 0) return;
   const rand = mulberry32(seed + 3);
   const geo = buildChunkGeometry();
   const mat = new THREE.MeshStandardMaterial({ roughness: 0.78 });
@@ -190,17 +261,12 @@ function decorate(group: THREE.Group, id: string, disposables: Array<{ dispose()
   }
   mesh.castShadow = true;
   group.add(mesh);
-  addGlazePools(group, id, seed, disposables);
-  garnishFor(group, id, seed, disposables);
-  if (id === 'pistacchio' || id === 'cioccolato' || id === 'frutas-vermelhas') {
-    addSpatula(group, seed, disposables);
-  }
 }
 
 /**
- * Glossy, wet sauce/crema pools hugging the gelato contour (pistachio crema, dark ganache,
- * berry coulis, doce de leite). Gives an unmistakable appetizing specular contrast against
- * the velvety gelato body without ever looking like floating plastic tubes.
+ * Pools of sauce or crema settled in the folds (pistachio crema, ganache, berry coulis, doce de
+ * leite): wetter than the gelato around them, but a soft wet sheen, not a lacquer, or they read as
+ * plastic stickers.
  */
 function addGlazePools(group: THREE.Group, id: string, seed: number, disposables: Array<{ dispose(): void }>): void {
   const glazeColors: Record<string, string> = {
@@ -217,10 +283,10 @@ function addGlazePools(group: THREE.Group, id: string, seed: number, disposables
   const rand = mulberry32(seed + 77);
   const mat = new THREE.MeshPhysicalMaterial({
     color,
-    roughness: 0.1,
-    clearcoat: 1,
-    clearcoatRoughness: 0.06,
-    reflectivity: 0.95,
+    roughness: 0.34,
+    clearcoat: 0.45,
+    clearcoatRoughness: 0.22,
+    specularIntensity: 0.7,
   });
   disposables.push(mat);
 
