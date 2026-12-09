@@ -28,6 +28,7 @@ interface VesselOption {
 
 const VESSELS: ReadonlyArray<VesselOption> = [
   { id: 'cone', name: 'Casquinha', maxScoops: 2 },
+  { id: 'cone-pistacchio', name: 'Casquinha Pistache', maxScoops: 2 },
   { id: 'cup', name: 'Copinho', maxScoops: 3 },
 ];
 

@@ -134,7 +134,7 @@ describe('Crema Lab — Single-Page Application Integration', () => {
     ).toBeInTheDocument();
     expect(screen.getByRole('heading', { name: /Um gelato,\s*é simples/i })).toBeInTheDocument();
     expect(screen.getByRole('heading', { name: /sabores,\s*nenhuma pressa/i })).toBeInTheDocument();
-    expect(screen.getByRole('heading', { name: /Entre e monte\s*o seu gelato/i })).toBeInTheDocument();
+    expect(screen.getByRole('heading', { name: /Comece pelo sabor\s*que te chamou/i })).toBeInTheDocument();
     expect(screen.getByRole('heading', { name: /Começou numa\s*cozinha de família/i })).toBeInTheDocument();
     expect(screen.getByRole('heading', { level: 1, name: /Gelato é\s*pausa,\s*é vida/i })).toBeInTheDocument();
     expect(screen.getByRole('heading', { name: 'Unidade Batel' })).toBeInTheDocument();
@@ -170,7 +170,8 @@ describe('Crema Lab — Single-Page Application Integration', () => {
     fireEvent.click(pistacchioBtn);
 
     expect(screen.getByRole('dialog')).toBeInTheDocument();
-    expect(screen.getByText(/NOTAS DO LABORATÓRIO/i)).toBeInTheDocument();
+    expect(screen.getByText('Ingredientes')).toBeInTheDocument();
+    expect(screen.queryByText(/harmoniza/i)).not.toBeInTheDocument();
 
     fireEvent.keyDown(window, { key: 'Escape' });
     expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
@@ -222,7 +223,7 @@ describe('Crema Lab — Single-Page Application Integration', () => {
     expect(screen.getAllByRole('button', { name: /^Remover / })).toHaveLength(3);
 
     // back to the cone drops the last ball
-    fireEvent.click(screen.getByRole('radio', { name: /Casquinha/i }));
+    fireEvent.click(screen.getAllByRole('radio', { name: /Casquinha/i })[0]!);
     expect(screen.queryByRole('button', { name: /Remover BAUNILHA/i })).not.toBeInTheDocument();
     fireEvent.click(screen.getByRole('button', { name: /Remover NOCCIOLOTTO/i }));
     expect(within(flavors).getByRole('button', { name: /NOCCIOLOTTO/i })).toHaveAttribute('aria-pressed', 'false');
@@ -264,7 +265,7 @@ describe('Crema Lab — Single-Page Application Integration', () => {
     const gallery = document.getElementById('sabores')!;
     fireEvent.click(await within(gallery).findByRole('button', { name: /Ver detalhes de PISTACCHIO/i }));
     const dialog = screen.getByRole('dialog');
-    expect(within(dialog).getByText('INGREDIENTES')).toBeInTheDocument();
+    expect(within(dialog).getByText('Ingredientes')).toBeInTheDocument();
     expect(
       within(dialog).getByText(first.ingredientsText.replace(/^Ingredientes:\s*/i, ''))
     ).toBeInTheDocument();

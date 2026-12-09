@@ -5,22 +5,16 @@ import { loadPbrTexture, loadSalonHDRI } from '../scene/pbrAssets';
 import { createGelatoMaterial } from '../scene/gelatoMaterial';
 import {
   BALL_CENTER,
-  CONE_H,
-  CONE_R,
   VESSEL_TOP,
-  buildConeGeometry,
-  buildCupGeometry,
   buildScoopGeometry,
   scoopRestY,
 } from '../scene/geometry';
 import {
   createCrystalNormal,
-  createCupTexture,
   createGelatoSurface,
   createMoundTexture,
   createScoopTexture,
   createShadowTexture,
-  createWaffleTextures,
   hashString,
 } from '../scene/textures';
 import {
@@ -37,6 +31,7 @@ import { FrameBudget } from '../scene/frameBudget';
 import { createLamps } from '../scene/set/props';
 import { createCounter, createGlassSweep } from '../scene/set/counter';
 import { createSweepTexture } from '../scene/set/textures';
+import { CONE_ON_LEDGE_Y, CUP_MOUTH_Y, createHeldCone, createHeldCup } from '../scene/set/cone';
 import { createSalonBackdrop, createVitrineLights } from '../scene/set/salon';
 import { createTubRow, type Tub } from '../scene/set/tubs';
 import { createColdMist, createPuffTexture, type ColdMist } from '../scene/set/mist';
@@ -50,7 +45,7 @@ import { serveDuration, servePose } from './serveMotion';
  * Everything is procedural (no model files). The performance itself lives in `serveMotion`.
  */
 
-export type ServeVessel = 'cone' | 'cup';
+export type ServeVessel = 'cone' | 'cone-pistacchio' | 'cup';
 
 export interface TubPoint {
   readonly id: string;
@@ -86,6 +81,7 @@ export class VitrineScene {
   private readonly tubs: Tub[] = [];
   private readonly served = new THREE.Group();
   private readonly cone: THREE.Group;
+  private readonly conePistacchio: THREE.Group;
   private readonly cup: THREE.Group;
   private readonly carry: THREE.Mesh;
   private readonly stack: THREE.Mesh[] = [];
@@ -159,11 +155,13 @@ export class VitrineScene {
 
     // the gelato being served, on the ledge behind the glass
     // the cone hangs in its brass holder: the holder's foot stands on the ledge
-    this.served.position.set(STATION_X, GLASS_TOP + 0.05 + HOLDER_FOOT * SERVE_SCALE, LEDGE_Z);
+    this.served.position.set(STATION_X, CONE_ON_LEDGE_Y, LEDGE_Z);
     this.served.scale.setScalar(SERVE_SCALE);
-    this.cone = this.buildCone();
+    this.cone = this.buildCone('classic');
+    this.conePistacchio = this.buildCone('pistacchio');
     this.cup = this.buildCup();
-    this.served.add(this.cone, this.cup);
+    this.served.add(this.cone, this.conePistacchio, this.cup);
+    this.conePistacchio.visible = false;
     this.cup.visible = false;
     this.scene.add(this.served);
     this.buildServedShadow();
@@ -235,6 +233,7 @@ export class VitrineScene {
     if (vessel === this.vessel) return;
     this.vessel = vessel;
     this.cone.visible = vessel === 'cone';
+    this.conePistacchio.visible = vessel === 'cone-pistacchio';
     this.cup.visible = vessel === 'cup';
     this.layoutStack();
     this.render();
@@ -511,13 +510,17 @@ export class VitrineScene {
   }
 
   private stackWorldPosition(index: number): THREE.Vector3 {
-    const top = this.vessel === 'cone' ? VESSEL_TOP['casquinha-artesanal'] : VESSEL_TOP['copinho-lab'];
+    const top = this.vesselMouthY();
     this.served.updateMatrixWorld(true);
     return this.served.localToWorld(new THREE.Vector3(0, scoopRestY(top, index) + BALL_CENTER, 0));
   }
 
+  private vesselMouthY(): number {
+    return this.vessel === 'cup' ? CUP_MOUTH_Y : VESSEL_TOP['casquinha-artesanal'];
+  }
+
   private layoutStack(): void {
-    const top = this.vessel === 'cone' ? VESSEL_TOP['casquinha-artesanal'] : VESSEL_TOP['copinho-lab'];
+    const top = this.vesselMouthY();
     this.stack.forEach((mesh, i) => {
       mesh.position.set(0, scoopRestY(top, i), 0);
       // pressed onto the ball below: the collar hugs it
@@ -776,59 +779,14 @@ export class VitrineScene {
     return material;
   }
 
-  /**
-   * The cone, copied from the real ones on the salon's shelf in the photo behind it: slender, a
-   * fine toasted waffle, a plain cut rim, waiting in a thin brass holder (a ring on a post) instead
-   * of a painted stand. Its rim stays at CONE_H, where the balls are stacked.
-   */
-  private buildCone(): THREE.Group {
-    const group = new THREE.Group();
-    const waffle = createWaffleTextures(24, 20);
-    this.disposables.push(waffle.map, waffle.bump);
-    const cone = new THREE.Mesh(
-      buildConeGeometry(),
-      new THREE.MeshStandardMaterial({
-        map: waffle.map,
-        bumpMap: waffle.bump,
-        color: '#e2cbb0',
-        bumpScale: 3,
-        roughness: 0.86,
-        // the open rim shows the inside of the cone, not a hole
-        side: THREE.DoubleSide,
-      })
-    );
-    // longer than the lathe, the tip lower and the rim where it was
-    cone.scale.y = CONE_STRETCH;
-    cone.position.y = CONE_H * (1 - CONE_STRETCH);
-    cone.castShadow = true;
-
-    const brass = new THREE.MeshStandardMaterial({ color: '#c99d4f', roughness: 0.3, metalness: 0.85 });
-    const tipY = CONE_H * (1 - CONE_STRETCH);
-    const ringY = CONE_H * 0.45;
-    // the cone's radius where the ring holds it
-    const ringR = CONE_R * ((ringY - tipY) / (CONE_H - tipY)) + 0.03;
-    const ring = new THREE.Mesh(new THREE.TorusGeometry(ringR, 0.035, 10, 48), brass);
-    ring.rotation.x = Math.PI / 2;
-    ring.position.y = ringY;
-    const postZ = -(ringR + 0.07);
-    const postH = ringY + HOLDER_FOOT;
-    const post = new THREE.Mesh(new THREE.CylinderGeometry(0.04, 0.04, postH, 12), brass);
-    post.position.set(0, ringY - postH / 2, postZ);
-    const foot = new THREE.Mesh(new THREE.CylinderGeometry(0.62, 0.66, 0.06, 40), brass);
-    foot.position.set(0, -HOLDER_FOOT + 0.03, postZ * 0.5);
-    for (const part of [ring, post, foot]) part.castShadow = true;
-    group.add(cone, ring, post, foot);
-    return group;
+  /** The photographed cone resting on its brass foot on the travertine ledge. */
+  private buildCone(variant: 'classic' | 'pistacchio'): THREE.Group {
+    return createHeldCone(this.disposables, variant, this.repaint);
   }
 
+  /** The photographed matte-cream cup resting flush on the travertine ledge. */
   private buildCup(): THREE.Group {
-    const group = new THREE.Group();
-    const map = createCupTexture();
-    this.disposables.push(map);
-    const cup = new THREE.Mesh(buildCupGeometry(), new THREE.MeshStandardMaterial({ map, roughness: 0.6 }));
-    cup.castShadow = true;
-    group.add(cup);
-    return group;
+    return createHeldCup(this.disposables, this.repaint);
   }
 
   private buildServedShadow(): void {
@@ -843,11 +801,6 @@ export class VitrineScene {
     this.scene.add(shadow);
   }
 }
-
-/** The served cone is this much longer than the lathe: slender, like the real ones on the shelf. */
-const CONE_STRETCH = 1.3;
-/** From the cone's tip down to the foot of its brass holder, in cone units. */
-const HOLDER_FOOT = CONE_H * (CONE_STRETCH - 1) + 0.16;
 
 /** Deep burgundy of the brand, a step lighter so it still reads in the room light. */
 const WAINSCOT = '#6a2a2e';
