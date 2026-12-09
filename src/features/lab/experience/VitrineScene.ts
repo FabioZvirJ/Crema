@@ -33,10 +33,9 @@ import {
 } from '../scene/set/palette';
 import { damp } from '../scene/math';
 import { FrameBudget } from '../scene/frameBudget';
-import { createKitchen, createLamps, createPothos, createWallSconce } from '../scene/set/props';
+import { createLamps } from '../scene/set/props';
 import { createCounter, createGlassSweep } from '../scene/set/counter';
 import { createSweepTexture } from '../scene/set/textures';
-import { createNicheBackdropTexture } from '../scene/set/brandTextures';
 import { createTubRow, type Tub } from '../scene/set/tubs';
 import { createColdMist, createPuffTexture, type ColdMist } from '../scene/set/mist';
 import { serveDuration, servePose } from './serveMotion';
@@ -137,20 +136,20 @@ export class VitrineScene {
     this.renderer = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: false });
     this.renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 1.75));
     this.renderer.toneMapping = THREE.ACESFilmicToneMapping;
-    this.renderer.toneMappingExposure = 1.04;
+    this.renderer.toneMappingExposure = 0.86;
     this.renderer.shadowMap.enabled = true;
     this.renderer.shadowMap.type = THREE.PCFShadowMap;
 
-    this.scene.background = new THREE.Color(PALETTE.cream);
+    this.scene.background = new THREE.Color('#3b2820');
     this.scene.environment = createStudioEnvironment(this.renderer);
-    this.scene.environmentIntensity = 0.58;
+    this.scene.environmentIntensity = 0.52;
     this.cancelHdri = loadSalonHDRI(this.renderer, (envMap) => {
       const prev = this.scene.environment;
       this.scene.environment = envMap;
       prev?.dispose();
       if (!this.running) this.render();
     });
-    this.scene.fog = new THREE.Fog(PALETTE.cream, 28, 52);
+    this.scene.fog = new THREE.Fog('#3b2820', 30, 56);
 
     this.buildLights();
     this.buildRoom();
@@ -614,8 +613,8 @@ export class VitrineScene {
   }
 
   private buildLights(): void {
-    // Food-photography lighting: angled warm key + crisp back-rim to sculpt every gelato fold
-    const key = new THREE.DirectionalLight(0xfff1de, 2.85);
+    // Rich golden-hour food-photography lighting: balanced contrast, never washed-out white
+    const key = new THREE.DirectionalLight(0xffe8cc, 1.55);
     key.position.set(-6.5, 8.2, 5.2);
     key.target.position.set(0, 1.5, -0.4);
     key.castShadow = true;
@@ -629,16 +628,16 @@ export class VitrineScene {
     cam.far = 30;
     key.shadow.bias = -0.0004;
     key.shadow.normalBias = 0.03;
-    const fill = new THREE.DirectionalLight(0xe4eafc, 0.42);
+    const fill = new THREE.DirectionalLight(0xdbe4fa, 0.22);
     fill.position.set(6.5, 4.2, 4.5);
-    const rim = new THREE.DirectionalLight(0xffe8c8, 2.05);
+    const rim = new THREE.DirectionalLight(0xffdcb2, 1.15);
     rim.position.set(2.5, 5.8, -5.8);
-    // Warm raking showcase strip inside the curved glass: catches silky highlights on gelato crests
-    const vitrineLeft = new THREE.PointLight(0xfff5e6, 4.2, 5.2, 1.35);
+    // Warm raking showcase strip inside the curved glass: catches silky highlights on gelato crests without blowing out colors
+    const vitrineLeft = new THREE.PointLight(0xfff0d9, 1.75, 5.2, 1.45);
     vitrineLeft.position.set(-2.5, GLASS_TOP - 0.12, -0.08);
-    const vitrineCenter = new THREE.PointLight(0xfff5e6, 4.4, 5.2, 1.35);
+    const vitrineCenter = new THREE.PointLight(0xfff0d9, 1.85, 5.2, 1.45);
     vitrineCenter.position.set(0, GLASS_TOP - 0.12, -0.08);
-    const vitrineRight = new THREE.PointLight(0xfff5e6, 4.2, 5.2, 1.35);
+    const vitrineRight = new THREE.PointLight(0xfff0d9, 1.75, 5.2, 1.45);
     vitrineRight.position.set(2.5, GLASS_TOP - 0.12, -0.08);
     this.scene.add(
       key,
@@ -648,11 +647,10 @@ export class VitrineScene {
       vitrineLeft,
       vitrineCenter,
       vitrineRight,
-      new THREE.HemisphereLight(0xf2f2ff, 0xb08a6c, 0.25),
+      new THREE.HemisphereLight(0xf5eadc, 0x6b4734, 0.16),
     );
-    // a warm pool from the middle lamp onto the gelatiere and the ledge: the stage of the room,
-    // with the edges falling off around it instead of the same light everywhere
-    const pool = new THREE.SpotLight(0xffd6a6, 22, 11, 0.62, 0.85, 1.6);
+    // Gentle warm spotlight pooling onto the served gelato on the travertine ledge
+    const pool = new THREE.SpotLight(0xffd299, 5.5, 11, 0.62, 0.85, 1.6);
     pool.position.set(0, 5.2, 0.4);
     pool.target.position.set(0, GLASS_TOP, -0.9);
     this.scene.add(pool, pool.target);
@@ -703,136 +701,42 @@ export class VitrineScene {
     spill.position.set(0, 0.004, 2.2);
     this.scene.add(floor, spill);
 
-    // back wall, cream, with a terracotta wainscot and a vaulted niche behind the gelatiere
+    // Photorealistic Batel Italian gelateria architectural backdrop behind the interactive 3D vitrine
     const wallZ = -3.2;
+    const sidePlasterTex = this.own(loadPbrTexture('plaster_venetian.jpg', 5, 2, () => {
+      if (!this.running) this.render();
+    }));
     const wall = new THREE.Mesh(
-      new THREE.PlaneGeometry(40, 14),
-      new THREE.MeshStandardMaterial({ map: this.own(createWallTexture()), roughness: 0.95 })
+      new THREE.PlaneGeometry(42, 14),
+      new THREE.MeshStandardMaterial({ map: sidePlasterTex, color: '#bfa588', roughness: 0.92 })
     );
-    wall.position.set(0, 7, wallZ);
+    wall.position.set(0, 6.2, wallZ - 0.08);
     wall.receiveShadow = true;
     this.scene.add(wall);
 
     const wainscot = new THREE.Mesh(
-      new THREE.PlaneGeometry(40, 1.3),
-      // burgundy, not terracotta: the counter in front stands out from the wall behind it
-      new THREE.MeshStandardMaterial({ color: WAINSCOT, roughness: 0.7 })
+      new THREE.PlaneGeometry(42, 1.6),
+      new THREE.MeshStandardMaterial({ color: WAINSCOT, roughness: 0.72 })
     );
-    wainscot.position.set(0, 0.65, wallZ + 0.01);
-    const rail = new THREE.Mesh(
-      new THREE.BoxGeometry(40, 0.07, 0.06),
-      new THREE.MeshStandardMaterial({ color: PALETTE.ochre, roughness: 0.4, metalness: 0.2 })
-    );
-    rail.position.set(0, 1.3, wallZ + 0.03);
-    this.scene.add(wainscot, rail);
+    wainscot.position.set(0, 0.8, wallZ - 0.05);
+    this.scene.add(wainscot);
 
-    const arch = (width: number, height: number) => {
-      const shape = new THREE.Shape();
-      const r = width / 2;
-      shape.moveTo(-r, 0);
-      shape.lineTo(-r, height - r);
-      shape.absarc(0, height - r, r, Math.PI, 0, true);
-      shape.lineTo(r, 0);
-      shape.lineTo(-r, 0);
-      return shape;
-    };
-    const centerNicheTex = this.own(loadPbrTexture('zellige_cream.jpg', 1.6, 2.2, () => {
+    const backdropTex = this.own(loadPbrTexture('salon_backdrop.jpg', 1, 1, () => {
       if (!this.running) this.render();
     }));
-    const sideNicheTex = this.own(createNicheBackdropTexture(false));
-    for (const [x, w, h] of [
-      [0, 3.4, 4.9],
-      [-6.2, 2.4, 3.9],
-      [6.2, 2.4, 3.9],
-    ] as const) {
-      const outlineShape = arch(w + 0.26, h + 0.13);
-      const hole = arch(w, h);
-      outlineShape.holes.push(hole);
-      const outline = new THREE.Mesh(
-        this.own(
-          new THREE.ExtrudeGeometry(outlineShape, {
-            depth: 0.18,
-            bevelEnabled: true,
-            bevelThickness: 0.02,
-            bevelSize: 0.018,
-            bevelSegments: 2,
-            curveSegments: 28,
-          })
-        ),
-        this.own(new THREE.MeshStandardMaterial({ color: PALETTE.ochre, roughness: 0.62 }))
-      );
-      outline.position.set(x, 1.3, wallZ + 0.01);
-      outline.castShadow = true;
-      outline.receiveShadow = true;
-
-      const doorway = x === 0;
-      const nicheGeo = this.own(new THREE.ShapeGeometry(arch(w, h), 32));
-      const uv = nicheGeo.getAttribute('uv') as THREE.BufferAttribute;
-      for (let i = 0; i < uv.count; i += 1) {
-        uv.setXY(i, (uv.getX(i) + w / 2) / w, uv.getY(i) / h);
-      }
-      uv.needsUpdate = true;
-      const niche = new THREE.Mesh(
-        nicheGeo,
-        this.own(
-          new THREE.MeshStandardMaterial({
-            map: doorway ? centerNicheTex : sideNicheTex,
-            bumpMap: doorway ? centerNicheTex : undefined,
-            bumpScale: doorway ? 0.018 : 0,
-            color: '#ffffff',
-            emissive: doorway ? '#ffd69a' : '#f2d9b2',
-            emissiveIntensity: doorway ? 0.14 : 0.06,
-            roughness: doorway ? 0.24 : 0.86,
-            metalness: doorway ? 0.08 : 0,
-          })
-        )
-      );
-      niche.position.set(x, 1.3, wallZ + 0.025);
-      this.scene.add(outline, niche);
-    }
-
-    // warm walnut shelves, zellige alcove & travertine tasting ledge (no floating lab emblem)
-    this.scene.add(createKitchen(wallZ, [3.5, 4.3]), this.lamps);
-    this.scene.add(createWallSconce(-2.35, 4.15, wallZ + 0.08), createWallSconce(2.35, 4.15, wallZ + 0.08));
-
-    // two little posters on the wall either side of the arch: the only cool colours in the room
-    for (const poster of POSTERS) {
-      const frame = new THREE.Mesh(
-        new THREE.BoxGeometry(1.24, 1.54, 0.05),
-        new THREE.MeshStandardMaterial({ color: PALETTE.ochre, roughness: 0.4, metalness: 0.25 })
-      );
-      frame.position.set(poster.x, 3.05, wallZ + 0.04);
-      frame.castShadow = true;
-      const art = new THREE.Mesh(
-        new THREE.PlaneGeometry(1.08, 1.38),
-        new THREE.MeshStandardMaterial({ map: this.own(createPosterTexture(poster)), roughness: 0.85 })
-      );
-      art.position.set(poster.x, 3.05, wallZ + 0.07);
-      this.scene.add(frame, art);
-    }
-
-    // a shelf of cones in the side niches, for life
-    const waffle = createWaffleTextures();
-    this.disposables.push(waffle.map, waffle.bump);
-    const coneMat = new THREE.MeshStandardMaterial({ map: waffle.map, bumpMap: waffle.bump, roughness: 0.8 });
-    const coneGeo = buildConeGeometry();
-    for (const side of [-1, 1]) {
-      const shelf = new THREE.Mesh(
-        new THREE.BoxGeometry(2.1, 0.08, 0.5),
-        new THREE.MeshStandardMaterial({ color: PALETTE.terracotta, roughness: 0.7 })
-      );
-      shelf.position.set(side * 6.2, 2.9, wallZ + 0.3);
-      shelf.castShadow = true;
-      this.scene.add(shelf);
-      for (let k = 0; k < 4; k += 1) {
-        const c = new THREE.Mesh(coneGeo, coneMat);
-        c.scale.setScalar(0.17);
-        c.position.set(side * 6.2 - 0.75 + k * 0.5, 2.94, wallZ + 0.3);
-        c.castShadow = true;
-        this.scene.add(c);
-      }
-      this.scene.add(createPothos(side * 6.2 - side * 0.82, 2.94, wallZ + 0.3, -side));
-    }
+    backdropTex.wrapS = THREE.ClampToEdgeWrapping;
+    backdropTex.wrapT = THREE.ClampToEdgeWrapping;
+    const backdrop = new THREE.Mesh(
+      this.own(new THREE.PlaneGeometry(14.2, 7.98)),
+      this.own(
+        new THREE.MeshBasicMaterial({
+          map: backdropTex,
+          toneMapped: false,
+        })
+      )
+    );
+    backdrop.position.set(0, 3.45, wallZ);
+    this.scene.add(backdrop);
   }
 
   private buildVitrine(): void {
@@ -934,40 +838,6 @@ const LAMP_CORD = 6.4;
 const SWEEP_RUN = 2.6;
 const SWEEP_EVERY = 9;
 
-/**
- * The back wall: warm cream, a shade deeper towards the ceiling, with the glow of the lamps washed
- * over it behind the gelatiere. The plane is 40 x 14 world units, floor to ceiling.
- */
-function createWallTexture(): THREE.CanvasTexture {
-  // 512 x 256 over 40 x 14 units: 12.8 px a unit across, 18.3 px a unit up; y = 0 is the ceiling.
-  // The camera sees the wall from the floor to about 6 units up, x within about +-9.
-  const canvas = document.createElement('canvas');
-  canvas.width = 512;
-  canvas.height = 256;
-  const ctx = canvas.getContext('2d')!;
-  const vertical = ctx.createLinearGradient(0, 0, 0, 256);
-  vertical.addColorStop(0, '#c99a66');
-  vertical.addColorStop(0.5, '#d9b384');
-  vertical.addColorStop(0.75, '#e6c79c');
-  vertical.addColorStop(1, '#e9cda6');
-  ctx.fillStyle = vertical;
-  ctx.fillRect(0, 0, 512, 256);
-  // the lamps' wash behind the gelatiere, about 4 units up, fading out before the side niches
-  ctx.save();
-  ctx.translate(256, 256 - 4 * 18.3);
-  ctx.scale(1, 0.85);
-  const glow = ctx.createRadialGradient(0, 0, 0, 0, 0, 100);
-  glow.addColorStop(0, 'rgba(255, 240, 212, 0.95)');
-  glow.addColorStop(0.55, 'rgba(255, 236, 204, 0.45)');
-  glow.addColorStop(1, 'rgba(255, 236, 204, 0)');
-  ctx.fillStyle = glow;
-  ctx.fillRect(-256, -300, 512, 600);
-  ctx.restore();
-  const tex = new THREE.CanvasTexture(canvas);
-  tex.colorSpace = THREE.SRGBColorSpace;
-  return tex;
-}
-
 /** A warm oval of light, bright in the middle, for the floor in front of the counter. */
 function createSpillTexture(): THREE.CanvasTexture {
   const canvas = document.createElement('canvas');
@@ -977,62 +847,12 @@ function createSpillTexture(): THREE.CanvasTexture {
   ctx.translate(128, 40);
   ctx.scale(1, 0.55);
   const glow = ctx.createRadialGradient(0, 0, 0, 0, 0, 128);
-  glow.addColorStop(0, 'rgba(255, 214, 160, 0.6)');
-  glow.addColorStop(0.5, 'rgba(255, 214, 160, 0.22)');
+  glow.addColorStop(0, 'rgba(255, 214, 160, 0.45)');
+  glow.addColorStop(0.5, 'rgba(255, 214, 160, 0.16)');
   glow.addColorStop(1, 'rgba(255, 214, 160, 0)');
   ctx.fillStyle = glow;
   ctx.fillRect(-128, -128, 256, 400);
   const tex = new THREE.CanvasTexture(canvas);
   tex.colorSpace = THREE.SRGBColorSpace;
-  return tex;
-}
-
-interface Poster {
-  readonly x: number;
-  readonly ground: string;
-  readonly scoop: string;
-  readonly ink: string;
-  readonly word: string;
-}
-
-const POSTERS: ReadonlyArray<Poster> = [
-  { x: -3.45, ground: '#9fae7c', scoop: '#f4ead8', ink: '#2f3a22', word: 'pausa' },
-  { x: 3.45, ground: '#6a2a2e', scoop: '#e98a8f', ink: '#f6e7d2', word: 'vida' },
-];
-
-/** A flat little poster: a scoop on a cone, one word underneath. */
-function createPosterTexture(poster: Poster): THREE.CanvasTexture {
-  const w = 216;
-  const h = 276;
-  const canvas = document.createElement('canvas');
-  canvas.width = w;
-  canvas.height = h;
-  const ctx = canvas.getContext('2d')!;
-  ctx.fillStyle = poster.ground;
-  ctx.fillRect(0, 0, w, h);
-  // cone
-  ctx.fillStyle = '#d9a35c';
-  ctx.beginPath();
-  ctx.moveTo(w / 2 - 34, 128);
-  ctx.lineTo(w / 2 + 34, 128);
-  ctx.lineTo(w / 2, 206);
-  ctx.closePath();
-  ctx.fill();
-  // scoop, a little drip on its collar
-  ctx.fillStyle = poster.scoop;
-  ctx.beginPath();
-  ctx.arc(w / 2, 104, 44, Math.PI * 0.92, Math.PI * 2.08);
-  ctx.quadraticCurveTo(w / 2 + 30, 140, w / 2 + 14, 132);
-  ctx.quadraticCurveTo(w / 2 + 4, 150, w / 2 - 8, 132);
-  ctx.quadraticCurveTo(w / 2 - 30, 142, w / 2 - 44, 116);
-  ctx.closePath();
-  ctx.fill();
-  ctx.fillStyle = poster.ink;
-  ctx.textAlign = 'center';
-  ctx.font = 'italic 500 36px "Cormorant Garamond Variable", "Cormorant Garamond", Georgia, serif';
-  ctx.fillText(poster.word, w / 2, 248);
-  const tex = new THREE.CanvasTexture(canvas);
-  tex.colorSpace = THREE.SRGBColorSpace;
-  tex.anisotropy = 4;
   return tex;
 }

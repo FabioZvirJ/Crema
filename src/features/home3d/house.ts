@@ -3,14 +3,12 @@ import { RoundedBoxGeometry } from 'three/examples/jsm/geometries/RoundedBoxGeom
 import { WORDMARK_PATH } from '@/components/visuals/BrandLogo';
 import { getFlavorLook } from '@/features/lab/scene/flavorLook';
 import { createGelatoMaterial } from '@/features/lab/scene/gelatoMaterial';
-import { buildConeGeometry } from '@/features/lab/scene/geometry';
 import { createCounter, createGlassSweep } from '@/features/lab/scene/set/counter';
 import { PALETTE } from '@/features/lab/scene/set/palette';
-import { createEspressoBar, createKitchen, createLamps, createPothos, createWallSconce } from '@/features/lab/scene/set/props';
+import { createLamps, createPothos } from '@/features/lab/scene/set/props';
 import { createFacadeTexture, createSweepTexture } from '@/features/lab/scene/set/textures';
 import {
   createMonogramSealTexture,
-  createNicheBackdropTexture,
   createSalonMuralTexture,
 } from '@/features/lab/scene/set/brandTextures';
 import { loadPbrTexture } from '@/features/lab/scene/pbrAssets';
@@ -20,7 +18,6 @@ import {
   createGelatoSurface,
   createScoopTexture,
   createShadowTexture,
-  createWaffleTextures,
   hashString,
   mulberry32,
 } from '@/features/lab/scene/textures';
@@ -81,15 +78,6 @@ function archPath(target: THREE.Path, cx: number, bottom: number, w: number, h: 
   target.absarc(cx, bottom + h - r, r, Math.PI, 0, true);
   target.lineTo(cx + r, bottom);
   target.lineTo(cx - r, bottom);
-}
-
-/** Maps a ShapeGeometry's world-space UVs into [0, 1] across the arch bounds. */
-function normalizeShapeUVs(geo: THREE.ShapeGeometry, minX: number, minY: number, w: number, h: number): void {
-  const uv = geo.getAttribute('uv') as THREE.BufferAttribute;
-  for (let i = 0; i < uv.count; i += 1) {
-    uv.setXY(i, (uv.getX(i) - minX) / w, (uv.getY(i) - minY) / h);
-  }
-  uv.needsUpdate = true;
 }
 
 export function buildHouse(options: HouseOptions): House {
@@ -379,117 +367,24 @@ export function buildHouse(options: HouseOptions): House {
   back.position.set(0, FACADE_H / 2, BACK_Z - 0.15);
   root.add(back);
 
-  const wainscot = new THREE.Mesh(own(new THREE.PlaneGeometry(FACADE_W - 0.6, 1.3)), own(stdMat('#ffffff', 0.8, { map: own(createFacadeTexture(8, 1)) })));
-  wainscot.position.set(0, 0.65, BACK_Z + 0.01);
-  root.add(wainscot);
-
-  // dark walnut chair rail crowning the terracotta wainscot (photographic walnut PBR map)
-  const walnutTex = own(loadPbrTexture('walnut_wood.jpg', 3.5, 1, options.onTexture));
-  const walnutMat = own(
+  // Photorealistic Italian gelateria interior backdrop mounted cleanly on the back salon wall
+  const backdropTex = own(loadPbrTexture('salon_backdrop.jpg', 1, 1, options.onTexture));
+  backdropTex.wrapS = THREE.ClampToEdgeWrapping;
+  backdropTex.wrapT = THREE.ClampToEdgeWrapping;
+  const labArch = own(
     new THREE.MeshStandardMaterial({
-      map: walnutTex,
-      bumpMap: walnutTex,
-      bumpScale: 0.012,
-      color: '#9e785e',
-      roughness: 0.42,
-      metalness: 0.06,
+      map: backdropTex,
+      emissiveMap: backdropTex,
+      emissive: new THREE.Color('#fff5e6'),
+      emissiveIntensity: 0.48,
+      roughness: 0.85,
+      metalness: 0.02,
     })
   );
-  const brassMat = own(stdMat('#d4a24c', 0.22, { metalness: 0.88 }));
-  const chairRail = shadowed(new THREE.Mesh(own(new THREE.BoxGeometry(FACADE_W - 0.6, 0.09, 0.1)), walnutMat));
-  chairRail.position.set(0, 1.32, BACK_Z + 0.05);
-  root.add(chairRail);
-
-  let labArch: THREE.MeshStandardMaterial | null = null;
-  const centerNicheTex = own(loadPbrTexture('zellige_cream.jpg', 1.6, 2.2, options.onTexture));
-  const sideNicheTex = own(createNicheBackdropTexture(false));
-
-  // dark walnut crown molding across the top of the back wall
-  const crownMolding = shadowed(new THREE.Mesh(own(new THREE.BoxGeometry(FACADE_W - 0.5, 0.16, 0.22)), walnutMat));
-  crownMolding.position.set(0, FACADE_H - 0.12, BACK_Z + 0.08);
-  root.add(crownMolding);
-
-  // vaulted 3D niches on the back wall: extruded ochre moldings + glazed photographic zellige center & travertine side niches
-  for (const [x, w, h] of [
-    [0, 3.4, 4.9],
-    [-4.4, 2.4, 3.9],
-    [4.4, 2.4, 3.9],
-  ] as const) {
-    const doorway = x === 0;
-    const outlineShape = new THREE.Shape();
-    archPath(outlineShape, x, 1.3, w + 0.28, h + 0.14);
-    const hole = new THREE.Path();
-    archPath(hole, x, 1.3, w, h);
-    outlineShape.holes.push(hole);
-    const frameGeo = own(
-      new THREE.ExtrudeGeometry(outlineShape, {
-        depth: 0.22,
-        bevelEnabled: true,
-        bevelThickness: 0.024,
-        bevelSize: 0.022,
-        bevelSegments: 2,
-        curveSegments: 28,
-      })
-    );
-    const outline = shadowed(new THREE.Mesh(frameGeo, ochre));
-    outline.position.z = BACK_Z + 0.01;
-
-    const nicheShape = new THREE.Shape();
-    archPath(nicheShape, x, 1.3, w, h);
-    const nicheGeo = own(new THREE.ShapeGeometry(nicheShape, 32));
-    normalizeShapeUVs(nicheGeo, x - w / 2, 1.3, w, h);
-    const niche = new THREE.Mesh(
-      nicheGeo,
-      own(
-        new THREE.MeshStandardMaterial({
-          map: doorway ? centerNicheTex : sideNicheTex,
-          bumpMap: doorway ? centerNicheTex : undefined,
-          bumpScale: doorway ? 0.018 : 0,
-          color: '#ffffff',
-          emissive: doorway ? '#ffd69a' : '#f2d9b2',
-          emissiveIntensity: doorway ? 0.14 : 0.06,
-          roughness: doorway ? 0.24 : 0.86,
-          metalness: doorway ? 0.08 : 0,
-        })
-      )
-    );
-    niche.position.z = BACK_Z + 0.025;
-    niche.receiveShadow = true;
-    if (doorway) labArch = niche.material as THREE.MeshStandardMaterial;
-    root.add(outline, niche);
-  }
-  root.add(createKitchen(BACK_Z));
-
-  // sculpted 3D fluted travertine pilasters + warm brass globe wall sconces flanking the central arch
-  const travertineTex = own(loadPbrTexture('travertine_marble.jpg', 0.6, 3.2, options.onTexture));
-  const interiorPilasterMat = own(
-    new THREE.MeshStandardMaterial({
-      map: travertineTex,
-      bumpMap: travertineTex,
-      bumpScale: 0.014,
-      color: '#f5ebdc',
-      roughness: 0.42,
-      metalness: 0.04,
-    })
-  );
-  const fluteMat = own(stdMat('#d8c8b2', 0.62));
-  const fluteGeo = own(new THREE.CylinderGeometry(0.022, 0.022, 4.5, 10));
-  for (const px of [-2.45, 2.45]) {
-    const shaft = shadowed(new THREE.Mesh(own(new THREE.BoxGeometry(0.46, 4.95, 0.18)), interiorPilasterMat));
-    shaft.position.set(px, 3.82, BACK_Z + 0.09);
-    // 4 sculpted architectural flutes carved down the front face of each travertine pilaster
-    for (const fx of [-0.14, -0.048, 0.048, 0.14]) {
-      const flute = new THREE.Mesh(fluteGeo, fluteMat);
-      flute.position.set(px + fx, 3.82, BACK_Z + 0.185);
-      root.add(flute);
-    }
-    const cap = shadowed(new THREE.Mesh(own(new THREE.BoxGeometry(0.56, 0.13, 0.24)), brassMat));
-    cap.position.set(px, 6.32, BACK_Z + 0.11);
-    const base = shadowed(new THREE.Mesh(own(new THREE.BoxGeometry(0.54, 0.15, 0.22)), walnutMat));
-    base.position.set(px, 1.38, BACK_Z + 0.11);
-    root.add(shaft, cap, base);
-    root.add(createWallSconce(px, 3.95, BACK_Z + 0.2));
-  }
+  const backdrop = new THREE.Mesh(own(new THREE.PlaneGeometry(FACADE_W - 0.56, FACADE_H - 0.14)), labArch);
+  backdrop.position.set(0, FACADE_H / 2, BACK_Z + 0.03);
+  backdrop.receiveShadow = true;
+  root.add(backdrop);
 
   // real Batel salon wall mural on the left interior plaster wall (visible during the walkthrough)
   const muralTex = own(createSalonMuralTexture());
@@ -517,94 +412,6 @@ export function buildHouse(options: HouseOptions): House {
   wallSeal.rotation.y = -Math.PI / 2;
   wallSeal.position.set(FACADE_W / 2 - 0.32, 3.45, -4.3);
   root.add(wallSeal);
-
-  // side niches: dark walnut credenza shelves with artisan cones, stacked kraft cups, espresso bar & greenery
-  const waffle = createWaffleTextures();
-  own(waffle.map);
-  own(waffle.bump);
-  const coneMat = own(new THREE.MeshStandardMaterial({ map: waffle.map, bumpMap: waffle.bump, roughness: 0.78 }));
-  const coneGeo = own(buildConeGeometry());
-  const kraftCupMat = own(stdMat('#d8b58a', 0.88));
-  const cupRimMat = own(stdMat('#f7efe4', 0.62));
-  const clocheGlassMat = own(
-    new THREE.MeshPhysicalMaterial({
-      color: '#ffffff',
-      roughness: 0.08,
-      transmission: 0.72,
-      transparent: true,
-      opacity: 0.34,
-      ior: 1.48,
-    })
-  );
-
-  for (const s of [-1, 1]) {
-    const shelf = shadowed(new THREE.Mesh(own(new RoundedBoxGeometry(2.18, 0.1, 0.58, 2, 0.02)), walnutMat));
-    shelf.position.set(s * 4.4, 2.86, BACK_Z + 0.32);
-    const lip = new THREE.Mesh(own(new THREE.BoxGeometry(2.14, 0.018, 0.02)), brassMat);
-    lip.position.set(s * 4.4, 2.86, BACK_Z + 0.61);
-    root.add(shelf, lip);
-  }
-
-  // Left niche (-4.4): stacked kraft Crema Lab gelato cups + brass waffle cone stand + glass pastry cloche
-  const cupBodyGeo = own(new THREE.CylinderGeometry(0.145, 0.11, 0.16, 20));
-  const cupRimGeo = own(new THREE.TorusGeometry(0.145, 0.012, 8, 20));
-  const stackPositions: ReadonlyArray<readonly [number, number, number]> = [
-    [-5.02, 4, BACK_Z + 0.34],
-    [-4.68, 3, BACK_Z + 0.42],
-  ];
-  for (const [sx, count, sz] of stackPositions) {
-    for (let k = 0; k < count; k += 1) {
-      const y = 2.99 + k * 0.095;
-      const cup = shadowed(new THREE.Mesh(cupBodyGeo, kraftCupMat));
-      cup.position.set(sx, y, sz);
-      const rim = new THREE.Mesh(cupRimGeo, cupRimMat);
-      rim.rotation.x = Math.PI / 2;
-      rim.position.set(sx, y + 0.08, sz);
-      root.add(cup, rim);
-    }
-  }
-
-  // Brass cone stand holding 3 crisp artisan waffle cones at natural angles
-  const standBase = shadowed(new THREE.Mesh(own(new THREE.CylinderGeometry(0.18, 0.21, 0.03, 20)), brassMat));
-  standBase.position.set(-4.18, 2.925, BACK_Z + 0.34);
-  const standPost = shadowed(new THREE.Mesh(own(new THREE.CylinderGeometry(0.016, 0.02, 0.34, 10)), brassMat));
-  standPost.position.set(-4.18, 3.09, BACK_Z + 0.34);
-  const standRing = new THREE.Mesh(own(new THREE.TorusGeometry(0.15, 0.012, 8, 24)), brassMat);
-  standRing.rotation.x = Math.PI / 2;
-  standRing.position.set(-4.18, 3.22, BACK_Z + 0.34);
-  root.add(standBase, standPost, standRing);
-  const coneOffsets: ReadonlyArray<readonly [number, number, number, number]> = [
-    [-0.07, 0.03, 0.09, 0.05],
-    [0.07, 0.02, -0.08, 0.04],
-    [0.0, -0.06, 0.02, -0.09],
-  ];
-  for (const [dx, dz, rz, rx] of coneOffsets) {
-    const c = new THREE.Mesh(coneGeo, coneMat);
-    c.scale.setScalar(0.165);
-    c.position.set(-4.18 + dx, 2.96, BACK_Z + 0.34 + dz);
-    c.rotation.set(rx, 0, rz);
-    c.castShadow = true;
-    root.add(c);
-  }
-
-  // Glass pastry cloche over a walnut pedestal on the right of the left niche
-  const pedestal = shadowed(new THREE.Mesh(own(new THREE.CylinderGeometry(0.24, 0.22, 0.04, 24)), walnutMat));
-  pedestal.position.set(-3.66, 2.93, BACK_Z + 0.36);
-  const dome = new THREE.Mesh(
-    own(new THREE.SphereGeometry(0.21, 24, 16, 0, Math.PI * 2, 0, Math.PI * 0.56)),
-    clocheGlassMat
-  );
-  dome.position.set(-3.66, 2.95, BACK_Z + 0.36);
-  const domeKnob = new THREE.Mesh(own(new THREE.SphereGeometry(0.028, 12, 10)), brassMat);
-  domeKnob.position.set(-3.66, 3.17, BACK_Z + 0.36);
-  root.add(pedestal, dome, domeKnob);
-
-  // Right niche (+4.4): authentic Italian stainless & brass espresso bar with stacked ceramic cups
-  root.add(createEspressoBar(4.4, 2.91, BACK_Z + 0.34));
-
-  // Trailing pothos greenery softly framing both outer niche ledges
-  root.add(createPothos(-5.32, 3.06, BACK_Z + 0.42, 401));
-  root.add(createPothos(5.32, 3.06, BACK_Z + 0.42, 409));
 
   // a wooden beam across the room, where the lamps hang from
   const beam = shadowed(new THREE.Mesh(own(new RoundedBoxGeometry(FACADE_W - 0.3, 0.26, 0.4, 2, 0.06)), wood));
@@ -664,9 +471,9 @@ export function buildHouse(options: HouseOptions): House {
       return m;
     },
   });
-  // dedicated warm raking showcase lights tucked inside the vitrine glass canopy so every gelato fold gleams
+  // dedicated warm raking showcase lights tucked inside the vitrine glass canopy (balanced, never blown out)
   for (const vx of [-2.55, 0, 2.55]) {
-    const vitrineLight = new THREE.PointLight(0xfff2dc, 2.6, 5.6, 1.7);
+    const vitrineLight = new THREE.PointLight(0xffefd6, 1.65, 5.4, 1.75);
     vitrineLight.position.set(vx, 2.26, 0.42);
     inner.add(vitrineLight);
   }

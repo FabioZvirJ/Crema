@@ -419,9 +419,9 @@ export class BatelScene {
       if (material.map) material.map.offset.y = THREE.MathUtils.lerp(-0.7, 0.7, run);
     }
 
-    // 04: the arch of the lab lights up, inviting
+    // 04: the salon backdrop warms subtly, inviting you into the lab without ever blowing out highlights
     const invite = smooth(0.82, 0.97, p);
-    const pulse = this.options.reducedMotion ? 0 : Math.sin(this.time * 1.1) * 0.05 * invite;
-    this.house.labArch.emissiveIntensity = 0.5 + 0.45 * invite + pulse;
+    const pulse = this.options.reducedMotion ? 0 : Math.sin(this.time * 1.1) * 0.03 * invite;
+    this.house.labArch.emissiveIntensity = 0.36 + 0.16 * invite + pulse;
   }
 }
