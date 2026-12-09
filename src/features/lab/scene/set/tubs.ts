@@ -21,7 +21,13 @@ const PHOTO_TUB_IDS = new Set([
   'brigadeiro-limao-siciliano',
   'fior-di-canella',
   'pina-colada',
+  'stracciatella',
 ]);
+
+/** Whether a flavor has its photographed tub yet (the others are modelled, or shown closed). */
+export function hasTubPhoto(id: string): boolean {
+  return PHOTO_TUB_IDS.has(id);
+}
 
 function tubPhotoUrl(id: string): string {
   const prefix = BASE.endsWith('/') ? BASE : `${BASE}/`;
@@ -79,7 +85,7 @@ export function createTubRow(options: TubRowOptions): { group: THREE.Group; tubs
     group.userData.baseY = baseY;
 
     const unavailable = options.unavailableIds?.includes(id) ?? false;
-    const hasPhoto = !unavailable && PHOTO_TUB_IDS.has(id);
+    const hasPhoto = unavailable || PHOTO_TUB_IDS.has(id);
 
     const panMaterial = new THREE.MeshStandardMaterial({
       color: hasPhoto ? '#d9cfc2' : '#f2f0ec',
@@ -96,21 +102,10 @@ export function createTubRow(options: TubRowOptions): { group: THREE.Group; tubs
     group.add(pan);
 
     let mound: THREE.Mesh;
-    if (unavailable) {
-      // Closed Italian carapina/pozzetto dome lid in brushed steel with a brass acorn finial
-      mound = new THREE.Mesh(lidPlateGeo, lidMat);
-      mound.position.y = 0.132;
-      const bell = new THREE.Mesh(lidBellGeo, lidMat);
-      bell.position.y = 0.178;
-      bell.castShadow = true;
-      const knob = new THREE.Mesh(knobGeo, brassKnobMat);
-      knob.position.y = 0.238;
-      knob.castShadow = true;
-      group.add(bell, knob);
-    } else if (hasPhoto) {
-      // Photorealistic cutout photograph of the real stainless pan & sculpted artisanal gelato
+    if (hasPhoto) {
+      // Photorealistic cutout photograph of the real stainless pan (sculpted gelato or closed steel lid)
       const photoTex = texLoader.load(
-        tubPhotoUrl(id),
+        tubPhotoUrl(unavailable ? 'tampada' : id),
         () => {
           options.onTexture?.();
         },
@@ -137,6 +132,9 @@ export function createTubRow(options: TubRowOptions): { group: THREE.Group; tubs
       mound = new THREE.Mesh(geometry, options.moundMaterial(id));
       mound.position.y = 0.11;
       decorate(group, id, disposables);
+      // a modelled tub (no photo yet) is deeper than the photographed ones: scaled down, it sits in
+      // the row instead of jutting out of it
+      if (!unavailable) group.scale.setScalar(0.84);
     }
     if (!hasPhoto) {
       mound.castShadow = true;
