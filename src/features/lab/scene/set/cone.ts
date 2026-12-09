@@ -7,7 +7,8 @@ const BASE = import.meta.env.BASE_URL ?? '/';
 
 function vitrineAssetUrl(filename: string): string {
   const prefix = BASE.endsWith('/') ? BASE : `${BASE}/`;
-  return `${prefix}assets/images/vitrine/${filename}`;
+  // served as WebP, built from the PNG source by the Vite plugin (see vite.config.ts)
+  return `${prefix}assets/images/vitrine/${filename.replace(/\.png$/i, '.webp')}`;
 }
 
 /**
@@ -79,7 +80,7 @@ export function createHeldCup(
   onTexture?: () => void
 ): THREE.Group {
   const group = new THREE.Group();
-  const aspect = 654 / 576;
+  const aspect = 813 / 717;
   const cupHeight = 2.08;
   const cupWidth = cupHeight * aspect;
 
