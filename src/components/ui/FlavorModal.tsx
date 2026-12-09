@@ -1,10 +1,9 @@
 import { useEffect } from 'react';
-import { X, Sparkles, ArrowRight } from 'lucide-react';
+import { X, ArrowRight } from 'lucide-react';
 import type { FlavorItem } from '@/domain/types';
 import { useBodyScrollLock } from '@/hooks/useBodyScrollLock';
 import { FLAVOR_PHOTO_TRANSITION } from '@/app/viewTransition';
 import { buildSafeWhatsAppUrl } from '@/security/safeUrl';
-import { FlavorPhoto } from './FlavorPhoto';
 import { SafeExternalLink } from './SafeExternalLink';
 
 interface FlavorModalProps {
@@ -43,7 +42,8 @@ export function FlavorModal({ flavor, onClose }: FlavorModalProps) {
       onClick={onClose}
     >
       <div
-        className="modal-card"
+        className="modal-card flavor-sheet"
+        data-motif={flavor.motif}
         onClick={(e) => e.stopPropagation()}
       >
         <button
@@ -55,58 +55,48 @@ export function FlavorModal({ flavor, onClose }: FlavorModalProps) {
           <X size={18} />
         </button>
 
-        <div className="modal-flavor-header">
-          <div
-            className="modal-scoop-wrap"
-            data-motif={flavor.motif}
-            style={{ viewTransitionName: FLAVOR_PHOTO_TRANSITION }}
-          >
-            <FlavorPhoto flavor={flavor} className="modal-scoop-img" />
-          </div>
-          <div className="modal-badges-row">
-            {flavor.dietaryBadges.map((badge) => (
-              <span key={badge} className="dietary-pill">
-                <Sparkles size={11} />
-                {badge}
-              </span>
-            ))}
-          </div>
-          <h2 id="flavor-modal-title" className="modal-flavor-title">
+        <figure
+          className="flavor-sheet-photo is-studio-tub"
+          style={{ viewTransitionName: FLAVOR_PHOTO_TRANSITION }}
+        >
+          <img
+            src={`/assets/images/vitrine/cuba-${flavor.id}.png`}
+            alt={flavor.name}
+            className="flavor-sheet-img is-studio-tub-img"
+            width={1000}
+            height={640}
+            decoding="async"
+          />
+        </figure>
+
+        <div className="flavor-sheet-content">
+          {flavor.dietaryBadges.length > 0 && (
+            <p className="flavor-sheet-tags">{flavor.dietaryBadges.join(' · ')}</p>
+          )}
+          <h2 id="flavor-modal-title" className="flavor-sheet-title">
             {flavor.name}
           </h2>
-          <p className="modal-flavor-subtitle">{flavor.description}</p>
-        </div>
+          <p className="flavor-sheet-lead">{flavor.description}</p>
 
-        <div className="modal-flavor-body">
           {!flavor.onMenu && (
-            <p className="modal-past-note">
-              Este sabor está indisponível no momento. Vale perguntar pelo
-              WhatsApp quando ele volta.
+            <p className="flavor-sheet-away">
+              Fora da vitrine no momento. Vale perguntar pelo WhatsApp quando ele volta.
             </p>
           )}
 
-          <div className="modal-info-block">
-            <span className="modal-info-label">INGREDIENTES</span>
-            <p className="modal-info-text">
-              {flavor.ingredientsText.replace(/^Ingredientes:\s*/i, '')}
-            </p>
-          </div>
+          <dl className="flavor-sheet-facts">
+            <div>
+              <dt>Ingredientes</dt>
+              <dd>{flavor.ingredientsText.replace(/^Ingredientes:\s*/i, '')}</dd>
+            </div>
+            <div>
+              <dt>Da casa</dt>
+              <dd>{flavor.story}</dd>
+            </div>
+          </dl>
 
-          <div className="modal-info-block">
-            <span className="modal-info-label">NOTAS DO LABORATÓRIO</span>
-            <p className="modal-info-text">{flavor.story}</p>
-          </div>
-
-          <div className="modal-info-block">
-            <span className="modal-info-label">SUGESTÃO DE HARMONIZAÇÃO</span>
-            <p className="modal-info-text">{flavor.pairingNote}</p>
-          </div>
-
-        </div>
-
-        <div className="modal-flavor-footer">
-          <SafeExternalLink href={whatsappHref} className="btn-coral w-full justify-center">
-            <span>{flavor.onMenu ? 'PEDIR ESTE SABOR NO WHATSAPP' : 'PERGUNTAR SE ESTÁ DISPONÍVEL'}</span>
+          <SafeExternalLink href={whatsappHref} className="btn-coral flavor-sheet-cta">
+            <span>{flavor.onMenu ? 'PEDIR NO WHATSAPP' : 'PERGUNTAR SE VOLTA'}</span>
             <ArrowRight size={15} />
           </SafeExternalLink>
         </div>
