@@ -40,9 +40,10 @@ export const SHOTS: ReadonlyArray<Shot> = Object.freeze([
   // 03 calm lateral travelling along the vitrine
   { p: 0.61, position: [-1.6, 2.9, -1.0], target: [-1.5, 1.95, -5.6], fov: 39 },
   { p: 0.81, position: [1.6, 2.9, -1.0], target: [1.5, 1.95, -5.6], fov: 39 },
-  // 04 gliding back to center facing the vitrine & lit arch of the lab (no backing up)
-  { p: 0.93, position: [0, 2.95, -1.05], target: [0, 2.15, -8.2], fov: 38 },
-  { p: 1, position: [0, 2.95, -1.15], target: [0, 2.15, -8.4], fov: 38 },
+  // 04 back to center, drawing back a step and rising a little: the whole vitrine, both rows of
+  // tubs and the salon above them (the facade's inner face is at z = -0.5: the camera stays inside)
+  { p: 0.93, position: [0, 3.1, -0.68], target: [0, 2.05, -8.2], fov: 42 },
+  { p: 1, position: [0, 3.15, -0.62], target: [0, 2.05, -8.4], fov: 43 },
 ]);
 
 export interface CameraState {

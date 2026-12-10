@@ -340,7 +340,8 @@ export class BatelScene {
     const widen = clamp(1.78 / aspect, 1, widenMax) * (1 + Math.abs(shiftX) * 1.2 * titleShift);
     const lens = cam.fov;
     let fov = 2 * THREE.MathUtils.radToDeg(Math.atan(Math.tan(THREE.MathUtils.degToRad(lens / 2)) * widen));
-    const maxAcross = THREE.MathUtils.degToRad(70);
+    // a little wider for the last shot, so the whole vitrine fits on a wide screen
+    const maxAcross = THREE.MathUtils.degToRad(THREE.MathUtils.lerp(70, 80, smooth(0.86, 1, p)));
     const capped = 2 * THREE.MathUtils.radToDeg(Math.atan(Math.tan(maxAcross / 2) / aspect));
     fov = THREE.MathUtils.lerp(fov, Math.min(fov, capped), smooth(0.38, 0.52, p));
     this.camera.fov = fov;
