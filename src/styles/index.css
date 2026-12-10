@@ -8,8 +8,9 @@
  *   brand      arch, tick band, chapter mark, display title, tints, Batel house motifs
  *   components shared UI (header, mobile dock, sound toggle, footer, modals, mini scoops)
  *   pages      one file per route / landing sections
+ *   effects    hover effects for every component, last so they add without fighting
  */
-@layer vendor, tokens, base, brand, components, pages;
+@layer vendor, tokens, base, brand, components, pages, effects;
 
 @import '@fontsource-variable/cormorant-garamond/wght.css';
 @import '@fontsource-variable/cormorant-garamond/wght-italic.css';
@@ -27,3 +28,4 @@
 @import './pages/hero-journey.css' layer(pages);
 @import './pages/contact.css' layer(pages);
 @import './pages/lab-experience.css' layer(pages);
+@import './pages/hover.css' layer(effects);

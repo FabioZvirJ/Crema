@@ -190,7 +190,7 @@ describe('Crema Lab — Single-Page Application Integration', () => {
     fireEvent.click(within(door).getByRole('link', { name: /Entrar no laboratório/i }));
 
     expect(
-      await screen.findByRole('heading', { level: 1, name: /Escolha pela vitrine/i }, { timeout: 4000 })
+      await screen.findByRole('heading', { level: 1, name: /Vai em casquinha ou no copinho/i }, { timeout: 4000 })
     ).toBeInTheDocument();
     expect(window.location.pathname).toBe('/lab');
     // full screen: no site header or footer, just the way back
@@ -199,49 +199,69 @@ describe('Crema Lab — Single-Page Application Integration', () => {
     expect(await screen.findByRole('heading', { level: 1, name: /Gelato é\s*pausa,\s*é vida/i })).toBeInTheDocument();
   });
 
-  it('Lab: picks flavors from the vitrine up to what the vessel holds, then orders the gelato', async () => {
-    // jsdom has no WebGL: the flat vitrine takes over and every choice still works.
+  it('Lab: serves like the counter, the vessel first, then flavors up to what it holds, then the order', async () => {
+    // jsdom has no WebGL: the flat stage takes over and every choice still works.
     render(<App initialRoute="/lab" />);
-    const flavors = await screen.findByRole('region', { name: /Na vitrine hoje/i }, { timeout: 4000 });
+    const vessels = await screen.findByRole('radiogroup', { name: /Como vai querer/i }, { timeout: 4000 });
+    // the three ways to take it, and no flavors before the vessel is chosen
+    expect(within(vessels).getAllByRole('radio')).toHaveLength(3);
+    expect(screen.queryByRole('region', { name: /Sabores de hoje/i })).not.toBeInTheDocument();
+
+    // each vessel has its balloon: what it is and how many balls it takes
+    const cup = within(vessels).getByRole('radio', { name: /^Copinho, até 3 bolas/i });
+    expect(cup).toHaveAccessibleDescription(/potinho kraft/i);
+    expect(within(vessels).getByRole('radio', { name: /^Casquinha de pistache, até 2 bolas/i })).toHaveAccessibleDescription(
+      /pistache/i,
+    );
+
+    // the cone takes two balls
+    fireEvent.click(within(vessels).getByRole('radio', { name: /^Casquinha,/i }));
+    const flavors = screen.getByRole('region', { name: /Sabores de hoje/i });
     const serve = screen.getByRole('button', { name: /Montar meu gelato/i });
     expect(serve).toBeDisabled();
 
-    // unavailable flavors stay in the vitrine, closed
-    for (const flavor of FLAVORS_CATALOG.filter((f) => !f.onMenu)) {
-      expect(within(flavors).getByRole('button', { name: new RegExp(flavor.name.slice(0, 8)) })).toBeDisabled();
-    }
+    // the whole carta is open in the Lab, as in the vitrine at the end of the home's walk
+    const all = within(flavors).getAllByRole('button');
+    expect(all).toHaveLength(14);
+    for (const chip of all) expect(chip).toBeEnabled();
 
-    // the cone takes two balls
     fireEvent.click(within(flavors).getByRole('button', { name: /PISTACCHIO/i }));
     fireEvent.click(within(flavors).getByRole('button', { name: /NOCCIOLOTTO/i }));
     expect(within(flavors).getByRole('button', { name: /BAUNILHA/i })).toBeDisabled();
     expect(screen.getByText(/Casquinha completo/i)).toBeInTheDocument();
 
-    // the cup takes three
-    fireEvent.click(screen.getByRole('radio', { name: /Copinho/i }));
-    fireEvent.click(within(flavors).getByRole('button', { name: /BAUNILHA/i }));
+    // back to the first question: the cup takes three
+    fireEvent.click(screen.getByRole('button', { name: /^trocar$/i }));
+    fireEvent.click(screen.getByRole('radio', { name: /^Copinho/i }));
+    fireEvent.click(within(screen.getByRole('region', { name: /Sabores de hoje/i })).getByRole('button', { name: /BAUNILHA/i }));
     expect(screen.getAllByRole('button', { name: /^Remover / })).toHaveLength(3);
 
     // back to the cone drops the last ball
-    fireEvent.click(screen.getAllByRole('radio', { name: /Casquinha/i })[0]!);
+    fireEvent.click(screen.getByRole('button', { name: /^trocar$/i }));
+    fireEvent.click(screen.getByRole('radio', { name: /^Casquinha,/i }));
     expect(screen.queryByRole('button', { name: /Remover BAUNILHA/i })).not.toBeInTheDocument();
     fireEvent.click(screen.getByRole('button', { name: /Remover NOCCIOLOTTO/i }));
-    expect(within(flavors).getByRole('button', { name: /NOCCIOLOTTO/i })).toHaveAttribute('aria-pressed', 'false');
+    expect(
+      within(screen.getByRole('region', { name: /Sabores de hoje/i })).getByRole('button', { name: /NOCCIOLOTTO/i })
+    ).toHaveAttribute('aria-pressed', 'false');
 
-    fireEvent.click(serve);
+    fireEvent.click(screen.getByRole('button', { name: /Montar meu gelato/i }));
     expect(screen.getAllByText(/COMANDA Nº 042/i).length).toBeGreaterThanOrEqual(1);
     const order = screen.getByRole('link', { name: /Pedir pelo WhatsApp/i });
     const text = decodeURIComponent(order.getAttribute('href')!.split('text=')[1]!);
     expect(text).toContain('Casquinha com 1 bola');
     expect(text).toContain("PISTACCHIO L'ARTI");
 
+    // another one starts again at the first question
     fireEvent.click(screen.getByRole('button', { name: /Montar outro/i }));
-    expect(screen.getByRole('button', { name: /Montar meu gelato/i })).toBeDisabled();
+    expect(screen.getByRole('radiogroup', { name: /Como vai querer/i })).toBeInTheDocument();
   });
 
   it('Lab renders clean medallions without MiniScoop and keeps the Batel comanda intact', async () => {
     render(<App initialRoute="/lab" />);
-    const flavors = await screen.findByRole('region', { name: /Na vitrine hoje/i }, { timeout: 4000 });
+    const vessels = await screen.findByRole('radiogroup', { name: /Como vai querer/i }, { timeout: 4000 });
+    fireEvent.click(within(vessels).getByRole('radio', { name: /^Copinho/i }));
+    const flavors = screen.getByRole('region', { name: /Sabores de hoje/i });
     expect(document.querySelector('.mini-scoop')).not.toBeInTheDocument();
     expect(within(flavors).getAllByRole('button')).toHaveLength(14);
     expect(document.querySelectorAll('.lab-medallion').length).toBeGreaterThanOrEqual(14);

@@ -1,5 +1,6 @@
 import { useId } from 'react';
 import type { BotanicalMotif, FlavorItem } from '@/domain/types';
+import { optimizedPhoto } from './optimizedPhoto';
 
 /** Default culinary palette when a flavor does not specify `placeholderTone`. */
 const MOTIF_TONES: Readonly<Record<BotanicalMotif, readonly [string, string]>> = Object.freeze({
@@ -169,7 +170,7 @@ export function FlavorScoop({ flavor, className = '' }: FlavorScoopProps) {
   if (flavor.image) {
     return (
       <img
-        src={flavor.image}
+        src={optimizedPhoto(flavor.image)}
         alt={flavor.name}
         className={`${className} is-photo`.trim()}
         style={flavor.imagePosition ? { objectPosition: flavor.imagePosition } : undefined}

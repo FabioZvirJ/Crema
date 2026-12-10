@@ -24,8 +24,10 @@
 }
 
 .journey.is-pinned {
-  /* four acts in one take, brisk enough to never feel trapped on fast scroll */
-  block-size: 340svh;
+  /* four acts in one take, brisk enough to never feel trapped on fast scroll; on wide screens a
+     last stretch for the finale and a pause on it (the walk keeps 78%: the same 340svh as before) */
+  /* taller than the walk needs, so its slow start does not hurry the rest (see WALK_EASE_IN) */
+  block-size: 500svh;
 }
 
 .journey-sticky {
@@ -74,6 +76,163 @@
   inset: 0;
   z-index: 2;
   pointer-events: none;
+}
+
+/* wide screens: once the walk starts, the scene draws back into a framed window on the right and
+   the copy sits on the plain cream page beside it. A clean edge, where a veil over the scene had
+   left a white fog half across the facade. The frame closes in with the scroll (it follows --veil). */
+@media (min-width: 821px) and (min-aspect-ratio: 6/5) {
+  .journey-stage {
+    /* framed while a chapter is up, whole screen again in the finale */
+    --frame: calc(var(--veil, 0) * (1 - var(--finale, 0)));
+    --frame-gap: clamp(1rem, 2.2vw, 2rem);
+    /* starts where the copy column ends (its gutter and width, see .journey-beat), plus a gap */
+    --frame-left: calc(clamp(1.25rem, 4.2vw, 4.75rem) + min(36rem, 40vw) + var(--frame-gap));
+    /* the copy alternates sides (--side: 0 left … 1 right): the frame slides to the other one */
+    --frame-l: calc(var(--frame-left) * (1 - var(--side, 0)) + var(--frame-gap) * var(--side, 0));
+    --frame-r: calc(var(--frame-gap) * (1 - var(--side, 0)) + var(--frame-left) * var(--side, 0));
+    clip-path: inset(
+      calc(var(--frame) * 5.25rem)
+      calc(var(--frame) * var(--frame-r))
+      calc(var(--frame) * var(--frame-gap))
+      calc(var(--frame) * var(--frame-l))
+      round calc(var(--frame) * 1.75rem)
+    );
+  }
+
+  .journey-chapter[data-side='right'] {
+    inset-inline-start: auto;
+    inset-inline-end: var(--gutter);
+  }
+
+  /* the rail travels with the copy, under its column (the base rail rule comes later in this file,
+     hence the extra weight) */
+  .journey .journey-rail {
+    inset-inline: auto;
+    inset-inline-start: calc(var(--gutter) + var(--side, 0) * (100% - 2 * var(--gutter) - min(36rem, 40vw)));
+    inline-size: min(36rem, 40vw);
+    /* gone while it crosses the photo between sides, and in the finale */
+    opacity: calc(
+      (1 - var(--finale, 0) * 1.6) * (1 - 4 * var(--side, 0) * (1 - var(--side, 0)))
+    );
+  }
+
+  /* it hugs the outer edge of the page: the cream opens from there as the photo slides across */
+  .journey-interlude[data-side='right'] {
+    inset-inline-start: auto;
+    inset-inline-end: var(--gutter);
+    justify-items: end;
+  }
+
+  .journey-interlude[data-side='right'] .journey-interlude-label {
+    flex-direction: row-reverse;
+    padding-inline: 0 0.4rem;
+  }
+
+  /* the finale: the big invitation and the rail step aside, a small caption takes their place */
+  .journey-chapter[data-beat='entrar'] {
+    opacity: calc(var(--beat) * (1 - var(--finale, 0) * 1.6));
+    translate: calc(var(--finale, 0) * 2rem) -50%;
+  }
+
+  /* a small pill docked on the bottom-right apron, clear of both the gelato pans and the centered counter wordmark */
+  .journey-finale {
+    position: absolute;
+    inset-inline: auto clamp(1.25rem, 3vw, 2.5rem);
+    inset-block-end: clamp(1rem, 2.2svh, 1.65rem);
+    display: flex;
+    align-items: center;
+    gap: var(--space-4);
+    padding: var(--space-2) var(--space-2) var(--space-2) var(--space-5);
+    border-radius: 999px;
+    background: color-mix(in oklch, var(--bg-cream) 90%, transparent);
+    backdrop-filter: blur(10px);
+    box-shadow: 0 18px 40px -18px oklch(20% 0.04 30 / 0.45);
+    opacity: clamp(0, (var(--finale, 0) - 0.45) * 2.4, 1);
+    translate: 0 calc((1 - var(--finale, 0)) * 1.25rem);
+    white-space: nowrap;
+    pointer-events: auto;
+  }
+
+  .journey-finale-line {
+    margin: 0;
+    font-family: var(--font-serif);
+    font-size: clamp(1.05rem, 1.25vw, 1.35rem);
+    font-weight: 500;
+    line-height: 1.1;
+    color: var(--text-primary);
+  }
+
+  .journey-finale-line em {
+    font-style: italic;
+    color: var(--accent-terracotta);
+  }
+}
+
+/* between chapters: the number of the next one, large, where its text will appear */
+.journey-interlude {
+  --gap: 0;
+  --gap-y: 0rem;
+  position: absolute;
+  display: grid;
+  inset-block-start: 50%;
+  inset-inline-start: var(--gutter);
+  inline-size: min(36rem, 40vw);
+  justify-items: start;
+  gap: var(--space-5);
+  opacity: var(--gap);
+  translate: 0 calc(-50% + var(--gap-y));
+  pointer-events: none;
+}
+
+.journey-interlude-num {
+  font-family: var(--font-serif);
+  font-size: min(clamp(8rem, 15vw, 15rem), 34svh);
+  font-style: italic;
+  font-weight: 400;
+  line-height: 0.95;
+  color: color-mix(in oklch, var(--accent-terracotta) 12%, transparent);
+  -webkit-text-stroke: 2px color-mix(in oklch, var(--accent-terracotta) 85%, transparent);
+  /* the stroke draws itself in as the number arrives */
+  letter-spacing: calc((1 - var(--gap)) * 0.08em);
+}
+
+.journey-interlude-label {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  padding-inline-start: 0.4rem;
+  font-family: var(--font-sans);
+  font-size: var(--type-mark);
+  font-weight: 600;
+  letter-spacing: var(--tracking-mark);
+  text-transform: uppercase;
+  color: var(--accent-terracotta);
+}
+
+.journey-interlude-label::before {
+  content: '';
+  inline-size: calc(var(--gap) * 3rem);
+  block-size: 1px;
+  background: currentColor;
+  opacity: 0.6;
+}
+
+/* phones and portrait have no finale */
+.journey-finale {
+  display: none;
+}
+
+@media (min-width: 821px) and (min-aspect-ratio: 6/5) {
+  .journey-finale {
+    display: flex;
+  }
+
+  /* no veil here: the frame keeps the scene off the copy (the base veil rule comes later in this
+     file, so this one needs the extra weight) */
+  .journey .journey-copy::before {
+    content: none;
+  }
 }
 
 /* once the camera reaches the facade, a cream veil holds the left column, so the lines always sit
@@ -339,6 +498,18 @@
 
   .journey-title.display-title {
     font-size: clamp(2.5rem, 13vw, 4.6rem);
+  }
+
+  /* the number waits where the chapter's text will come in */
+  .journey-interlude {
+    inset-inline: var(--gutter);
+    inline-size: auto;
+    inset-block: auto calc(6.4rem + env(safe-area-inset-bottom, 0px));
+    translate: 0 var(--gap-y);
+  }
+
+  .journey-interlude-num {
+    font-size: clamp(5.5rem, 30vw, 9rem);
   }
 
   .journey-beat--title .hero-lead {

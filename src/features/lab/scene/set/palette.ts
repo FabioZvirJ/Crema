@@ -10,8 +10,11 @@ export const CHEF_Z = -1.5;
 export const STATION_X = 0;
 /** Where the gelatiere stands to serve: beside the cone, so the right hand reaches it. */
 export const CHEF_STATION_X = -0.85;
-/** The served gelato is a small copy of the 3D gelato of the home page. */
-export const SERVE_SCALE = 0.25;
+/**
+ * The served gelato is a small copy of the 3D gelato of the home page, at the size of a real one
+ * next to the tubs: a cone about half as tall as a tub is long, a cup a little wider than a cone's mouth.
+ */
+export const SERVE_SCALE = 0.15;
 
 export const PALETTE = {
   terracotta: '#b4553c',

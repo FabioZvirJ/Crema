@@ -1,7 +1,8 @@
 import { defineConfig } from 'vitest/config';
 import type { Connect, Plugin } from 'vite';
 import react from '@vitejs/plugin-react';
-import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdirSync, readFileSync, readdirSync, statSync, writeFileSync } from 'node:fs';
+import { execFileSync } from 'node:child_process';
 import { dirname, join } from 'node:path';
 import { fileURLToPath, URL } from 'node:url';
 import {
@@ -59,6 +60,77 @@ function securityHeadersPlugin(): Plugin {
     },
     configurePreviewServer(server) {
       server.middlewares.use(applyHeaders(previewOnlyHeaders, true));
+    },
+  };
+}
+
+/**
+ * The 3D scenes load their photographs as WebP: the cut-out tubs and cones (PNG sources, about
+ * 700 KB each) and the material photographs (JPEG sources, about 600 KB each) come down to a tenth
+ * of that. The WebP files are committed next to their sources; this plugin rebuilds any of them
+ * whose source is newer, at startup and whenever a source changes while the dev server runs. Where
+ * ImageMagick is missing (CI), the committed files are used as they are.
+ */
+const WEBP_SOURCES: ReadonlyArray<{ readonly dir: string; readonly ext: string; readonly quality: string }> = [
+  { dir: 'public/assets/images/vitrine', ext: '.png', quality: '82' },
+  { dir: 'public/textures', ext: '.jpg', quality: '80' },
+];
+
+function webpFor(source: string): string {
+  return source.replace(/\.(png|jpe?g)$/i, '.webp');
+}
+
+function refreshWebp(source: string): boolean {
+  const target = webpFor(source);
+  if (existsSync(target) && statSync(target).mtimeMs >= statSync(source).mtimeMs) return false;
+  const quality = WEBP_SOURCES.find((s) => source.includes(s.dir))?.quality ?? '82';
+  execFileSync('magick', [
+    source,
+    '-quality',
+    quality,
+    '-define',
+    'webp:alpha-quality=90',
+    '-define',
+    'webp:method=6',
+    target,
+  ]);
+  return true;
+}
+
+function optimizedImagesPlugin(): Plugin {
+  let available = true;
+  const refreshAll = () => {
+    if (!available) return;
+    for (const { dir, ext } of WEBP_SOURCES) {
+      if (!existsSync(dir)) continue;
+      for (const name of readdirSync(dir)) {
+        if (!name.toLowerCase().endsWith(ext)) continue;
+        try {
+          refreshWebp(join(dir, name));
+        } catch {
+          available = false;
+          return;
+        }
+      }
+    }
+  };
+  return {
+    name: 'crema-optimized-images',
+    // before the dev server lists the public folder: a file it has not seen is served as the page
+    config: refreshAll,
+    buildStart: refreshAll,
+    configureServer(server) {
+      const onChange = (file: string) => {
+        if (!available || !WEBP_SOURCES.some((s) => file.includes(s.dir) && file.toLowerCase().endsWith(s.ext))) return;
+        try {
+          if (refreshWebp(file)) server.config.logger.info(`webp: ${webpFor(file)}`);
+        } catch {
+          available = false;
+        }
+      };
+      server.watcher.add(WEBP_SOURCES.map((s) => s.dir));
+      server.watcher.on('add', onChange);
+      server.watcher.on('change', onChange);
     },
   };
 }
@@ -169,7 +241,7 @@ function seoBuildPlugin(): Plugin {
 }
 
 export default defineConfig({
-  plugins: [react(), securityHeadersPlugin(), seoBuildPlugin()],
+  plugins: [react(), securityHeadersPlugin(), seoBuildPlugin(), optimizedImagesPlugin()],
   resolve: {
     alias: {
       '@': fileURLToPath(new URL('./src', import.meta.url)),

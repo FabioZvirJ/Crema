@@ -1,9 +1,10 @@
 import { ArchFrame, DisplayTitle } from '@/components/brand';
+import { FLAVORS_CATALOG } from '@/domain/flavors';
 
 /** Numbers that say something about how the gelato is made, not vanity metrics. */
 const FACTS: ReadonlyArray<{ readonly value: string; readonly label: string }> = [
   { value: 'Brescia', label: 'onde a chef aprendeu o gelato purista' },
-  { value: '14', label: 'sabores na vitrine, produzidos na casa' },
+  { value: String(FLAVORS_CATALOG.length), label: 'sabores na carta, todos feitos na casa' },
   { value: '−12 °C', label: 'temperatura de serviço: mais cremoso, menos frio' },
   { value: '3', label: 'casas em Curitiba: Batel, Barigui e Mueller' },
 ];
@@ -15,8 +16,8 @@ const FACTS: ReadonlyArray<{ readonly value: string; readonly label: string }> =
 export function Sobre() {
   return (
     <section id="sobre" className="sobre" aria-labelledby="sobre-title">
-      {/* an editorial spread: the title across the page, the photo dropped a beat lower beside it,
-          the story in two columns and the chef's line pulled out large */}
+      {/* an editorial spread: the title across the page, a tall photo beside a short story,
+          and the chef's line pulled out large under it */}
       <div className="site-container sobre-grid">
         <div className="sobre-head">
           <p className="sobre-eyebrow">Sobre a casa</p>
@@ -33,7 +34,7 @@ export function Sobre() {
             alt="Fachada da Crema Lab no Batel, com painéis terracota em relevo de casquinha e toldos amarelos"
             width={801}
             height={1200}
-            size="lg"
+            size="xl"
             position="50% 46%"
           />
           <figcaption className="sobre-caption">
@@ -43,21 +44,17 @@ export function Sobre() {
 
         <div className="sobre-text">
           <p className="sobre-lead">
-            Harlen Brandão cresceu numa família de origem italiana, onde cozinhar era o jeito de
-            passar a tarde com a mãe e a avó. Durante anos, esse gosto ficou guardado: a carreira
-            dela foi construída como executiva de grandes empresas.
+            Harlen Brandão cresceu numa família italiana, cozinhando com a mãe e a avó. A carreira,
+            porém, foi de executiva.
           </p>
           <p>
-            Até que ela resolveu voltar para as panelas. Formou-se chef, passou por cozinhas de
-            Curitiba e de São Paulo e, um dia, provou um gelato que mudou o rumo de tudo. Foi
-            estudar na Itália, primeiro em San Marino, depois em Brescia. Na prova final, recriou o
-            banoffee com sorbet de banana e cachaça, farofa de castanha-do-pará e doce de leite,
-            com ingredientes que o marido levou do Brasil na mala.
+            Um dia ela voltou para as panelas: formou-se chef, provou um gelato que mudou tudo e foi
+            estudar em San Marino e Brescia. Na prova final, recriou o banoffee com sorbet de banana
+            e cachaça.
           </p>
           <p>
-            A Crema Lab começou a tomar forma em 2021. O nome diz quase tudo: <em>crema</em>, o
-            gelato; <em>lab</em>, o lugar onde a chef trabalha. Cada receita é balanceada do zero,
-            sem base pronta, com ingrediente fresco e medida exata.
+            Em 2021 nasceu a Crema Lab: <em>crema</em>, o gelato; <em>lab</em>, onde a chef
+            trabalha. Cada receita é balanceada do zero, sem base pronta.
           </p>
         </div>
 

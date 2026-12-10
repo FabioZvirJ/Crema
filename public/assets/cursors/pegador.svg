@@ -1,0 +1,10 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="32" height="32" viewBox="0 0 32 32">
+  <!-- a gelato scoop: brushed steel bowl, walnut handle with a brass collar; hotspot in the bowl -->
+  <path d="M15.2 15.2 L28.6 28.6" stroke="#2b1a14" stroke-width="6.2" stroke-linecap="round"/>
+  <path d="M15.2 15.2 L28.6 28.6" stroke="#8d5a3a" stroke-width="4" stroke-linecap="round"/>
+  <path d="M17.6 17.6 L19.4 19.4" stroke="#d09a36" stroke-width="4.4" stroke-linecap="butt"/>
+  <circle cx="10" cy="10" r="8.2" fill="#2b1a14"/>
+  <circle cx="10" cy="10" r="6.9" fill="#d9d4cc"/>
+  <path d="M4.6 9.2 A5.6 5.6 0 0 1 13.6 5.4" stroke="#ffffff" stroke-width="1.6" fill="none" stroke-linecap="round" opacity="0.85"/>
+  <circle cx="10.8" cy="10.8" r="3.8" fill="#a9a29a" opacity="0.55"/>
+</svg>

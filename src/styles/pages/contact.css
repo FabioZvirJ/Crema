@@ -3,10 +3,38 @@
  * The form never sends anything itself: it prepares the message and hands it to WhatsApp.
  */
 
+/* the shop itself behind the ticket: the terracotta wall with its diamond relief, the ochre
+   baseboard, then the cacos floor the ticket rests on */
 .contato {
+  --wall: 46%;
+  --relief: 26px;
   position: relative;
-  padding-block: clamp(3rem, 8svh, 5.5rem);
-  background: var(--bg-sand-strip);
+  padding-block: clamp(3rem, 8svh, 5.5rem) clamp(4rem, 11svh, 7rem);
+  background:
+    /* the floor goes on under the footer: it darkens towards that edge instead of ending in a line */
+    linear-gradient(to top, oklch(10% 0.03 20 / 0.35), transparent) bottom / 100% 1.25rem no-repeat,
+    repeating-linear-gradient(45deg, oklch(100% 0 0 / 0.07) 0 1.5px, transparent 1.5px var(--relief))
+      top / 100% var(--wall) no-repeat,
+    repeating-linear-gradient(45deg, transparent 0 2px, oklch(15% 0.04 30 / 0.12) 2px 3.5px, transparent 3.5px var(--relief))
+      top / 100% var(--wall) no-repeat,
+    repeating-linear-gradient(-45deg, oklch(100% 0 0 / 0.07) 0 1.5px, transparent 1.5px var(--relief))
+      top / 100% var(--wall) no-repeat,
+    repeating-linear-gradient(-45deg, transparent 0 2px, oklch(15% 0.04 30 / 0.12) 2px 3.5px, transparent 3.5px var(--relief))
+      top / 100% var(--wall) no-repeat,
+    /* the wall darkens a little towards the floor, where the light of the room does not reach */
+    linear-gradient(to bottom, transparent 55%, oklch(20% 0.05 30 / 0.18)) top / 100% var(--wall) no-repeat,
+    linear-gradient(var(--ochre), var(--ochre)) 0 var(--wall) / 100% 0.4rem no-repeat,
+    linear-gradient(var(--accent-terracotta), var(--accent-terracotta)) top / 100% var(--wall) no-repeat,
+    /* a soft shadow the wall casts on the first row of tiles */
+    linear-gradient(to bottom, oklch(20% 0.05 30 / 0.22), transparent) 0 calc(var(--wall) + 0.4rem) / 100% 2.5rem no-repeat,
+    url('/assets/patterns/cacos.svg') 0 0 / 280px 280px repeat,
+    var(--bg-sand-strip);
+}
+
+.contato .contact-ticket {
+  box-shadow:
+    0 0 0 1px oklch(30% 0.05 30 / 0.08),
+    0 2.2rem 4rem -1.6rem oklch(18% 0.05 30 / 0.65);
 }
 
 .contact-ticket {
@@ -283,6 +311,11 @@
 }
 
 @media (max-width: 760px) {
+  .contato {
+    --wall: 34%;
+    --relief: 22px;
+  }
+
   .contact-intro {
     grid-template-columns: minmax(0, 1fr);
     grid-template-areas:

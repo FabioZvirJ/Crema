@@ -2,7 +2,7 @@ import * as THREE from 'three';
 import { getFlavorLook } from '../flavorLook';
 import { buildChunkGeometry } from '../geometry';
 import { hashString, mulberry32 } from '../textures';
-import { BASE_H, PER_ROW, TUB_STEP } from './palette';
+import { BASE_H, COUNTER_W, PER_ROW, TUB_STEP } from './palette';
 
 const BASE = import.meta.env.BASE_URL ?? '/';
 
@@ -31,7 +31,7 @@ export function hasTubPhoto(id: string): boolean {
 
 function tubPhotoUrl(id: string): string {
   const prefix = BASE.endsWith('/') ? BASE : `${BASE}/`;
-  return `${prefix}assets/images/vitrine/cuba-${id}.png`;
+  return `${prefix}assets/images/vitrine/cuba-${id}.webp`;
 }
 
 export interface Tub {
@@ -74,6 +74,7 @@ export function createTubRow(options: TubRowOptions): { group: THREE.Group; tubs
   const texLoader = new THREE.TextureLoader();
   disposables.push(panGeo, photoTrayGeo, photoPlaneGeo, lidPlateGeo, lidBellGeo, knobGeo, lidMat, brassKnobMat);
 
+  let backRowPhotos = false;
   options.flavorIds.forEach((id, i) => {
     const rowIndex = i < PER_ROW ? 0 : 1; // 0 = back row
     const col = rowIndex === 0 ? i : i - PER_ROW;
@@ -99,6 +100,9 @@ export function createTubRow(options: TubRowOptions): { group: THREE.Group; tubs
     }
     pan.castShadow = !hasPhoto;
     pan.receiveShadow = true;
+    // under a photo the steel is already in the picture: a modelled tray there shows its sides in
+    // the camera's perspective while the photo stays square, and the two read as askew
+    pan.visible = !hasPhoto;
     group.add(pan);
 
     let mound: THREE.Mesh;
@@ -142,12 +146,34 @@ export function createTubRow(options: TubRowOptions): { group: THREE.Group; tubs
     }
     group.add(mound);
 
+    if (rowIndex === 0 && hasPhoto) backRowPhotos = true;
     out.add(group);
     group.updateMatrixWorld(true);
     const top = group.localToWorld(new THREE.Vector3(0, 0.5, 0));
     if (!unavailable) tubs.push({ id, group, pan, panMaterial, mound, top });
   });
+  if (backRowPhotos) out.add(createBackStep(disposables));
   return { group: out, tubs };
+}
+
+/**
+ * The step the back row of photographed tubs stands on: one straight steel riser along the whole
+ * case, wall to wall, so no end of it shows and its front edge runs parallel to the glass.
+ */
+function createBackStep(disposables: Array<{ dispose(): void }>): THREE.Mesh {
+  // the bottom of a back-row photo: its plane is (TUB_STEP - 0.04) * 0.64 tall, centred 0.21 above
+  // the tub's origin, which stands BASE_H + 0.3 up
+  const top = BASE_H + 0.3 + 0.21 - ((TUB_STEP - 0.04) * 0.64) / 2;
+  const bottom = BASE_H + 0.06;
+  const front = -0.4;
+  const back = -0.92;
+  const geo = new THREE.BoxGeometry(COUNTER_W - 0.16, top - bottom, front - back);
+  const mat = new THREE.MeshStandardMaterial({ color: '#b9b2a8', roughness: 0.34, metalness: 0.7 });
+  disposables.push(geo, mat);
+  const step = new THREE.Mesh(geo, mat);
+  step.position.set(0, (top + bottom) / 2, (front + back) / 2);
+  step.receiveShadow = true;
+  return step;
 }
 
 /**

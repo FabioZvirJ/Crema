@@ -5,6 +5,7 @@ import { createStudioEnvironment } from '@/features/lab/scene/studio';
 import { loadSalonHDRI } from '@/features/lab/scene/pbrAssets';
 import { buildHouse, type House } from './house';
 import { Post } from './post';
+import { ROOM_LAMPS, ROOM_LIGHT } from '@/features/lab/scene/set/room';
 import { actAt, cameraAt, lampGlowAt } from './journey';
 
 /**
@@ -27,13 +28,15 @@ export interface BatelOptions {
 const DAY_SKY = new THREE.Color().setRGB(1.1584, 1.0856, 0.996);
 const NIGHT_SKY = new THREE.Color('#5d5566');
 const STREET_KEY_COLOR = new THREE.Color(0xfff4ea);
-const SALON_KEY_COLOR = new THREE.Color(0xffebd0);
 
 const clamp = THREE.MathUtils.clamp;
 const smooth = (a: number, b: number, x: number) => {
   const t = clamp((x - a) / (b - a), 0, 1);
   return t * t * (3 - 2 * t);
 };
+
+/** How far the camera steps back from the end of the walk in the finale, in world units. */
+const FINALE_BACK = 2;
 
 export class BatelScene {
   private readonly renderer: THREE.WebGLRenderer;
@@ -55,6 +58,8 @@ export class BatelScene {
   private width = 1;
   private height = 1;
   private target = 0;
+  private finale = 0;
+  private copySide = 0;
   private shown = 0;
   private readonly walk: Spring = { x: 0, v: 0 };
   private open = true;
@@ -72,7 +77,7 @@ export class BatelScene {
     this.options = options;
     this.renderer = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: false });
     this.renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, options.lowPower ? 1.25 : 1.75));
-    this.renderer.toneMapping = THREE.NeutralToneMapping;
+    this.renderer.toneMapping = ROOM_LIGHT.toneMapping;
     this.renderer.shadowMap.enabled = true;
     this.renderer.shadowMap.type = THREE.PCFShadowMap;
 
@@ -90,8 +95,9 @@ export class BatelScene {
 
     // the Lab's lighting rule: a near-neutral key and a slightly cool fill, so the warmth comes from
     // the lamps and the materials, not from orange light over orange walls
-    this.key = new THREE.DirectionalLight(0xfff4ea, 2.7);
-    this.key.position.set(-9, 15, 13);
+    // a late-afternoon sun, lower, so it rakes the relief of the facade and casts long soft shadows
+    this.key = new THREE.DirectionalLight(0xfff4ea, 2.35);
+    this.key.position.set(-12, 11, 12);
     this.key.target.position.set(0, 1.5, -3);
     this.key.castShadow = true;
     const shadowSize = options.lowPower ? 1024 : 2048;
@@ -104,10 +110,12 @@ export class BatelScene {
     sc.near = 2;
     sc.far = 48;
     this.key.shadow.bias = -0.0005;
+    // a soft penumbra: a real sun through a city's haze, not a spotlight on a toy
+    this.key.shadow.radius = 4;
     this.key.shadow.normalBias = 0.04;
     this.fill = new THREE.DirectionalLight(0xe2e8ff, 0.65);
     this.fill.position.set(10, 6, 8);
-    this.hemi = new THREE.HemisphereLight(0xf2f2ff, 0xb08a6c, 0.38);
+    this.hemi = new THREE.HemisphereLight(ROOM_LIGHT.hemiSky, ROOM_LIGHT.hemiGround, 0.38);
     this.scene.add(this.key, this.key.target, this.fill, this.hemi);
 
     this.house = buildHouse({
@@ -146,6 +154,21 @@ export class BatelScene {
     this.render();
   }
 
+  /**
+   * The finale, 0…1: past the end of the walk the vitrine fills the whole screen (the copy column
+   * gives way), and the camera leans in a little towards the gelato.
+   */
+  setFinale(f: number): void {
+    this.finale = clamp(f, 0, 1);
+    if (!this.running) this.render();
+  }
+
+  /** Which side the copy is on, 0 (left) … 1 (right): the scene leans the other way. */
+  setCopySide(side: number): void {
+    this.copySide = clamp(side, 0, 1);
+    if (!this.running) this.render();
+  }
+
   /** Where in the walk we are, 0…1. `immediate` skips the easing (screenshots, reduced motion). */
   setProgress(p: number, immediate = false): void {
     this.target = clamp(p, 0, 1);
@@ -168,7 +191,7 @@ export class BatelScene {
     this.debugShot = shot;
   }
 
-  /** The pointer, -1…1 on each axis: the wide shots turn a little towards it. */
+  /** The pointer, -1…1 on each axis: the wide shots and the finale turn towards it. */
   setPointer(x: number, y: number): void {
     if (this.options.reducedMotion) return;
     this.pointerTarget.set(clamp(x, -1, 1), clamp(y, -1, 1));
@@ -302,34 +325,57 @@ export class BatelScene {
 
     // camera
     const cam = this.debugShot ?? cameraAt(p);
+    const gait = this.debugShot || this.options.reducedMotion ? NO_GAIT : walkInGait(p);
     const aspect = this.camera.aspect;
     // the shot must keep the house whole: widen the lens on narrow screens, and when the house is
     // pushed aside to make room for the copy
     const side = aspect >= 1.2;
     // the copy keeps the left column from start to end, so the scene always leans right
-    const shiftX = side ? 0.13 + 0.03 * smooth(0.25, 0.5, p) : 0;
+    // ...until the finale, where the frame opens to the whole screen and the scene centres again
+    // (to the left instead while the copy is on the right)
+    const shiftX = side ? (0.13 + 0.03 * smooth(0.25, 0.5, p)) * (1 - 2 * this.copySide) * (1 - this.finale) : 0;
     const shiftY = side ? 0 : 0.13 * (1 - 0.5 * smooth(0.86, 1, p));
     // the whole-house shot needs more room on a phone than the shots inside
     const widenMax = THREE.MathUtils.lerp(2.9, 2.1, smooth(0.15, 0.4, p));
-    const widen = clamp(1.78 / aspect, 1, widenMax) * (1 + shiftX * 1.5 * (1 - smooth(0.15, 0.4, p)));
-    const fov =
-      2 * THREE.MathUtils.radToDeg(Math.atan(Math.tan(THREE.MathUtils.degToRad(cam.fov / 2)) * widen));
+    const widen = clamp(1.78 / aspect, 1, widenMax) * (1 + Math.abs(shiftX) * 1.5 * (1 - smooth(0.15, 0.4, p)));
+    // the finale steps back and opens the lens a little: the whole vitrine, not a close-up
+    const lens = cam.fov + 5 * this.finale;
+    let fov = 2 * THREE.MathUtils.radToDeg(Math.atan(Math.tan(THREE.MathUtils.degToRad(lens / 2)) * widen));
+    // on a very wide screen the same lens would sweep past 75° across: the tubs at the ends stretch
+    // like in a door peephole. Inside the house the width is capped, the picture crops top and bottom
+    const maxAcross = THREE.MathUtils.degToRad(72);
+    const capped = 2 * THREE.MathUtils.radToDeg(Math.atan(Math.tan(maxAcross / 2) / aspect));
+    fov = THREE.MathUtils.lerp(fov, Math.min(fov, capped), smooth(0.4, 0.5, p));
     this.camera.fov = fov;
     // far from the house nothing is close, so a farther near plane gives the depth buffer its precision
     // back (the coplanar floors would flicker as the camera breathes); it opens up as the camera walks in
-    this.camera.near = THREE.MathUtils.lerp(4, 0.5, smooth(0.2, 0.42, p));
+    // In the finale the camera backs into the thickness of the facade to take in the whole vitrine:
+    // the near plane moves out with it, past the inner face of the wall (nothing else is that close)
+    this.camera.near = THREE.MathUtils.lerp(THREE.MathUtils.lerp(4, 0.5, smooth(0.2, 0.42, p)), 1.6, this.finale);
     // the wide shots breathe and turn a little towards the pointer; the walk-in shots hold still
     const wide = 1 - smooth(0.2, 0.45, p);
     const breath = this.options.reducedMotion ? 0 : Math.sin(this.time * 0.35) * 0.22;
+    // in the finale the room is yours: the guest steps along the vitrine with the pointer, eyes level
+    // and square to it (a sideways turn would tilt the counter's lines and read as a broken picture)
+    const look = this.finale;
+    const stepX = (this.pointer.x * 0.85 + breath * 0.25) * look;
+    const stepY = (0.12 - this.pointer.y * 0.16) * look;
     this.camera.position.set(
-      cam.position[0] + (this.pointer.x * 0.9 + breath) * wide,
-      cam.position[1] - this.pointer.y * 0.4 * wide,
-      cam.position[2]
+      cam.position[0] + (this.pointer.x * 0.9 + breath) * wide + gait.sway + stepX,
+      cam.position[1] - this.pointer.y * 0.4 * wide + gait.bob + stepY,
+      // the finale steps back from the vitrine, far enough that both ends of the tubs are in
+      cam.position[2] + FINALE_BACK * this.finale
     );
-    this.camera.lookAt(...cam.target);
+    this.camera.lookAt(
+      cam.target[0] + gait.glanceX + stepX + this.pointer.x * 0.12 * look,
+      cam.target[1] + gait.glanceY + stepY - this.pointer.y * 0.25 * look,
+      cam.target[2]
+    );
+    // a walker's head tilts a touch with each step
+    this.camera.rotateZ(gait.roll);
     // the copy sits beside the house on wide screens (the house moves right while the title is
     // up), and above it on phones (the house moves up)
-    if (shiftX > 0 || shiftY > 0) {
+    if (shiftX !== 0 || shiftY > 0) {
       this.camera.setViewOffset(
         this.width,
         this.height,
@@ -345,12 +391,13 @@ export class BatelScene {
 
     // lamps, sign and gentle breeze on the awnings
     const open = 1 - this.night;
-    const inside = smooth(0.32, 0.68, p);
+    // the room's own light is settled by the time the camera is through the door
+    const inside = smooth(0.3, 0.5, p);
     this.house.open.lamps.forEach((light, i) => {
-      light.intensity = 2.45 * lampGlowAt(p, i) * (0.25 + 0.75 * open);
+      light.intensity = ROOM_LAMPS.intensity * lampGlowAt(p, i) * (0.25 + 0.75 * open);
     });
     this.house.open.bulbMaterials.forEach((m, i) => {
-      m.emissiveIntensity = 0.15 + 2.35 * lampGlowAt(p, i) * (0.2 + 0.8 * open);
+      m.emissiveIntensity = 0.15 + 0.85 * lampGlowAt(p, i) * (0.2 + 0.8 * open);
     });
     this.house.open.sign.emissiveIntensity = 0.12 + 0.9 * open;
     this.house.open.awnings.forEach((pivot, i) => {
@@ -363,11 +410,16 @@ export class BatelScene {
 
     // thermal & contrast shift as the camera enters from the Curitiba street into the warm salon:
     // quieter ambient fill + richer IBL studio softboxes make the vitrine gelato gleam like food photography
-    this.key.color.copy(STREET_KEY_COLOR).lerp(SALON_KEY_COLOR, inside * 0.9);
-    this.key.intensity = (2.7 - 0.55 * inside) * (1 - 0.55 * this.night);
-    this.fill.intensity = (0.65 - 0.34 * inside) * (1 - 0.5 * this.night);
-    this.hemi.intensity = (0.38 - 0.14 * inside) * (1 - 0.35 * this.night);
-    this.scene.environmentIntensity = (0.5 + 0.28 * inside) * (1 - 0.4 * this.night);
+    this.key.color.copy(STREET_KEY_COLOR).lerp(ROOM_LIGHT.keyColor, inside);
+    // inside, the light settles near the Lab's own (a soft key, a faint fill): the same room has to
+    // look the same whichever door you came through, not washed out by day light. No exposure change:
+    // here the whole frame is tone mapped at the end, so it would dim the photos (salon, tubs) too
+    // (the room's values are shared with the Lab: see set/room)
+    const lerp = THREE.MathUtils.lerp;
+    this.key.intensity = lerp(2.35, ROOM_LIGHT.keyIntensity, inside) * (1 - 0.55 * this.night);
+    this.fill.intensity = lerp(0.65, ROOM_LIGHT.fillIntensity, inside) * (1 - 0.5 * this.night);
+    this.hemi.intensity = lerp(0.38, ROOM_LIGHT.hemiIntensity, inside) * (1 - 0.35 * this.night);
+    this.scene.environmentIntensity = lerp(0.5, ROOM_LIGHT.environmentIntensity, inside) * (1 - 0.4 * this.night);
     this.background.copy(DAY_SKY).lerp(NIGHT_SKY, this.night * 0.85);
     (this.scene.fog as THREE.Fog).color.copy(this.background);
 
@@ -395,8 +447,8 @@ export class BatelScene {
 
     // miniature tilt-shift & lens chroma fade as the camera enters; bloom & vignette warm up inside
     this.post?.setTilt(1 - smooth(0.2, 0.5, p));
-    this.post?.setBloom(0.42 + 0.22 * inside + 0.32 * this.night);
-    this.post?.setVignette(0.08 + 0.14 * inside);
+    this.post?.setBloom(THREE.MathUtils.lerp(0.42, ROOM_LIGHT.bloom, inside) + 0.32 * this.night);
+    this.post?.setVignette(THREE.MathUtils.lerp(0.08, ROOM_LIGHT.vignette, inside));
 
     this.applyActs(p, open, wide);
   }
@@ -415,13 +467,51 @@ export class BatelScene {
     if (sweep) {
       const run = smooth(0.58, 0.84, p);
       const material = sweep.material as THREE.MeshBasicMaterial;
-      material.opacity = actAt(p) === 2 && !this.options.reducedMotion ? 0.5 * Math.sin(Math.PI * run) : 0;
+      // faint: stronger, it laid a milky band over the gelato
+      material.opacity = actAt(p) === 2 && !this.options.reducedMotion ? 0.18 * Math.sin(Math.PI * run) : 0;
       if (material.map) material.map.offset.y = THREE.MathUtils.lerp(-0.7, 0.7, run);
     }
 
-    // 04: the salon backdrop warms subtly, inviting you into the lab without ever blowing out highlights
+    // 04: the photographed salon (the Lab's own wall) comes up to full brightness as the walk ends
+    // there, breathing a hair; it is never pushed past the photo, and the evening dims it
     const invite = smooth(0.82, 0.97, p);
-    const pulse = this.options.reducedMotion ? 0 : Math.sin(this.time * 1.1) * 0.03 * invite;
-    this.house.labArch.emissiveIntensity = 0.36 + 0.16 * invite + pulse;
+    const pulse = this.options.reducedMotion ? 0 : Math.sin(this.time * 1.1) * 0.02 * invite;
+    this.house.labArch.color.setScalar((0.9 + 0.08 * invite + pulse) * (0.55 + 0.45 * open));
   }
 }
+
+interface Gait {
+  readonly bob: number;
+  readonly sway: number;
+  readonly roll: number;
+  readonly glanceX: number;
+  readonly glanceY: number;
+}
+
+const NO_GAIT: Gait = { bob: 0, sway: 0, roll: 0, glanceX: 0, glanceY: 0 };
+
+/** Steps from the pavement to the counter (two head bobs per stride, one sway). */
+const WALK_STEPS = 9;
+
+/**
+ * Someone walking in, not a dolly: from the pavement to the counter (p 0.22…0.53) the head dips a
+ * little with every step and sways from foot to foot; crossing the threshold, the eyes go right,
+ * to the coffee machine and the shelf, and come back to the vitrine as the walker stops. All of it
+ * follows the scroll, not the clock: stop scrolling and the walker stops.
+ */
+export function walkInGait(p: number): Gait {
+  const env = smooth(0.22, 0.27, p) * (1 - smooth(0.46, 0.53, p));
+  if (env <= 0) return NO_GAIT;
+  const t = (p - 0.22) / (0.53 - 0.22);
+  const stride = Math.PI * WALK_STEPS * t;
+  // a look to the side while passing through the door, back before the walk ends
+  const look = Math.sin(Math.PI * clamp((p - 0.39) / 0.13, 0, 1)) ** 2;
+  return {
+    bob: -0.05 * env * Math.sin(stride) ** 2,
+    sway: 0.035 * env * Math.sin(stride),
+    roll: 0.006 * env * Math.sin(stride),
+    glanceX: 1.5 * look,
+    glanceY: 0.18 * look,
+  };
+}
+

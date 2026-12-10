@@ -50,3 +50,23 @@ export function morphInto(
     update();
   }
 }
+
+/**
+ * A long jump down the page (a menu link across the 3D walk) as a cut instead of a long scroll:
+ * the page lifts away and the section rises in its place. Returns false where the browser cannot
+ * (or the visitor would rather not) animate it, so the caller scrolls as usual.
+ */
+export function jumpWithTransition(scroll: () => void): boolean {
+  const doc = typeof document === 'undefined' ? null : (document as DocumentWithTransitions);
+  if (!doc?.startViewTransition || prefersReducedMotion()) return false;
+  const root = doc.documentElement;
+  root.classList.add('is-jumping');
+  const done = () => root.classList.remove('is-jumping');
+  try {
+    doc.startViewTransition(scroll).finished.then(done, done);
+    return true;
+  } catch {
+    done();
+    return false;
+  }
+}

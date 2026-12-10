@@ -2,6 +2,7 @@ import { Suspense, lazy, useEffect, useLayoutEffect, useRef, useState } from 're
 import { ErrorBoundary } from './ErrorBoundary';
 import { RouterProvider, useRouter, type AppRoute } from './router';
 import { sectionIdForRoute } from './sections';
+import { jumpWithTransition } from './viewTransition';
 import { Header } from '@/components/layout/Header';
 import { Footer } from '@/components/layout/Footer';
 import { MobileDock } from '@/components/layout/MobileDock';
@@ -155,6 +156,13 @@ function useScrollToSection() {
     const go = () => {
       const target = id ? document.getElementById(id) : null;
       const behavior: ScrollBehavior = reduced || isFirst ? 'auto' : 'smooth';
+      // more than a couple of screens away (across the 3D walk): a cut, not a long scroll
+      const distance = target ? Math.abs(target.getBoundingClientRect().top) : window.scrollY;
+      const instant = () => {
+        if (target) target.scrollIntoView({ behavior: 'auto', block: 'start' });
+        else window.scrollTo({ top: 0, behavior: 'auto' });
+      };
+      if (!isFirst && !reduced && distance > window.innerHeight * 2.5 && jumpWithTransition(instant)) return;
       try {
         if (target) target.scrollIntoView({ behavior, block: 'start' });
         else window.scrollTo({ top: 0, behavior });

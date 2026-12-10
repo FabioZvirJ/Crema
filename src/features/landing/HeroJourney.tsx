@@ -4,7 +4,8 @@ import { AppLink, useRouter } from '@/app/router';
 import { morphInto } from '@/app/viewTransition';
 import { DisplayTitle } from '@/components/brand';
 import { FLAVORS_CATALOG } from '@/domain/flavors';
-import { BEATS, actAt, beatOpacity } from '@/features/home3d/journey';
+import { BEATS, actAt, beatOpacity, copySideAt, smooth, splitScroll } from '@/features/home3d/journey';
+import { springTo } from '@/features/lab/scene/math';
 import { preloadLab } from '@/features/lab/experience/loadLab';
 import { supportsWebGL } from '@/features/lab/scene/useGelatoScene';
 import type { BatelScene } from '@/features/home3d/BatelScene';
@@ -39,6 +40,19 @@ function isPhone(): boolean {
 /** The chalkboard on the sidewalk names the house; it never states an hour that could be wrong. */
 const BOARD = ['gelato', 'feito na casa', 'café · lab'] as const;
 
+/** Wide screens, where the scene sits in a frame beside the copy (keep in step with hero-journey.css). */
+const FRAMED_QUERY = '(min-width: 821px) and (min-aspect-ratio: 6/5)';
+
+/**
+ * Between two chapters the photo slides across the screen. Meanwhile the number of the chapter to
+ * come stands large where its text will appear, so the cream half is never just empty.
+ */
+const INTERLUDES = [
+  { prev: 'fachada', next: 'escola', num: '02', label: 'O arco', side: 'right' },
+  { prev: 'escola', next: 'vitrine', num: '03', label: 'A vitrine', side: 'left' },
+  { prev: 'vitrine', next: 'entrar', num: '04', label: 'O convite', side: 'right' },
+] as const;
+
 export function HeroJourney() {
   const reduced = usePrefersReducedMotion();
   const [lightweight] = useState(prefersLightweight);
@@ -51,39 +65,115 @@ export function HeroJourney() {
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const sceneRef = useRef<BatelScene | null>(null);
   const progressRef = useRef(0);
+  const finaleRef = useRef(0);
+  const sideRef = useRef(0);
   const [live, setLive] = useState(false);
 
 
-  // the scroll drives the camera and the lines of copy
+  // everything the scroll moves (camera, lines, frame, sides) follows one eased value, so a wheel
+  // notch glides instead of jumping, and the copy never runs ahead of the camera
+  const applyScroll = (scrolled: number) => {
+    const section = sectionRef.current;
+    // wide screens get the finale: the vitrine opens to the whole screen at the end
+    const framed = window.matchMedia(FRAMED_QUERY).matches;
+    const { walk: p, finale } = splitScroll(scrolled, framed);
+    // and the chapters alternate sides, the scene sliding across to make room
+    const side = framed ? copySideAt(p) : 0;
+    progressRef.current = p;
+    finaleRef.current = finale;
+    sideRef.current = side;
+    // already eased here, so the scene takes it as it is (one smoothing for camera and copy)
+    sceneRef.current?.setProgress(p, true);
+    sceneRef.current?.setFinale(finale);
+    sceneRef.current?.setCopySide(side);
+    if (!section) return;
+    // the veil behind the copy is there only while a chapter is on screen
+    let veil = 0;
+    for (const beat of BEATS) {
+      const el = section.querySelector<HTMLElement>(`[data-beat="${beat.id}"]`);
+      if (!el) continue;
+      const opacity = beatOpacity(p, beat.id);
+      el.style.setProperty('--beat', opacity.toFixed(3));
+      if (beat.id !== 'title') veil = Math.max(veil, opacity);
+      // a line comes in from below and leaves upwards, with the scroll
+      const leaving = p > beat.hold;
+      el.style.setProperty('--beat-y', `${((leaving ? -1 : 1) * (1 - opacity) * 1.6).toFixed(3)}rem`);
+      // the links of a line that is not on screen must not take the focus
+      const actions = el.querySelector<HTMLElement>('[data-actions]');
+      if (actions) actions.inert = opacity < 0.5 || finale > 0.5;
+    }
+    // once the walk is under way the column stays covered between chapters too: a veil that came
+    // and went with each line showed the scene through it as a ghost behind the steps
+    veil = Math.max(veil, smooth(0.12, 0.16, p));
+    for (const gap of INTERLUDES) {
+      const el = section.querySelector<HTMLElement>(`[data-interlude="${gap.num}"]`);
+      if (!el) continue;
+      const from = BEATS.find((b) => b.id === gap.prev)!.hold;
+      const to = BEATS.find((b) => b.id === gap.next)!.fadeIn;
+      const inGap = p > from && p < to;
+      // shown while neither chapter is, and (on wide screens) only as the cream opens on its side
+      const open = !framed ? 1 : gap.side === 'right' ? side : 1 - side;
+      const shown = inGap
+        ? (1 - Math.max(beatOpacity(p, gap.prev), beatOpacity(p, gap.next))) * open * (1 - finale)
+        : 0;
+      el.style.setProperty('--gap', shown.toFixed(3));
+      // and drifts up a little through the gap, slower than the scroll
+      const t = inGap ? (p - from) / (to - from) : 0;
+      el.style.setProperty('--gap-y', `${((0.5 - t) * 3).toFixed(3)}rem`);
+    }
+    section.style.setProperty('--veil', veil.toFixed(3));
+    section.style.setProperty('--finale', finale.toFixed(3));
+    section.style.setProperty('--side', side.toFixed(3));
+    const caption = section.querySelector<HTMLElement>('[data-finale]');
+    if (caption) caption.inert = finale < 0.5;
+    section.style.setProperty('--journey-p', p.toFixed(4));
+    section.dataset.step = String(actAt(p));
+  };
+  const applyRef = useRef(applyScroll);
+  applyRef.current = applyScroll;
+  const easing = useRef({ spring: { x: 0, v: 0 }, target: 0, frame: 0, last: 0, started: false });
+
   useScrollProgress(
     sectionRef,
     (scrolled) => {
-      progressRef.current = scrolled;
-      const p = scrolled;
-      sceneRef.current?.setProgress(p);
-      const section = sectionRef.current;
-      if (!section) return;
-      // the veil behind the copy is there only while a chapter is on screen
-      let veil = 0;
-      for (const beat of BEATS) {
-        const el = section.querySelector<HTMLElement>(`[data-beat="${beat.id}"]`);
-        if (!el) continue;
-        const opacity = beatOpacity(p, beat.id);
-        el.style.setProperty('--beat', opacity.toFixed(3));
-        if (beat.id !== 'title') veil = Math.max(veil, opacity);
-        // a line comes in from below and leaves upwards, with the scroll
-        const leaving = p > beat.hold;
-        el.style.setProperty('--beat-y', `${((leaving ? -1 : 1) * (1 - opacity) * 1.6).toFixed(3)}rem`);
-        // the links of a line that is not on screen must not take the focus
-        const actions = el.querySelector<HTMLElement>('[data-actions]');
-        if (actions) actions.inert = opacity < 0.5;
+      const e = easing.current;
+      e.target = scrolled;
+      if (!e.started) {
+        // the first reading lands at once: a page opened halfway down must not glide from the top
+        e.started = true;
+        e.spring.x = scrolled;
+        applyRef.current(scrolled);
+        return;
       }
-      section.style.setProperty('--veil', veil.toFixed(3));
-      section.style.setProperty('--journey-p', p.toFixed(4));
-      section.dataset.step = String(actAt(p));
+      if (e.frame) return;
+      e.last = performance.now();
+      const step = (now: number) => {
+        // a slow device still gets there: up to a tenth of a second per frame
+        const dt = Math.min(0.1, (now - e.last) / 1000);
+        e.last = now;
+        // a soft critically damped spring: about a third of a second behind, so a wheel notch
+        // glides; a little quicker when the scroll jumps far (a link to a section), so it never drags
+        const gap = Math.abs(e.target - e.spring.x);
+        springTo(e.spring, e.target, gap > 0.15 ? 7 : gap > 0.05 ? 4.4 : 3.3, dt);
+        const settled = Math.abs(e.target - e.spring.x) < 0.00015 && Math.abs(e.spring.v) < 0.0004;
+        if (settled) {
+          e.spring.x = e.target;
+          e.spring.v = 0;
+        }
+        applyRef.current(e.spring.x);
+        e.frame = settled ? 0 : requestAnimationFrame(step);
+      };
+      e.frame = requestAnimationFrame(step);
     },
     !still
   );
+
+  useEffect(() => {
+    const e = easing.current;
+    return () => {
+      if (e.frame) cancelAnimationFrame(e.frame);
+    };
+  }, []);
 
   // boots three.js after the first paint, never before
   useEffect(() => {
@@ -130,6 +220,8 @@ export function HeroJourney() {
           canvas.addEventListener('webglcontextlost', onLost);
           scene.setOpen(true, BOARD);
           scene.setProgress(progressRef.current, true);
+          scene.setFinale(finaleRef.current);
+          scene.setCopySide(sideRef.current);
           scene.start();
           setLive(true);
         })
@@ -208,8 +300,15 @@ export function HeroJourney() {
     </div>
   );
 
-  const chapter = (id: string, number: string, label: string, line: React.ReactNode, actions?: React.ReactNode) => (
-    <div className="journey-beat journey-chapter" data-beat={id}>
+  const chapter = (
+    id: string,
+    side: 'left' | 'right',
+    number: string,
+    label: string,
+    line: React.ReactNode,
+    actions?: React.ReactNode
+  ) => (
+    <div className="journey-beat journey-chapter" data-beat={id} data-side={side}>
       <p className="journey-mark">
         <span className="journey-mark-num">{number}</span>
         <span className="journey-mark-rule" aria-hidden="true" />
@@ -222,6 +321,7 @@ export function HeroJourney() {
 
   const facade = chapter(
     'fachada',
+    'left',
     '01',
     'A calçada',
     <>
@@ -231,6 +331,7 @@ export function HeroJourney() {
 
   const school = chapter(
     'escola',
+    'right',
     '02',
     'O arco',
     <>
@@ -240,15 +341,17 @@ export function HeroJourney() {
 
   const vitrine = chapter(
     'vitrine',
+    'left',
     '03',
     'A vitrine',
     <>
-      {flavorCount} sabores na vitrine, <em>feitos aqui</em> todos os dias.
+      {flavorCount} sabores na carta, <em>feitos aqui</em> todos os dias.
     </>
   );
 
   const enter = chapter(
     'entrar',
+    'right',
     '04',
     'O convite',
     <>
@@ -301,6 +404,28 @@ export function HeroJourney() {
               {school}
               {vitrine}
               {enter}
+              {INTERLUDES.map((gap) => (
+                <div
+                  key={gap.num}
+                  className="journey-interlude"
+                  data-interlude={gap.num}
+                  data-side={gap.side}
+                  aria-hidden="true"
+                >
+                  <span className="journey-interlude-num">{gap.num}</span>
+                  <span className="journey-interlude-label">{gap.label}</span>
+                </div>
+              ))}
+              {/* the finale: the invitation again, as a caption under the whole-screen vitrine */}
+              <div className="journey-finale" data-finale inert>
+                <p className="journey-finale-line">
+                  Agora é a sua vez <em>de montar o gelato.</em>
+                </p>
+                <a href="/lab" className="btn-coral" onClick={enterLab}>
+                  <span>ENTRAR NO LABORATÓRIO</span>
+                  <ArrowRight size={13} aria-hidden="true" />
+                </a>
+              </div>
             </>
           )}
         </div>

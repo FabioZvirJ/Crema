@@ -56,7 +56,8 @@ export function loadPbrTexture(
 ): THREE.Texture {
   const loader = new THREE.TextureLoader();
   const tex = loader.load(
-    assetUrl(`textures/${filename}`),
+    // served as WebP, built from the JPEG source by the Vite plugin (see vite.config.ts)
+    assetUrl(`textures/${filename.replace(/\.jpe?g$/i, '.webp')}`),
     () => {
       onLoad?.();
     },

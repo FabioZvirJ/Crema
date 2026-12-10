@@ -224,8 +224,6 @@
   min-height: 0;
   overflow-y: auto;
   overscroll-behavior: contain;
-  scrollbar-width: thin;
-  scrollbar-color: color-mix(in oklch, var(--accent-terracotta) 35%, transparent) transparent;
   padding: clamp(1.75rem, 4.5vh, 2.75rem) clamp(1.5rem, 3.2vw, 2.5rem) clamp(1.5rem, 3.5vh, 2.25rem);
 }
 

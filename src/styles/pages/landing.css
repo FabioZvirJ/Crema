@@ -158,11 +158,11 @@
 
 .sobre-grid {
   display: grid;
-  grid-template-columns: minmax(15rem, 0.8fr) repeat(2, minmax(0, 1fr));
+  grid-template-columns: minmax(0, 0.9fr) minmax(0, 1.1fr);
   grid-template-areas:
-    'head head head'
-    'fig text text'
-    'fig quote quote';
+    'head head'
+    'fig text'
+    'fig quote';
   column-gap: clamp(2rem, 4.5vw, 5rem);
   align-items: start;
 }
@@ -183,9 +183,8 @@
 .sobre-figure {
   grid-area: fig;
   justify-self: start;
-  inline-size: min(100%, 24rem);
-  /* a beat lower than the story beside it */
-  margin-block-start: var(--space-7);
+  inline-size: min(100%, 31rem, calc((100svh - 4rem) * 2 / 3));
+  margin-block-start: var(--space-6);
 }
 
 .sobre-text {
@@ -220,21 +219,19 @@
 }
 
 .sobre-text {
-  column-count: 2;
-  column-gap: clamp(1.75rem, 3vw, 3rem);
+  max-inline-size: 36rem;
   margin-block-start: var(--space-7);
-  font-size: 1.02rem;
+  font-size: 1.08rem;
   line-height: 1.7;
   color: var(--text-secondary);
 }
 
-.sobre-text > p:not(.sobre-lead) + p {
+.sobre-text > p + p {
   margin-block-start: var(--space-4);
 }
 
 .sobre-lead {
-  column-span: all;
-  margin-block-end: var(--space-6);
+  margin-block-end: var(--space-5);
   max-inline-size: 44rem;
   font-family: var(--font-serif);
   font-size: clamp(1.45rem, 2vw, 1.85rem);
@@ -1243,7 +1240,8 @@ button.names-name:focus-visible {
 /* ===================================================================== */
 .horarios {
   position: relative;
-  padding-block: clamp(1.75rem, 4svh, 3rem) var(--space-section);
+  /* a little less than a full section above: the lab door's floor already marks the break */
+  padding-block: calc(var(--space-section) * 0.75) var(--space-section);
   background: var(--bg-cream-light);
   color: var(--text-primary);
   box-shadow: inset 0 14px 26px -18px oklch(18% 0.04 28 / 0.22);
@@ -1318,9 +1316,17 @@ button.names-name:focus-visible {
   font: inherit;
 }
 
-/* the streets in sepia ink on cream: the map belongs to the page, not to an app */
+/* the streets in the house's terracotta and cream (the duotone is an SVG filter in HorariosMap):
+   the map belongs to the Crema, not to an app */
 .horarios-map .leaflet-tile-pane {
-  filter: grayscale(1) sepia(0.4) saturate(1.2) hue-rotate(-8deg) brightness(1.07) contrast(0.78);
+  filter: url('#crema-map-tone');
+}
+
+.horarios-map-tone {
+  position: absolute;
+  inline-size: 0;
+  block-size: 0;
+  overflow: hidden;
 }
 
 /* the edges fade into the page (above the streets, under the pins and the controls) */
@@ -1519,18 +1525,24 @@ button.names-name:focus-visible {
 
 .horarios-house {
   display: grid;
-  grid-template-columns: 4.5rem minmax(0, 1fr);
-  gap: var(--space-4);
+  grid-template-columns: clamp(5.25rem, 6vw, 6.25rem) minmax(0, 1fr);
+  gap: var(--space-5);
   align-items: center;
-  padding-block: 0.8rem;
+  padding-block: 0.9rem;
   border-block-end: 1px solid var(--border-warm-strong);
 }
 
+/* each house in an arch, like the doors of the Batel */
 .horarios-thumb {
-  inline-size: 4.5rem;
-  block-size: 4.5rem;
-  border-radius: 0.75rem;
+  inline-size: 100%;
+  aspect-ratio: 4 / 5;
+  block-size: auto;
+  border-radius: 999px 999px 0.6rem 0.6rem;
   object-fit: cover;
+  box-shadow:
+    0 0 0 3px var(--bg-cream-light),
+    0 0 0 4px color-mix(in oklch, var(--ochre) 70%, transparent),
+    0 12px 22px -12px oklch(20% 0.05 30 / 0.55);
 }
 
 .horarios-house-body {
@@ -1600,13 +1612,8 @@ button.names-name:focus-visible {
 
 @media (max-width: 480px) {
   .horarios-house {
-    grid-template-columns: 4.25rem minmax(0, 1fr);
+    grid-template-columns: 5.25rem minmax(0, 1fr);
     gap: var(--space-4);
-  }
-
-  .horarios-thumb {
-    inline-size: 4.25rem;
-    block-size: 4.25rem;
   }
 
   .horarios-house-name {
@@ -1653,12 +1660,8 @@ button.names-name:focus-visible {
 
   .sobre-figure {
     justify-self: center;
-    inline-size: min(100%, 20rem);
+    inline-size: min(100%, 24rem);
     margin-block-start: var(--space-7);
-  }
-
-  .sobre-text {
-    column-count: 1;
   }
 
   .sobre-facts {
@@ -1757,6 +1760,13 @@ button.names-name:focus-visible {
   position: relative;
   isolation: isolate;
   overflow: hidden;
+  /* one whole screen: awning, the facade (it takes whatever height is left) and the floor */
+  display: flex;
+  flex-direction: column;
+  min-block-size: 100svh;
+  /* stops exactly at the top of the screen when you scroll near it: no strip of the next section */
+  scroll-snap-align: start;
+  scroll-snap-stop: normal;
   background: var(--bg-terracotta);
   color: var(--text-on-dark);
 }
@@ -1768,26 +1778,28 @@ button.names-name:focus-visible {
   box-shadow: 0 8px 18px oklch(14% 0.04 24 / 0.24);
 }
 
-/* words on one side, the door standing on the floor on the other: balanced below the awning */
+/* words and door share the width: the arch is the subject, not an ornament in a corner */
 .lab-door-grid {
   display: grid;
-  grid-template-columns: minmax(0, 1.08fr) auto;
-  justify-content: space-between;
-  gap: clamp(2rem, 4.5vw, 4.5rem);
+  grid-template-columns: minmax(0, 1.1fr) minmax(0, 0.9fr);
+  gap: clamp(2rem, 4vw, 4rem);
   align-items: end;
+  flex: 1;
+  inline-size: 100%;
   max-inline-size: 74rem;
   margin-inline: auto;
-  padding-block-start: clamp(3.75rem, 8svh, 5.75rem);
+  padding-block-start: clamp(2.25rem, 5.5svh, 4.5rem);
 }
 
 .lab-door-copy {
   align-self: center;
   max-inline-size: 36rem;
-  padding-block: clamp(0.75rem, 2svh, 1.5rem) clamp(2.5rem, 5svh, 4rem);
+  padding-block: clamp(0.5rem, 1.5svh, 1rem) clamp(1rem, 2.5svh, 2.25rem);
 }
 
 .lab-door .display-title {
-  font-size: min(var(--type-display-l), 11.5svh);
+  /* two lines, not three: the title should leave the arch the room */
+  font-size: min(var(--type-display-l), 8.6svh, 5.2vw);
 }
 
 .lab-door-eyebrow {
@@ -1809,9 +1821,10 @@ button.names-name:focus-visible {
 }
 
 .lab-door-text {
-  margin: var(--space-4) 0 var(--space-4);
-  max-inline-size: 30rem;
-  font-size: var(--type-lead);
+  margin: var(--space-3) 0 var(--space-3);
+  max-inline-size: 34rem;
+  /* a short screen gets a smaller lead, so the whole storefront still fits in one */
+  font-size: min(var(--type-lead), 2.5svh);
   line-height: 1.55;
   color: var(--text-on-dark-muted);
 }
@@ -1867,27 +1880,30 @@ button.names-name:focus-visible {
   translate: 0.25rem 0;
 }
 
-/* the doorway: an ochre-framed arch looking into the salon */
+/* the doorway: an ochre-framed arch looking into the Lab, standing on the counter */
 .lab-door-arch {
   position: relative;
   display: block;
-  /* as wide as the screen height allows, so the door never runs off the bottom */
-  justify-self: end;
-  inline-size: min(26rem, 34vw, calc((100svh - 14.5rem) * 5 / 7));
+  justify-self: center;
+  /* as tall as the screen allows, so the door never runs off the bottom */
+  /* as tall as the facade's share of the screen (awning, padding and floor take ~11rem) */
+  inline-size: min(36rem, 100%, calc((100svh - 11rem) * 4 / 5));
   min-inline-size: 15rem;
-  margin-block-start: 0;
   color: inherit;
 }
 
 .lab-door-frame {
   display: block;
-  aspect-ratio: 5 / 7;
+  /* a broad doorway: more of the photo, and a fuller presence beside the words */
+  aspect-ratio: 4 / 5;
   overflow: hidden;
   border: 0.85rem solid var(--ochre);
   border-block-end: 0;
   border-radius: 999px 999px 0 0;
   background: var(--bg-burgundy);
-  box-shadow: inset 0 0 0 1px oklch(15% 0.04 30 / 0.25);
+  box-shadow:
+    inset 0 0 0 1px oklch(15% 0.04 30 / 0.25),
+    0 24px 48px -20px oklch(14% 0.05 24 / 0.55);
 }
 
 .lab-door-frame img {
@@ -1895,7 +1911,7 @@ button.names-name:focus-visible {
   inline-size: 100%;
   block-size: 100%;
   object-fit: cover;
-  object-position: 50% 40%;
+  object-position: 50% 62%;
   transition: scale var(--dur-4) var(--ease-gelato);
 }
 
@@ -1904,7 +1920,7 @@ button.names-name:focus-visible {
 }
 
 .lab-door-floor {
-  --cacos-size: 3.5rem;
+  --cacos-size: 3.25rem;
   position: relative;
   box-shadow: inset 0 6px 8px -4px oklch(15% 0.04 30 / 0.3);
 }
@@ -1928,8 +1944,7 @@ button.names-name:focus-visible {
   }
 
   .lab-door-arch {
-    justify-self: center;
-    inline-size: min(17rem, 72vw);
+    inline-size: min(18rem, 76vw);
   }
 }
 
@@ -1939,41 +1954,6 @@ button.names-name:focus-visible {
   .lab-door-cta svg {
     transition: none;
   }
-}
-
-/* The flavor modal opens on the same niche as its card: an arch tinted with the flavor. */
-.modal-scoop-wrap {
-  --card-tint: var(--tint-caramel);
-  position: relative;
-  display: block;
-  inline-size: 9.8rem;
-  block-size: 11.4rem;
-  padding: 0;
-  margin-block-end: 0.9rem;
-  border-radius: 999px 999px 0.72rem 0.72rem;
-  background:
-    linear-gradient(to top, color-mix(in oklch, var(--card-tint) 18%, transparent), transparent 45%),
-    color-mix(in oklch, var(--card-tint) 24%, var(--bg-cream));
-  box-shadow:
-    inset 0 0 0 1px oklch(20% 0.04 30 / 0.12),
-    0 14px 28px -12px oklch(20% 0.04 30 / 0.22);
-  overflow: hidden;
-}
-
-.modal-scoop-wrap[data-motif='pistachio'] { --card-tint: var(--tint-pistachio); }
-.modal-scoop-wrap[data-motif='cacao'] { --card-tint: var(--tint-cacao); }
-.modal-scoop-wrap[data-motif='berries'] { --card-tint: var(--tint-berries); }
-.modal-scoop-wrap[data-motif='lemon'] { --card-tint: var(--tint-lemon); }
-.modal-scoop-wrap[data-motif='caramel'] { --card-tint: var(--tint-caramel); }
-.modal-scoop-wrap[data-motif='amarena'] { --card-tint: var(--tint-amarena); }
-
-.modal-scoop-wrap .modal-scoop-img {
-  display: block;
-  inline-size: 100%;
-  block-size: 100%;
-  object-fit: cover;
-  filter: none;
-  translate: none;
 }
 
 /* ===================================================================== */
@@ -1999,19 +1979,6 @@ img.is-photo,
 img[src*='/assets/images/real/'],
 img[src*='/assets/images/flavors/'] {
   filter: saturate(0.94) sepia(0.07) contrast(1.04) brightness(0.98);
-}
-
-/* the same vignette and the same warm fall-off at the bottom, wherever the photo is */
-.modal-scoop-wrap::after {
-  border-radius: inherit;
-  content: '';
-  position: absolute;
-  inset: 0;
-  z-index: 1;
-  pointer-events: none;
-  background:
-    radial-gradient(120% 90% at 50% 38%, transparent 58%, rgb(40 16 8 / 0.32) 100%),
-    linear-gradient(to top, rgb(40 16 8 / 0.28), transparent 36%);
 }
 
 /* ===================================================================== */

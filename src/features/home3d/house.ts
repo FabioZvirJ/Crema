@@ -4,16 +4,24 @@ import { WORDMARK_PATH } from '@/components/visuals/BrandLogo';
 import { getFlavorLook } from '@/features/lab/scene/flavorLook';
 import { createGelatoMaterial } from '@/features/lab/scene/gelatoMaterial';
 import { createCounter, createGlassSweep } from '@/features/lab/scene/set/counter';
-import { PALETTE } from '@/features/lab/scene/set/palette';
 import { createLamps, createPothos } from '@/features/lab/scene/set/props';
-import { createFacadeTexture, createSweepTexture } from '@/features/lab/scene/set/textures';
+import { createSweepTexture } from '@/features/lab/scene/set/textures';
 import {
   createMonogramSealTexture,
   createSalonMuralTexture,
 } from '@/features/lab/scene/set/brandTextures';
-import { loadPbrTexture } from '@/features/lab/scene/pbrAssets';
+import { coneOnLedgeY, createVesselTrio } from '@/features/lab/scene/set/cone';
 import { createSalonBackdrop, createVitrineLights } from '@/features/lab/scene/set/salon';
-import { createTubRow, type Tub } from '@/features/lab/scene/set/tubs';
+import {
+  ROOM_BACK_Z,
+  ROOM_H,
+  ROOM_LAMPS,
+  ROOM_W,
+  createRoomFloorMaterial,
+  createRoomPlaster,
+} from '@/features/lab/scene/set/room';
+import { LEDGE_Z, PALETTE, SERVE_SCALE } from '@/features/lab/scene/set/palette';
+import { createTubRow, hasTubPhoto, type Tub } from '@/features/lab/scene/set/tubs';
 import {
   createCrystalNormal,
   createGelatoSurface,
@@ -33,10 +41,11 @@ import { mergeStatic } from './mergeStatic';
  * `buildHouse` only builds objects; the scene (light, camera, loop) lives in BatelScene.
  */
 
-export const FACADE_W = 13;
-export const FACADE_H = 6.6;
+// the room inside is the Lab's room (see set/room): the same size, walls, floor and lamps
+export const FACADE_W = ROOM_W;
+export const FACADE_H = ROOM_H;
 export const WALL_T = 0.5;
-export const BACK_Z = COUNTER_Z - 3.2;
+export const BACK_Z = COUNTER_Z + ROOM_BACK_Z;
 const SLAB = { w: 16.6, d: 14.5, z: -2.05 };
 
 export interface HouseOptions {
@@ -95,19 +104,32 @@ export function buildHouse(options: HouseOptions): House {
   };
 
   // ------------------------------------------------------------------ the table the model sits on
+  // stone, like the base of an architect's model, rather than a painted board. Plain colours: it
+  // is the first thing on screen, so nothing here may wait for a download (a texture still on its
+  // way renders black)
   const plinth = shadowed(
     new THREE.Mesh(
-      own(new RoundedBoxGeometry(SLAB.w, 0.6, SLAB.d, 4, 0.14)),
-      own(stdMat('#e8dcc5', 0.9))
+      own(new RoundedBoxGeometry(SLAB.w, 0.6, SLAB.d, 4, 0.06)),
+      own(stdMat('#ddd2c0', 0.82))
     )
   );
   plinth.position.set(0, -0.3, SLAB.z);
   root.add(plinth);
 
+  // the curb where the sidewalk meets the street
+  const curb = shadowed(
+    new THREE.Mesh(
+      own(new RoundedBoxGeometry(SLAB.w - 0.2, 0.12, 0.34, 2, 0.04)),
+      own(stdMat('#a8a196', 0.74))
+    )
+  );
+  curb.position.set(0, 0.03, SLAB.z + SLAB.d / 2 - 0.27);
+  root.add(curb);
+
   const paving = own(createPavingTexture());
   const sidewalk = new THREE.Mesh(
     own(new THREE.PlaneGeometry(SLAB.w - 0.2, 5.1)),
-    own(new THREE.MeshStandardMaterial({ map: paving, roughness: 0.95 }))
+    own(new THREE.MeshStandardMaterial({ map: paving, bumpMap: paving, bumpScale: 1.2, roughness: 0.95 }))
   );
   sidewalk.rotation.x = -Math.PI / 2;
   sidewalk.position.set(0, 0.012, 2.6);
@@ -115,9 +137,12 @@ export function buildHouse(options: HouseOptions): House {
   root.add(sidewalk);
 
   // ------------------------------------------------------------------ the facade
-  const facadeTex = own(createFacadeTexture(1.12, 1.12));
+  // the mycelium panels: matte, fibrous, pressed in a diamond relief (a height map, not a drawing)
+  const micelio = createMicelioTextures(1.12, 1.12);
+  own(micelio.map);
+  own(micelio.bump);
   const facadeMat = own(
-    new THREE.MeshStandardMaterial({ map: facadeTex, bumpMap: facadeTex, bumpScale: 1.6, roughness: 0.85 })
+    new THREE.MeshStandardMaterial({ map: micelio.map, bumpMap: micelio.bump, bumpScale: 3.2, roughness: 0.93 })
   );
   const reveal = own(stdMat(PALETTE.terracottaDark, 0.9));
 
@@ -226,8 +251,17 @@ export function buildHouse(options: HouseOptions): House {
   for (const x of [-4.3, 4.3]) {
     const pivot = new THREE.Group();
     pivot.position.set(x, 4.78, 0.2);
-    const geometry = own(new THREE.PlaneGeometry(3.1, 1.6));
+    const geometry = own(new THREE.PlaneGeometry(3.1, 1.6, 24, 10));
     geometry.translate(0, -0.8, 0);
+    // the canvas sags between its arms and ripples a little along the hem
+    const pos = geometry.attributes.position!;
+    for (let i = 0; i < pos.count; i += 1) {
+      const x = pos.getX(i) / 1.55;
+      const v = -pos.getY(i) / 1.6;
+      const sag = 0.09 * Math.sin(Math.PI * v) * (1 - 0.6 * x * x) + 0.012 * Math.sin(x * 18) * v * v;
+      pos.setZ(i, pos.getZ(i) + sag);
+    }
+    geometry.computeVertexNormals();
     const cloth = new THREE.Mesh(geometry, awningMat);
     cloth.castShadow = true;
     cloth.receiveShadow = true;
@@ -318,44 +352,70 @@ export function buildHouse(options: HouseOptions): House {
   trunk.position.set(0, 1.28, 0);
   trunk.rotation.z = 0.06;
   planter.add(pot, potRim, soil, trunk);
-  const oliveTones = ['#788856', '#8d9b6b', '#627347'] as const;
-  const oliveMats = oliveTones.map((c) => own(stdMat(c, 0.88)));
-  const canopySpecs: ReadonlyArray<readonly [number, number, number, number, number]> = [
-    [0.02, 2.18, 0.04, 0.52, 0],
-    [-0.32, 1.98, 0.16, 0.38, 1],
-    [0.34, 2.02, -0.1, 0.4, 2],
-    [0.08, 2.52, -0.05, 0.34, 1],
-    [-0.16, 2.32, -0.22, 0.32, 2],
+  // a dark core gives the crown its volume; the leaves, small and many, give it its edge
+  const core = own(stdMat('#3f4a2c', 0.95));
+  const leafMat = own(new THREE.MeshStandardMaterial({ roughness: 0.75, side: THREE.DoubleSide }));
+  const leafGeo = own(new THREE.PlaneGeometry(0.15, 0.05));
+  const clusters: ReadonlyArray<readonly [number, number, number, number]> = [
+    [0.02, 2.2, 0.04, 0.5],
+    [-0.36, 1.98, 0.14, 0.36],
+    [0.38, 2.04, -0.08, 0.38],
+    [0.08, 2.56, -0.04, 0.34],
+    [-0.18, 2.36, -0.24, 0.3],
   ];
-  for (const [cx, cy, cz, r, matIdx] of canopySpecs) {
-    const puff = shadowed(new THREE.Mesh(own(new THREE.IcosahedronGeometry(r, 2)), oliveMats[matIdx]!));
-    puff.position.set(cx, cy, cz);
-    puff.scale.set(1.06, 0.86, 1.02);
-    planter.add(puff);
+  for (const [cx, cy, cz, r] of clusters) {
+    const blob = new THREE.Mesh(own(new THREE.IcosahedronGeometry(r * 0.78, 2)), core);
+    blob.position.set(cx, cy, cz);
+    blob.castShadow = true;
+    planter.add(blob);
+  }
+  const LEAVES = options.lowPower ? 420 : 900;
+  const leaves = new THREE.InstancedMesh(leafGeo, leafMat, LEAVES);
+  leaves.castShadow = true;
+  leaves.receiveShadow = true;
+  const rnd = mulberry32(77);
+  const dummy = new THREE.Object3D();
+  const tone = new THREE.Color();
+  // olive leaves: dusty green on top, silver underneath
+  const leafTones = ['#6f7d4c', '#7f8c5a', '#5f6c40', '#9aa27a', '#8a9568'] as const;
+  for (let i = 0; i < LEAVES; i += 1) {
+    const [cx, cy, cz, r] = clusters[Math.floor(rnd() * clusters.length)]!;
+    // on the surface of the cluster, a little in or out
+    const u = rnd() * 2 - 1;
+    const t = rnd() * Math.PI * 2;
+    const k = Math.sqrt(1 - u * u);
+    const d = r * (0.82 + rnd() * 0.3);
+    dummy.position.set(cx + k * Math.cos(t) * d, cy + u * d * 0.86, cz + k * Math.sin(t) * d);
+    dummy.rotation.set(rnd() * Math.PI, rnd() * Math.PI, rnd() * Math.PI);
+    dummy.scale.setScalar(0.75 + rnd() * 0.6);
+    dummy.updateMatrix();
+    leaves.setMatrixAt(i, dummy.matrix);
+    leaves.setColorAt(i, tone.set(leafTones[Math.floor(rnd() * leafTones.length)]!));
+  }
+  planter.add(leaves);
+  // two branches reaching into the crown
+  for (const [rz, ry] of [
+    [0.5, 0.3],
+    [-0.45, -0.4],
+  ] as const) {
+    const branch = shadowed(new THREE.Mesh(own(new THREE.CylinderGeometry(0.018, 0.03, 0.6, 8)), wood));
+    branch.position.set(Math.sin(rz) * -0.2, 1.95, 0);
+    branch.rotation.set(0, ry, rz);
+    planter.add(branch);
   }
   root.add(planter);
 
   // ------------------------------------------------------------------ the room, cut open from above
-  const floorTex = own(createCacosFloor(options.onTexture));
   const floor = new THREE.Mesh(
     own(new THREE.PlaneGeometry(FACADE_W, Math.abs(BACK_Z) + 0.3 - WALL_T)),
-    own(new THREE.MeshStandardMaterial({ map: floorTex, color: '#e8ddcc', roughness: 0.5 }))
+    createRoomFloorMaterial(disposables, options.onTexture)
   );
   floor.rotation.x = -Math.PI / 2;
   floor.position.set(0, 0.02, -WALL_T - (Math.abs(BACK_Z) + 0.3 - WALL_T) / 2);
   floor.receiveShadow = true;
   root.add(floor);
 
-  const plasterTex = own(loadPbrTexture('plaster_venetian.jpg', 2.2, 1.4, options.onTexture));
-  const cream2 = own(
-    new THREE.MeshStandardMaterial({
-      map: plasterTex,
-      bumpMap: plasterTex,
-      bumpScale: 0.015,
-      color: '#fbf4ea',
-      roughness: 0.9,
-    })
-  );
+  const cream2 = createRoomPlaster(disposables, options.onTexture);
   const side = (x: number, outer: number) => {
     const mats = [0, 1, 2, 3, 4, 5].map((i) => (i === outer ? facadeMat : cream2));
     const m = shadowed(new THREE.Mesh(own(new THREE.BoxGeometry(0.3, FACADE_H, Math.abs(BACK_Z) + 0.3 - WALL_T)), mats));
@@ -405,7 +465,7 @@ export function buildHouse(options: HouseOptions): House {
   const beam = shadowed(new THREE.Mesh(own(new RoundedBoxGeometry(FACADE_W - 0.3, 0.26, 0.4, 2, 0.06)), wood));
   beam.position.set(0, FACADE_H - 0.1, COUNTER_Z - 0.2);
   root.add(beam);
-  const lamps = createLamps({ xs: [-3.6, 0, 3.6], y: 4.75, z: COUNTER_Z - 0.2, cordLength: 1.3 });
+  const lamps = createLamps({ ...ROOM_LAMPS, xs: [...ROOM_LAMPS.xs], z: COUNTER_Z + ROOM_LAMPS.z });
   root.add(lamps);
   const bulbMaterials: THREE.MeshStandardMaterial[] = [];
   const lampLights: THREE.PointLight[] = [];
@@ -443,7 +503,9 @@ export function buildHouse(options: HouseOptions): House {
   const ids = options.lowPower ? options.flavorIds.slice(0, 7) : options.flavorIds;
   const row = createTubRow({
     flavorIds: ids,
-    unavailableIds: [],
+    // the home's vitrine is all photographs: a flavor still without its photo waits under a closed
+    // steel lid instead of standing out as the one modelled tub (the Lab still serves it)
+    unavailableIds: ids.filter((id) => !hasTubPhoto(id)),
     disposables,
     onTexture: options.onTexture,
     moundMaterial: (id) => {
@@ -462,15 +524,23 @@ export function buildHouse(options: HouseOptions): House {
   });
   // the strip lights inside the glass canopy, the same as in the Lab's vitrine
   inner.add(createVitrineLights());
+  // the three ways to take it (cup, cone, pistachio cone) waiting on the left of the ledge, as in
+  // the Lab, where the guest chooses one of them first
+  const trio = createVesselTrio(disposables, options.onTexture);
+  // smaller than the Lab's: here they are a promise beside the jars, not the subject of the frame
+  const coneScale = SERVE_SCALE;
+  trio.group.scale.setScalar(coneScale);
+  trio.group.position.set(-2.55, coneOnLedgeY(coneScale), LEDGE_Z);
+  inner.add(trio.group);
   inner.add(row.group);
   inner.updateMatrixWorld(true);
   // the tubs measured their own surface before the counter had moved: move them with it
   const tubs = row.tubs.map((t) => ({ ...t, top: t.top.clone().add(new THREE.Vector3(0, 0, COUNTER_Z)) }));
 
-  // the shadow of the whole house on the studio table: radial AO + real directional ShadowMaterial
+  // Soft studio tabletop contact halo under the plinth (avoids harsh rectangular shadow clipping on cream)
   const shade = new THREE.Mesh(
-    own(new THREE.PlaneGeometry(SLAB.w + 7, SLAB.d + 6)),
-    own(new THREE.MeshBasicMaterial({ map: own(createShadowTexture()), transparent: true, depthWrite: false, opacity: 0.36 }))
+    own(new THREE.PlaneGeometry(SLAB.w + 8.5, SLAB.d + 7.5)),
+    own(new THREE.MeshBasicMaterial({ map: own(createShadowTexture()), transparent: true, depthWrite: false, opacity: 0.42 }))
   );
   shade.rotation.x = -Math.PI / 2;
   shade.position.set(0, -0.62, SLAB.z);
@@ -479,7 +549,7 @@ export function buildHouse(options: HouseOptions): House {
 
   const tableShadow = new THREE.Mesh(
     own(new THREE.PlaneGeometry(SLAB.w + 14, SLAB.d + 14)),
-    own(new THREE.ShadowMaterial({ opacity: 0.16 }))
+    own(new THREE.ShadowMaterial({ opacity: 0.045 }))
   );
   tableShadow.rotation.x = -Math.PI / 2;
   tableShadow.position.set(0, -0.605, SLAB.z);
@@ -595,6 +665,76 @@ function createMoteTexture(): THREE.CanvasTexture {
 
 // ====================================================================== textures
 
+/**
+ * The mycelium panels of the Batel facade: matte terracotta with a fibrous grain, pressed in a
+ * diamond relief like a cone. The colour carries only the grain and the shade in the grooves; the
+ * relief itself is a height map, so the sun rakes it as it moves.
+ */
+function createMicelioTextures(repeatX: number, repeatY: number): { map: THREE.CanvasTexture; bump: THREE.CanvasTexture } {
+  const size = 256;
+  const color = document.createElement('canvas');
+  const height = document.createElement('canvas');
+  color.width = color.height = height.width = height.height = size;
+  const cctx = color.getContext('2d')!;
+  const hctx = height.getContext('2d')!;
+  const cimg = cctx.createImageData(size, size);
+  const himg = hctx.createImageData(size, size);
+  const rand = mulberry32(5);
+  // a coarse noise field, tiled, for the mottling of a grown material
+  const G = 16;
+  const grid = Array.from({ length: G * G }, () => rand());
+  const mottle = (x: number, y: number) => {
+    const gx = (x / size) * G;
+    const gy = (y / size) * G;
+    const x0 = Math.floor(gx) % G;
+    const y0 = Math.floor(gy) % G;
+    const x1 = (x0 + 1) % G;
+    const y1 = (y0 + 1) % G;
+    const fx = gx - Math.floor(gx);
+    const fy = gy - Math.floor(gy);
+    const a = grid[y0 * G + x0]! * (1 - fx) + grid[y0 * G + x1]! * fx;
+    const b = grid[y1 * G + x0]! * (1 - fx) + grid[y1 * G + x1]! * fx;
+    return a * (1 - fy) + b * fy;
+  };
+  const base = new THREE.Color('#bd5a3d');
+  const groove = 7;
+  for (let y = 0; y < size; y += 1) {
+    for (let x = 0; x < size; x += 1) {
+      const u = (x + y) % size;
+      const v = (x - y + size) % size;
+      const d = Math.min(Math.min(u, size - u), Math.min(v, size - v)) / Math.SQRT2;
+      // the panel rises out of the groove and swells a little towards its middle
+      const edge = Math.min(1, d / groove);
+      const rise = edge * edge * (3 - 2 * edge);
+      const swell = Math.min(1, d / (size / 2 / Math.SQRT2));
+      const grain = rand();
+      const m = mottle(x, y);
+      const h = 0.55 * rise + 0.25 * swell + 0.12 * grain + 0.08 * m;
+      const i = (y * size + x) * 4;
+      himg.data[i] = himg.data[i + 1] = himg.data[i + 2] = Math.round(h * 255);
+      himg.data[i + 3] = 255;
+      // shade in the groove, a fibrous speckle, and a slow mottle
+      const shade = (0.8 + 0.2 * rise) * (0.93 + 0.1 * m) * (0.95 + 0.08 * grain);
+      cimg.data[i] = Math.min(255, base.r * 255 * shade * (1.02 + 0.04 * m));
+      cimg.data[i + 1] = Math.min(255, base.g * 255 * shade);
+      cimg.data[i + 2] = Math.min(255, base.b * 255 * shade * (0.98 - 0.04 * m));
+      cimg.data[i + 3] = 255;
+    }
+  }
+  cctx.putImageData(cimg, 0, 0);
+  hctx.putImageData(himg, 0, 0);
+  const wrap = (tex: THREE.CanvasTexture) => {
+    tex.wrapS = THREE.RepeatWrapping;
+    tex.wrapT = THREE.RepeatWrapping;
+    tex.repeat.set(repeatX, repeatY);
+    tex.anisotropy = 8;
+    return tex;
+  };
+  const map = wrap(new THREE.CanvasTexture(color));
+  map.colorSpace = THREE.SRGBColorSpace;
+  return { map, bump: wrap(new THREE.CanvasTexture(height)) };
+}
+
 /** Little cream-and-sand pavers, like the Batel sidewalk. */
 function createPavingTexture(): THREE.CanvasTexture {
   const size = 512;
@@ -602,7 +742,7 @@ function createPavingTexture(): THREE.CanvasTexture {
   canvas.width = size;
   canvas.height = size;
   const ctx = canvas.getContext('2d')!;
-  ctx.fillStyle = '#cdbfa6';
+  ctx.fillStyle = '#b8a98f';
   ctx.fillRect(0, 0, size, size);
   const rand = mulberry32(31);
   const n = 8;
@@ -623,35 +763,16 @@ function createPavingTexture(): THREE.CanvasTexture {
       }
     }
   }
+  // worn stone: a speckle of grit and a few darker, older pavers
+  for (let k = 0; k < 2600; k += 1) {
+    ctx.fillStyle = rand() < 0.5 ? 'rgba(90,70,50,0.12)' : 'rgba(255,250,240,0.14)';
+    ctx.fillRect(rand() * size, rand() * size, 1 + rand() * 1.5, 1 + rand() * 1.5);
+  }
   const tex = new THREE.CanvasTexture(canvas);
   tex.colorSpace = THREE.SRGBColorSpace;
   tex.wrapS = THREE.RepeatWrapping;
   tex.wrapT = THREE.RepeatWrapping;
   tex.repeat.set(4, 2.5);
-  tex.anisotropy = 8;
-  return tex;
-}
-
-/** The cacos floor, quieter than on the page (same treatment as the Lab). */
-function createCacosFloor(onLoad: () => void): THREE.CanvasTexture {
-  const canvas = document.createElement('canvas');
-  canvas.width = 512;
-  canvas.height = 512;
-  const tex = new THREE.CanvasTexture(canvas);
-  const image = new Image();
-  image.onload = () => {
-    const ctx = canvas.getContext('2d');
-    if (!ctx) return;
-    ctx.filter = 'saturate(85%) brightness(1.04) contrast(0.92)';
-    ctx.drawImage(image, 0, 0, 512, 512);
-    tex.needsUpdate = true;
-    onLoad();
-  };
-  image.src = '/assets/patterns/cacos.svg';
-  tex.colorSpace = THREE.SRGBColorSpace;
-  tex.wrapS = THREE.RepeatWrapping;
-  tex.wrapT = THREE.RepeatWrapping;
-  tex.repeat.set(5.2, 3.4);
   tex.anisotropy = 8;
   return tex;
 }
@@ -675,7 +796,7 @@ function createWordmarkTexture(): THREE.CanvasTexture {
   return tex;
 }
 
-/** Ochre and cream stripes with a scalloped hem (the hem is the alpha). */
+/** Striped woven ochre-and-cream Batel awnings with stitched seams and subtle fabric folds. */
 function createAwningTexture(): THREE.CanvasTexture {
   const W = 512;
   const H = 256;
@@ -683,24 +804,45 @@ function createAwningTexture(): THREE.CanvasTexture {
   canvas.width = W;
   canvas.height = H;
   const ctx = canvas.getContext('2d')!;
-  const stripes = 10;
+
+  // Classic gelateria woven canvas stripes (warm ochre & sun-washed butter cream)
+  const stripes = 11;
   const sw = W / stripes;
   for (let i = 0; i < stripes; i += 1) {
-    ctx.fillStyle = i % 2 === 0 ? '#e0a93e' : '#f6ead0';
-    const x = i * sw;
-    ctx.fillRect(x, 0, sw + 0.5, H - sw / 2);
-    ctx.beginPath();
-    ctx.arc(x + sw / 2, H - sw / 2, sw / 2, 0, Math.PI);
-    ctx.fill();
+    ctx.fillStyle = i % 2 === 0 ? '#e3b242' : '#f4e3b8';
+    ctx.fillRect(i * sw, 0, sw + 0.5, H);
+    // delicate stitched seam line between stripes
+    ctx.fillStyle = 'rgba(130, 82, 22, 0.14)';
+    ctx.fillRect(i * sw, 0, 1.5, H);
   }
-  // a soft fold in the cloth
+
+  // Fine woven canvas threads both ways
+  const rand = mulberry32(12);
+  for (let y = 0; y < H; y += 2) {
+    ctx.fillStyle = `rgba(120,70,10,${0.025 + rand() * 0.045})`;
+    ctx.fillRect(0, y, W, 1);
+  }
+  for (let x = 0; x < W; x += 2) {
+    ctx.fillStyle = `rgba(255,245,220,${0.02 + rand() * 0.04})`;
+    ctx.fillRect(x, 0, 1, H);
+  }
+
+  // Stitched valance hem band along the bottom edge
+  ctx.fillStyle = 'rgba(138, 82, 18, 0.24)';
+  ctx.fillRect(0, H - 46, W, 3);
+  ctx.fillStyle = 'rgba(255, 248, 225, 0.35)';
+  ctx.fillRect(0, H - 43, W, 1.5);
+
+  // Soft architectural shade under the top mounting rail & gentle bottom drop
   const fold = ctx.createLinearGradient(0, 0, 0, H);
-  fold.addColorStop(0, 'rgba(80,40,10,0.28)');
-  fold.addColorStop(0.35, 'rgba(80,40,10,0)');
-  fold.addColorStop(1, 'rgba(80,40,10,0.1)');
+  fold.addColorStop(0, 'rgba(72,36,10,0.3)');
+  fold.addColorStop(0.32, 'rgba(72,36,10,0)');
+  fold.addColorStop(0.84, 'rgba(72,36,10,0.04)');
+  fold.addColorStop(1, 'rgba(72,36,10,0.16)');
   ctx.globalCompositeOperation = 'source-atop';
   ctx.fillStyle = fold;
   ctx.fillRect(0, 0, W, H);
+
   const tex = new THREE.CanvasTexture(canvas);
   tex.colorSpace = THREE.SRGBColorSpace;
   tex.anisotropy = 8;

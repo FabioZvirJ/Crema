@@ -76,7 +76,8 @@ export function createCounter(disposables: Array<{ dispose(): void }>, glare = 1
   inner.position.set(0, BASE_H + 0.06, 0);
   const back = new THREE.Mesh(
     new THREE.BoxGeometry(COUNTER_W, GLASS_TOP - BASE_H, 0.06),
-    new THREE.MeshStandardMaterial({ color: '#d9cfc2', roughness: 0.4, metalness: 0.4 })
+    // a matte warm grey, darker than the gelato: brighter or metallic, the strip lights made it a peach band
+    new THREE.MeshStandardMaterial({ color: '#8c847a', roughness: 0.85, metalness: 0 })
   );
   back.position.set(0, (BASE_H + GLASS_TOP) / 2, -0.95);
   back.receiveShadow = true;
@@ -136,14 +137,22 @@ export function createCounter(disposables: Array<{ dispose(): void }>, glare = 1
   counterShadow.rotation.x = -Math.PI / 2;
   counterShadow.position.set(0, 0.008, 0.05);
   out.add(counterShadow);
-  // end caps
+  // end panes: glass, as in a real vitrine. Solid terracotta, their inner faces showed as slanted
+  // red wedges at the edges of the frame, the only lines in the case that were not square to it
+  const paneMat = own(
+    new THREE.MeshPhysicalMaterial({
+      color: '#ffffff',
+      transparent: true,
+      opacity: 0.1,
+      roughness: 0.05,
+      depthWrite: false,
+    })
+  );
+  const paneGeo = own(new THREE.BoxGeometry(0.02, GLASS_TOP - BASE_H, 1.9));
   for (const side of [-1, 1]) {
-    const cap = new THREE.Mesh(
-      new THREE.BoxGeometry(0.08, GLASS_TOP - BASE_H, 1.9),
-      new THREE.MeshStandardMaterial({ color: PALETTE.terracotta, roughness: 0.6 })
-    );
+    const cap = new THREE.Mesh(paneGeo, paneMat);
     cap.position.set(side * (half - 0.04), (BASE_H + GLASS_TOP) / 2, 0);
-    cap.castShadow = true;
+    cap.renderOrder = 2;
     out.add(cap);
   }
   out.add(inner, back, ledge);

@@ -3,16 +3,19 @@ import { ArrowRight } from 'lucide-react';
 import { useRouter } from '@/app/router';
 import { morphInto } from '@/app/viewTransition';
 import { DisplayTitle } from '@/components/brand';
+import { FLAVORS_CATALOG } from '@/domain/flavors';
 import { preloadLab } from '@/features/lab/experience/loadLab';
 
 /** Shared by the door's arch and the Lab's stage: walking in, one becomes the other. */
 const PORTAL = 'lab-portal';
 
+/** The flavors that can be served today. */
+const ON_MENU = FLAVORS_CATALOG.slice(0, 14).filter((flavor) => flavor.onMenu);
+
 /**
  * The door to the Lab. The Lab is a page of its own (a full-screen 3D vitrine), so the home
- * only shows its entrance: an arch under the awning, the salon inside, the cacos floor.
- * Walking through it, the arch grows into the vitrine.
- * Words on one side, the door standing on the floor on the other, all within one screen.
+ * shows its entrance: the terracotta facade with its diamond relief, an arch with a real Crema
+ * vitrine inside, the cacos floor. Walking through, the arch grows into the vitrine.
  */
 export function LabDoor() {
   const { navigate } = useRouter();
@@ -38,14 +41,14 @@ export function LabDoor() {
           <DisplayTitle
             id="lab-door-title"
             size="l"
-            lines={['Entre e monte', <em key="o">o seu gelato.</em>]}
+            lines={['Comece pelo sabor', <em key="o">que te chamou.</em>]}
           />
           <p className="lab-door-text">
-            A vitrine da Casa do Batel em 3D. Você escolhe olhando as cubas abertas, como no balcão,
+            A vitrine da Casa do Batel em 3D: você escolhe olhando as cubas abertas, como no balcão,
             e vê o seu gelato se formar, bola por bola.
           </p>
           <ul className="lab-door-specs">
-            <li>14 cubas</li>
+            <li>{ON_MENU.length} na vitrine hoje</li>
             <li>Casquinha ou copinho</li>
             <li>Até 3 bolas</li>
           </ul>
@@ -57,18 +60,20 @@ export function LabDoor() {
 
         <a href="/lab" className="lab-door-arch" aria-hidden="true" tabIndex={-1} onMouseEnter={warm} onClick={enter}>
           <span ref={frameRef} className="lab-door-frame">
-            {/* a still of the Lab itself: the door shows what is behind it */}
+            {/* a real photo of a Crema vitrine: the gelato under an arch, on the cacos floor */}
             <img
-              src="/assets/images/home3d/lab-vitrine.webp"
+              src="/assets/images/real/interna-mahani.webp"
               alt=""
-              width={640}
-              height={896}
+              width={801}
+              height={1200}
               loading="lazy"
               decoding="async"
             />
           </span>
         </a>
       </div>
+
+      {/* the cacos floor of the house */}
       <div className="lab-door-floor cacos-band" aria-hidden="true" />
     </section>
   );

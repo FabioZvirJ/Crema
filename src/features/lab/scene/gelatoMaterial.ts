@@ -1,24 +1,17 @@
 import * as THREE from 'three';
 import type { FlavorLook } from './flavorLook';
 import { addSubsurface } from './studio';
-import { loadPbrTexture } from './pbrAssets';
+import { createPhotoRelief, type PhotoLayout } from './gelatoPhoto';
 import type { GelatoSurface } from './textures';
 
-let sharedMacroTex: THREE.Texture | null = null;
-function getMacroGelatoTexture(): THREE.Texture {
-  if (!sharedMacroTex) {
-    sharedMacroTex = loadPbrTexture('gelato_macro.jpg', 2.2, 2.2);
-  }
-  return sharedMacroTex;
-}
-
 /**
- * The one gelato material, shared by every 3D scene of the site (hero, montagem, Lab vitrine
- * and the studio portraits), so a flavor looks the same wherever it appears.
+ * The one gelato material, shared by every 3D scene of the site (home, Lab vitrine and the studio
+ * portraits), so a flavor looks the same wherever it appears.
  *
- * What makes it read as fresh gelato rather than clay: a creamy body with real photographic macro
- * gelato micro-relief, a broad wet highlight (clear coat), light passing through thin edges
- * (subsurface stand-in) and deep warm crevices.
+ * It has to sit next to a photographed room, so it copies what a camera sees on real gelato: the
+ * light and shade of a real tub are in the colour map, the same folds are in the relief, and the
+ * surface is satin, not lacquered. A strong clear coat, a tight highlight and a bright rim are what
+ * made it read as plastic.
  */
 export function createGelatoMaterial(
   look: FlavorLook,
@@ -26,28 +19,30 @@ export function createGelatoMaterial(
   surface: GelatoSurface,
   crystal: THREE.Texture
 ): THREE.MeshPhysicalMaterial {
-  const macro = getMacroGelatoTexture();
+  // the relief of the gelato photo, exactly where its shading was painted into the colour map
+  const relief = createPhotoRelief(map.userData.photoLayout as PhotoLayout | undefined);
   const material = new THREE.MeshPhysicalMaterial({
     map,
     normalMap: surface.normal,
-    normalScale: new THREE.Vector2(1.38, 1.38),
-    bumpMap: macro,
-    bumpScale: 0.016,
+    normalScale: new THREE.Vector2(0.55, 0.55),
+    bumpMap: relief,
+    bumpScale: 1.6,
     roughnessMap: surface.roughness,
-    // Creamy freshly-spatulated −12 °C gelato: luscious wet highlight on spatula crests, deep velvety valleys
-    roughness: 0.66,
-    sheen: 0.68,
-    sheenRoughness: 0.42,
+    roughness: 1,
+    // a moist, satin sheen on the crests, no varnish
+    sheen: 0.32,
+    sheenRoughness: 0.62,
     sheenColor: new THREE.Color(look.light),
-    clearcoat: 0.54,
-    clearcoatRoughness: 0.22,
+    clearcoat: 0.1,
+    clearcoatRoughness: 0.42,
     clearcoatNormalMap: crystal,
     clearcoatNormalScale: new THREE.Vector2(0.3, 0.3),
-    specularIntensity: 0.95,
+    specularIntensity: 0.55,
     emissive: new THREE.Color('#ffffff'),
     emissiveMap: map,
-    emissiveIntensity: 0.025,
+    emissiveIntensity: 0.02,
   });
-  addSubsurface(material, new THREE.Color(look.light), 0.52);
+  addSubsurface(material, new THREE.Color(look.light), 0.26);
+  material.addEventListener('dispose', () => relief.dispose());
   return material;
 }

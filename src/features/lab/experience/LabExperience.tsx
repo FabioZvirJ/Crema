@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useId, useLayoutEffect, useMemo, useRef, useState } from 'react';
+import { optimizedPhoto } from '@/components/visuals/optimizedPhoto';
 import { ArrowLeft, Check, MessageCircle, RotateCcw, Share2, X } from 'lucide-react';
 import { AppLink } from '@/app/router';
 import {
@@ -15,41 +16,67 @@ import { buildSafeWhatsAppUrl } from '@/security/safeUrl';
 import { usePrefersReducedMotion } from '@/features/landing/hooks';
 import { getFlavorLook } from '../scene/flavorLook';
 import { supportsWebGL } from '../scene/useGelatoScene';
-import type { ServeVessel, TubPoint, VitrineScene } from './VitrineScene';
+import type { LabStep, ServeVessel, TubPoint, VesselPoint, VitrineScene } from './VitrineScene';
 import { drawShareCard, shareCardText, shareOrSave } from './shareCard';
-
-type Phase = 'choosing' | 'serving' | 'done';
 
 interface VesselOption {
   readonly id: ServeVessel;
   readonly name: string;
   readonly maxScoops: number;
+  /** The photographed vessel (the same cutout that stands on the ledge). */
+  readonly photo: string;
+  /** What the gelatiere would say about it, in the balloon above it. */
+  readonly tip: string;
 }
 
+/** In the order they stand on the ledge, left to right. */
 const VESSELS: ReadonlyArray<VesselOption> = [
-  { id: 'cone', name: 'Casquinha', maxScoops: 2 },
-  { id: 'cone-pistacchio', name: 'Casquinha Pistache', maxScoops: 2 },
-  { id: 'cup', name: 'Copinho', maxScoops: 3 },
+  {
+    id: 'cup',
+    name: 'Copinho',
+    maxScoops: 3,
+    photo: '/assets/images/vitrine/copinho.png',
+    tip: 'O potinho kraft da casa, com colher. Cabe mais sabores e vai com calma.',
+  },
+  {
+    id: 'cone',
+    name: 'Casquinha',
+    maxScoops: 2,
+    photo: '/assets/images/vitrine/casquinha.png',
+    tip: 'Crocante e leve, feita aqui. A clássica, para ir comendo pelo caminho.',
+  },
+  {
+    id: 'cone-pistacchio',
+    name: 'Casquinha de pistache',
+    maxScoops: 2,
+    photo: '/assets/images/vitrine/casquinha-pistache.png',
+    tip: 'A mesma casquinha, com a borda no creme e na farofinha de pistache.',
+  },
 ];
 
-/** The vitrine holds 14 tubs, in two rows of 7. */
-const VITRINE: ReadonlyArray<FlavorItem> = FLAVORS_CATALOG.slice(0, 14);
-const UNAVAILABLE_IDS = VITRINE.filter((f) => !f.onMenu).map((f) => f.id);
-const byId = (id: string) => VITRINE.find((f) => f.id === id);
+const STEPS: ReadonlyArray<{ readonly id: LabStep; readonly label: string }> = [
+  { id: 'vessel', label: 'Recipiente' },
+  { id: 'flavors', label: 'Sabores' },
+  { id: 'done', label: 'Pronto' },
+];
 
-/** Interleaves closed seasonal lids cleanly along the 14 tubs. */
-const TUB_ORDER: ReadonlyArray<string> = (() => {
-  const open = VITRINE.filter((f) => f.onMenu).map((f) => f.id);
-  const closed = [...UNAVAILABLE_IDS];
-  const slots = new Set(
-    closed.map((_, k) => Math.round(((k + 0.5) * VITRINE.length) / closed.length - 0.5)),
-  );
-  return VITRINE.map(
-    (_, i) => (slots.has(i) ? closed.shift() : open.shift()) ?? closed.shift() ?? open.shift()!,
-  );
-})();
+/**
+ * The vitrine holds 14 tubs, in two rows of 7, all of them open, as at the end of the home's walk:
+ * the Lab is for playing with the whole carta (the order form is the one that keeps to today's).
+ */
+const VITRINE: ReadonlyArray<FlavorItem> = FLAVORS_CATALOG.slice(0, 14);
+const byId = (id: string) => VITRINE.find((f) => f.id === id);
+const TUB_ORDER: ReadonlyArray<string> = VITRINE.map((f) => f.id);
 
 const ORDINALS = ['1ª bola', '2ª bola', '3ª bola'] as const;
+
+/** The room each balloon has: the distance between two neighbouring vessels on screen. */
+function balloonRoom(points: ReadonlyArray<VesselPoint>): number {
+  const xs = points.filter((p) => p.visible).map((p) => p.x).sort((a, b) => a - b);
+  let room = Infinity;
+  for (let i = 1; i < xs.length; i++) room = Math.min(room, xs[i]! - xs[i - 1]!);
+  return Number.isFinite(room) ? Math.round(room) : 320;
+}
 
 /** Boots the 3D Batel vitrine once its chunk arrives. `null` while loading or without WebGL. */
 function useVitrine(
@@ -57,8 +84,11 @@ function useVitrine(
   enabled: boolean,
   handlers: {
     readonly onLayout: (points: ReadonlyArray<TubPoint>) => void;
-    readonly onHover: (id: string | null) => void;
-    readonly onPick: (id: string) => void;
+    readonly onVesselHover: (id: ServeVessel | null) => void;
+    readonly onVesselPick: (id: ServeVessel) => void;
+    readonly onVesselLayout: (points: ReadonlyArray<VesselPoint>) => void;
+    readonly onTubHover: (id: string | null) => void;
+    readonly onTubPick: (id: string) => void;
     readonly onServeStep: (step: 'dip' | 'place', scoopIndex: number) => void;
     readonly onServeEnd: () => void;
   },
@@ -80,11 +110,13 @@ function useVitrine(
         if (disposed) return;
         instance = new Scene(canvas, {
           flavorIds: TUB_ORDER,
-          unavailableIds: UNAVAILABLE_IDS,
           reducedMotion: window.matchMedia('(prefers-reduced-motion: reduce)').matches,
           onLayout: (points) => latest.current.onLayout(points),
-          onHover: (id) => latest.current.onHover(id),
-          onPick: (id) => latest.current.onPick(id),
+          onVesselHover: (id) => latest.current.onVesselHover(id),
+          onVesselPick: (id) => latest.current.onVesselPick(id),
+          onVesselLayout: (points) => latest.current.onVesselLayout(points),
+          onTubHover: (id) => latest.current.onTubHover(id),
+          onTubPick: (id) => latest.current.onTubPick(id),
           onServeStep: (step, idx) => latest.current.onServeStep(step, idx),
           onServeEnd: () => latest.current.onServeEnd(),
         });
@@ -116,32 +148,79 @@ function useVitrine(
 }
 
 /**
- * Full-screen 3D Batel Vitrine (`/lab`):
- * - Architectural salon with cacos floor, warm pendant lamps, curved-glass vitrine & 14 tubs (no cartoon puppet).
- * - Unobstructed side panel with real macro flavor medallions (zero MiniScoop) and numbered Batel comanda.
+ * A small explanation next to whatever is pointed at (a vessel, a flavor), placed in the viewport
+ * so the panel's scroll never clips it.
+ */
+function useTip() {
+  const targets = useRef(new Map<string, HTMLElement>());
+  const [tip, setTip] = useState<{
+    readonly key: string;
+    readonly text: string;
+  } | null>(null);
+  const [pos, setPos] = useState<{
+    readonly x: number;
+    readonly y: number;
+    readonly below: boolean;
+  } | null>(null);
+
+  useLayoutEffect(() => {
+    const el = tip ? targets.current.get(tip.key) : undefined;
+    if (!el || typeof window === 'undefined') {
+      setPos(null);
+      return;
+    }
+    const r = el.getBoundingClientRect();
+    const below = r.top < 150;
+    const half = Math.min(150, window.innerWidth / 2 - 8);
+    setPos({
+      x: Math.min(Math.max(r.left + r.width / 2, half + 8), window.innerWidth - half - 8),
+      y: below ? r.bottom + 10 : r.top - 10,
+      below,
+    });
+  }, [tip]);
+
+  const register = (key: string) => (el: HTMLElement | null) => {
+    if (el) targets.current.set(key, el);
+    else targets.current.delete(key);
+  };
+  const show = (key: string, text: string) => setTip({ key, text });
+  const hide = (key?: string) => setTip((cur) => (!key || cur?.key === key ? null : cur));
+  return { tip, pos, register, show, hide };
+}
+
+/**
+ * The Lab (`/lab`), served like at the counter of the Batel house: first how you want it (cup,
+ * cone or pistachio cone, the three waiting on the left of the ledge), then the flavors, then the
+ * gelatiere makes it in front of you. The camera takes its place for each step.
  */
 export function LabExperience() {
   const reducedMotion = usePrefersReducedMotion();
   const webgl = useMemo(() => supportsWebGL(), []);
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const stageRef = useRef<HTMLDivElement>(null);
+  const tipId = useId();
 
-  const [vessel, setVessel] = useState<ServeVessel>('cone');
+  const [vessel, setVessel] = useState<ServeVessel | null>(null);
+  const [step, setStep] = useState<LabStep>('vessel');
   const [selection, setSelection] = useState<ReadonlyArray<string>>([]);
-  const [phase, setPhase] = useState<Phase>('choosing');
   const [hovered, setHovered] = useState<string | null>(null);
+  const [hoverVessel, setHoverVessel] = useState<ServeVessel | null>(null);
   const [tags, setTags] = useState<ReadonlyArray<TubPoint>>([]);
-  const [progress, setProgress] = useState<{ now: number; placed: number }>({ now: 0, placed: 0 });
+  const [vesselPoints, setVesselPoints] = useState<ReadonlyArray<VesselPoint>>([]);
+  const [progress, setProgress] = useState<{ now: number; placed: number }>({
+    now: 0,
+    placed: 0,
+  });
   const [ticketNo, setTicketNo] = useState<number>(() => 42);
+  const tips = useTip();
 
-  const option = VESSELS.find((v) => v.id === vessel) ?? VESSELS[0]!;
+  const option = VESSELS.find((v) => v.id === vessel) ?? VESSELS.find((v) => v.id === 'cone')!;
   const full = selection.length >= option.maxScoops;
 
   const toggleFlavor = useCallback(
     (id: string) => {
-      if (phase !== 'choosing') return;
-      const item = byId(id);
-      if (!item?.onMenu) return;
+      if (step !== 'flavors') return;
+      if (!byId(id)) return;
 
       setSelection((current) => {
         const idx = current.indexOf(id);
@@ -154,16 +233,38 @@ export function LabExperience() {
         return [...current, id];
       });
     },
-    [option.maxScoops, phase],
+    [option.maxScoops, step],
   );
 
+  /** The guest answers the first question: the vessel goes to the station, then the flavors. */
+  const chooseVessel = useCallback((next: ServeVessel) => {
+    const chosen = VESSELS.find((v) => v.id === next)!;
+    playPickFlavorSound(0, false);
+    setVessel(next);
+    setSelection((current) => current.slice(0, chosen.maxScoops));
+    setHoverVessel(null);
+    tips.hide();
+    setStep('flavors');
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- tips.hide is stable in effect
+  }, []);
+
+  const pointVessel = useCallback((id: ServeVessel | null) => {
+    setHoverVessel(id);
+    if (id) playHoverTubSound();
+  }, []);
+
+  const pointTub = useCallback((id: string | null) => {
+    setHovered(id);
+    if (id) playHoverTubSound();
+  }, []);
+
   const finishServe = useCallback(() => {
-    setPhase('done');
+    setStep('done');
     playTicketReadySound();
   }, []);
 
-  const handleServeStep = useCallback((step: 'dip' | 'place', scoopIndex: number) => {
-    if (step === 'dip') {
+  const handleServeStep = useCallback((kind: 'dip' | 'place', scoopIndex: number) => {
+    if (kind === 'dip') {
       setProgress((cur) => ({ now: scoopIndex, placed: cur.placed }));
       playScoopDipSound();
     } else {
@@ -174,26 +275,35 @@ export function LabExperience() {
 
   const { scene, failed } = useVitrine(canvasRef, webgl, {
     onLayout: setTags,
-    onHover: (id) => {
-      if (id && id !== hovered) playHoverTubSound();
-      setHovered(id);
-    },
-    onPick: toggleFlavor,
+    onVesselHover: pointVessel,
+    onVesselPick: chooseVessel,
+    onVesselLayout: setVesselPoints,
+    onTubHover: pointTub,
+    onTubPick: toggleFlavor,
     onServeStep: handleServeStep,
     onServeEnd: finishServe,
   });
 
   const flat = !webgl || failed;
+  // the flavors are chosen on the vitrine itself: no panel, the counter takes the whole screen
+  // (without WebGL the list in the panel is the way to choose, so it stays)
+  const immersive = !flat && step === 'flavors';
 
   useEffect(() => {
     scene?.setVessel(vessel);
   }, [scene, vessel]);
+  useEffect(() => {
+    scene?.setStep(step);
+  }, [scene, step]);
   useEffect(() => {
     scene?.setSelection(selection);
   }, [scene, selection]);
   useEffect(() => {
     scene?.setHover(hovered);
   }, [scene, hovered]);
+  useEffect(() => {
+    scene?.setHoverVessel(hoverVessel);
+  }, [scene, hoverVessel]);
 
   useLayoutEffect(() => {
     try {
@@ -203,14 +313,10 @@ export function LabExperience() {
     }
   }, []);
 
-  const changeVessel = (next: VesselOption) => {
-    if (phase !== 'choosing') return;
-    setVessel(next.id);
-    setSelection((current) => current.slice(0, next.maxScoops));
-  };
-
   const serve = () => {
-    if (selection.length === 0) return;
+    if (selection.length === 0 || step !== 'flavors') return;
+    tips.hide();
+    setHovered(null);
     if (flat || !scene) {
       finishServe();
       return;
@@ -219,7 +325,7 @@ export function LabExperience() {
       finishServe();
     } else {
       setProgress({ now: 0, placed: 0 });
-      setPhase('serving');
+      setStep('serving');
     }
     scene.serve();
   };
@@ -233,7 +339,7 @@ export function LabExperience() {
       photo,
       photoSize: photo ? { width: photo.width, height: photo.height } : undefined,
       ticketNo,
-      vesselName: `${option.name} artesanal`,
+      vesselName: vessel === 'cup' ? option.name : `${option.name} artesanal`,
       flavors: chosen.map((f) => ({ id: f.id, name: f.name })),
       site: window.location.host || 'crema lab',
     };
@@ -246,14 +352,12 @@ export function LabExperience() {
     setCard('idle');
     scene?.reset();
     setSelection([]);
+    setVessel(null);
     setTicketNo((n) => n + 1);
-    setPhase('choosing');
+    setStep('vessel');
   };
 
-  const chosen = useMemo(
-    () => selection.map(byId).filter((f): f is FlavorItem => Boolean(f)),
-    [selection],
-  );
+  const chosen = useMemo(() => selection.map(byId).filter((f): f is FlavorItem => Boolean(f)), [selection]);
   const whatsappHref = buildSafeWhatsAppUrl(
     [
       'Olá, crema lab! Montei este gelato no laboratório do site:',
@@ -263,11 +367,41 @@ export function LabExperience() {
     ].join('\n'),
   );
 
-  const focus = hovered ? byId(hovered) : chosen[chosen.length - 1];
-  const openCount = VITRINE.filter((f) => f.onMenu).length;
+  const openCount = VITRINE.length;
+  const stepIndex = step === 'vessel' ? 0 : step === 'flavors' ? 1 : 2;
+
+  const title =
+    step === 'vessel' ? (
+      <>
+        Olá! Vai em <em>casquinha</em> ou no copinho?
+      </>
+    ) : step === 'flavors' ? (
+      <>
+        Agora, os <em>sabores.</em>
+      </>
+    ) : step === 'serving' ? (
+      <>
+        Montando o seu <em>gelato.</em>
+      </>
+    ) : (
+      <>
+        Pronto. <em>Bom gelato.</em>
+      </>
+    );
+  const coarse = typeof window !== 'undefined' && window.matchMedia?.('(hover: none)').matches;
+  const lead =
+    step === 'vessel'
+      ? `Os três estão aqui no balcão. ${coarse ? 'Toque no balão' : 'Clique no balão'} do seu jeito preferido.`
+      : step === 'flavors'
+        ? immersive
+          ? `${coarse ? 'Toque' : 'Clique'} nas cubas. ${option.name}: até ${option.maxScoops} bolas, a primeira vai embaixo.`
+          : `${option.name}: até ${option.maxScoops} bolas. A primeira que você escolher vai embaixo.`
+        : step === 'serving'
+          ? 'Cada bola sai da cuba direto para o seu gelato.'
+          : `${option.name} com ${chosen.map((f) => f.name.toLowerCase()).join(', ')}.`;
 
   return (
-    <div className={`lab-xp ${flat ? 'is-flat' : ''}`.trim()}>
+    <div className={['lab-xp', flat ? 'is-flat' : '', immersive ? 'is-immersive' : ''].filter(Boolean).join(' ')} data-step={step}>
       <header className="lab-xp-bar">
         <AppLink to="/" className="lab-xp-back">
           <ArrowLeft size={18} aria-hidden="true" />
@@ -290,7 +424,9 @@ export function LabExperience() {
             <p className="lab-xp-flat-label">
               {chosen.length > 0
                 ? `${option.name} · ${chosen.map((f) => f.name).join(' + ')}`
-                : 'Escolha seus sabores na vitrine ao lado'}
+                : vessel
+                  ? `${option.name} · escolha os sabores ao lado`
+                  : 'Escolha o recipiente ao lado'}
             </p>
           </div>
         ) : (
@@ -298,256 +434,381 @@ export function LabExperience() {
             <canvas
               ref={canvasRef}
               className="lab-xp-canvas"
-              aria-label="Vitrine 3D da Crema Lab com as 14 cubas de gelato"
+              aria-label="Balcão 3D da Crema Lab: o copinho e as casquinhas no balcão, as 14 cubas de gelato na vitrine"
             />
-            <p className={`lab-xp-hint ${selection.length > 0 || phase !== 'choosing' ? 'is-gone' : ''}`}>
-              Toque nas cubas abertas da vitrine para montar o seu gelato
-            </p>
+            {/* the names of the tubs: only the one pointed at in the panel and the chosen ones */}
             <div className="lab-xp-tags" aria-hidden="true">
-              {tags.map((pt) => {
-                if (!pt.visible) return null;
-                const flavor = byId(pt.id);
-                if (!flavor) return null;
-                const isHovered = hovered === pt.id;
-                const isPicked = selection.includes(pt.id);
-                return (
-                  <span
-                    key={pt.id}
-                    className={[
-                      'lab-xp-tag',
-                      isHovered ? 'is-hovered' : '',
-                      isPicked ? 'is-picked' : '',
-                    ]
-                      .filter(Boolean)
-                      .join(' ')}
-                    style={{ left: `${pt.x}px`, top: `${pt.y}px` }}
-                  >
-                    {flavor.name}
-                  </span>
-                );
-              })}
+              {step === 'flavors' || step === 'serving'
+                ? tags.map((pt) => {
+                    if (!pt.visible) return null;
+                    const flavor = byId(pt.id);
+                    if (!flavor) return null;
+                    const isHovered = hovered === pt.id;
+                    const isPicked = selection.includes(pt.id);
+                    if (!isHovered && !isPicked) return null;
+                    return (
+                      <span
+                        key={pt.id}
+                        className={['lab-xp-tag', isHovered ? 'is-hovered' : '', isPicked ? 'is-picked' : '']
+                          .filter(Boolean)
+                          .join(' ')}
+                        style={{ left: `${pt.x}px`, top: `${pt.y}px` }}
+                      >
+                        {flavor.name}
+                      </span>
+                    );
+                  })
+                : null}
             </div>
             {!scene ? (
               <div className="lab-xp-loading" role="status">
-                Abrindo a vitrine do Batel…
+                Abrindo o balcão do Batel…
               </div>
             ) : null}
           </>
         )}
-      </div>
 
-      <aside className="lab-xp-panel" aria-labelledby="lab-xp-title">
-        <div className="lab-xp-head">
-          <p className="lab-xp-eyebrow">Balcão Batel</p>
-          <h1 id="lab-xp-title" className="lab-xp-title">
-            Escolha pela <em>vitrine.</em>
-          </h1>
-          <p className="lab-xp-lead">
-            Toque nas cubas da vitrine 3D ou escolha aqui para montar o seu gelato.
-          </p>
-        </div>
-
-        <fieldset className="lab-xp-vessels" disabled={phase !== 'choosing'}>
-          <legend>Onde servir</legend>
-          <div className="lab-xp-vessel-grid" role="radiogroup" aria-label="Onde servir">
-            {VESSELS.map((v) => {
-              const checked = vessel === v.id;
-              return (
-                <button
-                  key={v.id}
-                  type="button"
-                  role="radio"
-                  aria-checked={checked}
-                  disabled={phase !== 'choosing'}
-                  className={`lab-xp-vessel ${checked ? 'is-on' : ''}`}
-                  onClick={() => changeVessel(v)}
-                >
-                  <span className="lab-xp-vessel-name">{v.name}</span>
-                  <span className="lab-xp-vessel-note">até {v.maxScoops} bolas</span>
-                </button>
-              );
-            })}
-          </div>
-        </fieldset>
-
-        <section className="lab-xp-choice" aria-labelledby="lab-xp-choice-title">
-          <h2 id="lab-xp-choice-title" className="lab-xp-label">
-            <span>Sua escolha</span>
-            <span>
-              {selection.length}/{option.maxScoops}
-            </span>
-          </h2>
-          <ol className="lab-xp-slots">
-            {Array.from({ length: option.maxScoops }, (_, i) => {
-              const flavor = chosen[i];
-              const state =
-                phase === 'serving'
-                  ? i < progress.placed
-                    ? 'is-done'
-                    : i === progress.now
-                      ? 'is-now'
-                      : 'is-waiting'
-                  : phase === 'done'
-                    ? 'is-done'
-                    : '';
-              return (
-                <li key={i} className={`lab-xp-slot ${flavor ? 'is-filled' : ''} ${state}`.trim()}>
-                  {flavor ? (
-                    <>
-                      <FlavorMedallion flavor={flavor} size="sm" />
-                      <span className="lab-xp-slot-name">{flavor.name}</span>
-                      {phase === 'choosing' ? (
-                        <button
-                          type="button"
-                          className="lab-xp-slot-remove"
-                          onClick={() => toggleFlavor(flavor.id)}
-                          aria-label={`Remover ${flavor.name}`}
-                        >
-                          <X size={14} aria-hidden="true" />
-                        </button>
-                      ) : phase === 'done' || i < progress.placed ? (
-                        <Check size={16} className="lab-xp-slot-check" aria-hidden="true" />
-                      ) : null}
-                    </>
-                  ) : (
-                    <span className="lab-xp-slot-empty">{ORDINALS[i]}</span>
-                  )}
-                </li>
-              );
-            })}
-          </ol>
-        </section>
-
-        {phase === 'choosing' ? (
-          <section className="lab-xp-flavors" aria-labelledby="lab-xp-flavors-title">
-            <h2 id="lab-xp-flavors-title" className="lab-xp-label">
-              <span>Na vitrine hoje</span>
-              <span>{openCount} ativos</span>
-            </h2>
-            <ul className="lab-xp-chips">
-              {VITRINE.map((flavor) => {
-                const picked = selection.includes(flavor.id);
-                const disabled = !flavor.onMenu || (full && !picked);
-                return (
-                  <li key={flavor.id}>
+        {step === 'vessel' ? (
+          <>
+            <div className="lab-xp-greet" key={`greet-${ticketNo}`}>
+              <p className="lab-xp-eyebrow">Balcão Batel · atendimento</p>
+              <h1 id="lab-xp-title" className="lab-xp-title">
+                {title}
+              </h1>
+              <p className="lab-xp-lead">{lead}</p>
+            </div>
+            {flat || vesselPoints.length > 0 ? (
+              <div
+                className={`lab-xp-balloons ${flat ? 'is-static' : ''}`.trim()}
+                style={{ '--spacing': `${balloonRoom(vesselPoints)}px` } as React.CSSProperties}
+                role="radiogroup"
+                aria-label="Como vai querer"
+              >
+                {VESSELS.map((v, i) => {
+                  const pt = flat ? undefined : vesselPoints.find((p) => p.id === v.id);
+                  if (!flat && !pt?.visible) return null;
+                  const style = {
+                    '--i': i,
+                    ...(pt ? { left: `${pt.x}px`, top: `${pt.top}px` } : null),
+                  } as React.CSSProperties;
+                  return (
                     <button
+                      key={v.id}
                       type="button"
-                      className={`lab-xp-chip ${picked ? 'is-picked' : ''}`}
-                      disabled={disabled}
-                      aria-pressed={flavor.onMenu ? picked : undefined}
-                      onMouseEnter={() => {
-                        if (!disabled) playHoverTubSound();
-                        setHovered(flavor.id);
-                      }}
-                      onMouseLeave={() => setHovered((cur) => (cur === flavor.id ? null : cur))}
-                      onClick={() => toggleFlavor(flavor.id)}
+                      role="radio"
+                      aria-checked={vessel === v.id}
+                      aria-label={`${v.name}, até ${v.maxScoops} bolas`}
+                      aria-describedby={`${tipId}-${v.id}`}
+                      className={`lab-xp-balloon is-${v.id} ${hoverVessel === v.id ? 'is-pointed' : ''}`.trim()}
+                      style={style}
+                      onMouseEnter={() => pointVessel(v.id)}
+                      onMouseLeave={() => pointVessel(null)}
+                      onFocus={() => pointVessel(v.id)}
+                      onBlur={() => pointVessel(null)}
+                      onClick={() => chooseVessel(v.id)}
                     >
-                      <FlavorMedallion flavor={flavor} size="sm" />
-                      <span className="lab-xp-chip-text">
-                        <span className="lab-xp-chip-name">{flavor.name}</span>
-                        {!flavor.onMenu ? <small>volta logo</small> : null}
+                      <span className="lab-xp-balloon-stem" aria-hidden="true" />
+                      <span className="lab-xp-balloon-float">
+                        <span className="lab-xp-balloon-body">
+                          {flat ? <img className="lab-xp-balloon-photo" src={optimizedPhoto(v.photo)} alt="" /> : null}
+                          <span className="lab-xp-balloon-name">{v.name}</span>
+                          <span id={`${tipId}-${v.id}`} className="lab-xp-balloon-text">
+                            {v.tip}
+                          </span>
+                          <span className="lab-xp-balloon-foot">
+                            <span className="lab-xp-balloon-chip">até {v.maxScoops} bolas</span>
+                            <span className="lab-xp-balloon-go" aria-hidden="true">
+                              escolher →
+                            </span>
+                          </span>
+                        </span>
                       </span>
                     </button>
-                  </li>
-                );
-              })}
-            </ul>
-            <p className="lab-xp-note" aria-live="polite">
-              {full
-                ? `${option.name} completo · pronto para servir.`
-                : focus
-                  ? focus.description
-                  : 'Escolha até preencher o seu gelato.'}
-            </p>
-          </section>
+                  );
+                })}
+              </div>
+            ) : null}
+          </>
         ) : null}
 
-        <div className="lab-xp-actions">
-          {phase === 'choosing' ? (
-            <button
-              type="button"
-              className="lab-xp-primary"
-              disabled={selection.length === 0}
-              onClick={serve}
-            >
-              Montar meu gelato
-            </button>
-          ) : phase === 'serving' ? (
-            <div className="lab-xp-done">
-              <p className="lab-xp-status" role="status">
-                Montando {ORDINALS[Math.min(progress.now, chosen.length - 1)]}…
-              </p>
-              <button type="button" className="lab-xp-secondary" onClick={() => scene?.skip()}>
-                Pular montagem
-              </button>
+        {immersive ? (
+          <>
+            <div className="lab-xp-greet" key={`greet-flavors-${ticketNo}`}>
+              <p className="lab-xp-eyebrow">Balcão Batel · atendimento</p>
+              <h1 id="lab-xp-title" className="lab-xp-title">
+                {title}
+              </h1>
+              <p className="lab-xp-lead">{lead}</p>
             </div>
-          ) : (
-            <div className="lab-xp-done" role="status">
-              <div className="lab-ticket">
-                <p className="lab-ticket-head">
-                  <span>COMANDA Nº {String(ticketNo).padStart(3, '0')}</span>
-                  <span>BATEL · −12 °C</span>
-                </p>
-                <p className="lab-xp-done-title">Pronto. Bom gelato.</p>
-                <ul className="lab-ticket-list">
-                  {chosen.map((f, i) => (
-                    <li key={f.id}>
-                      <span>{ORDINALS[i]}</span>
-                      <strong>{f.name}</strong>
-                    </li>
-                  ))}
-                </ul>
-              </div>
-              <p className="lab-xp-done-text">
-                {option.name} com {chosen.map((f) => f.name.toLowerCase()).join(', ')}. Quer pedir na
-                hora ou salvar a comanda?
-              </p>
-              <a
-                href={whatsappHref}
-                className="lab-xp-primary"
-                target="_blank"
-                rel="noopener noreferrer"
-              >
-                <MessageCircle size={17} aria-hidden="true" />
-                <span>Pedir pelo WhatsApp</span>
-              </a>
-              <button
-                type="button"
-                className="lab-xp-secondary"
-                disabled={card === 'busy'}
-                onClick={shareCard}
-              >
-                <Share2 size={15} aria-hidden="true" />
-                <span>
-                  {card === 'busy'
-                    ? 'Gerando imagem…'
-                    : card === 'saved'
-                      ? 'Comanda salva!'
-                      : card === 'shared'
-                        ? 'Compartilhado!'
-                        : 'Compartilhar comanda'}
+            {/* the tubs for the keyboard: one key per tub, over it, seen only when it has the focus */}
+            <div className="lab-xp-tubkeys" role="group" aria-label="Sabores na vitrine">
+              {tags.map((pt) => {
+                const flavor = byId(pt.id);
+                if (!flavor || !pt.visible) return null;
+                const picked = selection.includes(flavor.id);
+                return (
+                  <button
+                    key={pt.id}
+                    type="button"
+                    className="lab-xp-tubkey"
+                    style={{ left: `${pt.x}px`, top: `${pt.y}px` }}
+                    aria-pressed={picked}
+                    disabled={full && !picked}
+                    onFocus={() => setHovered(flavor.id)}
+                    onBlur={() => setHovered((cur) => (cur === flavor.id ? null : cur))}
+                    onClick={() => toggleFlavor(flavor.id)}
+                  >
+                    {flavor.name}
+                  </button>
+                );
+              })}
+            </div>
+            <div className="lab-xp-dock" aria-label={`${option.name}: as bolas escolhidas`} role="region">
+              <div className="lab-xp-dock-vessel">
+                <span className="lab-xp-dock-name">{option.name}</span>
+                <span className="lab-xp-dock-count">
+                  {selection.length}/{option.maxScoops}
                 </span>
-              </button>
-              <button type="button" className="lab-xp-secondary" onClick={startOver}>
-                <RotateCcw size={15} aria-hidden="true" />
-                <span>Montar outro</span>
+                <button type="button" className="lab-xp-change" onClick={() => setStep('vessel')}>
+                  trocar
+                </button>
+              </div>
+              <ol className="lab-xp-dock-slots">
+                {Array.from({ length: option.maxScoops }, (_, i) => {
+                  const flavor = chosen[i];
+                  return (
+                    <li key={i} className={`lab-xp-dock-slot ${flavor ? 'is-filled' : ''}`.trim()}>
+                      {flavor ? (
+                        <>
+                          <FlavorMedallion flavor={flavor} size="sm" />
+                          <span className="lab-xp-dock-slot-name">{flavor.name}</span>
+                          <button
+                            type="button"
+                            className="lab-xp-slot-remove"
+                            onClick={() => toggleFlavor(flavor.id)}
+                            aria-label={`Remover ${flavor.name}`}
+                          >
+                            <X size={13} aria-hidden="true" />
+                          </button>
+                        </>
+                      ) : (
+                        <span className="lab-xp-slot-empty">{ORDINALS[i]}</span>
+                      )}
+                    </li>
+                  );
+                })}
+              </ol>
+              <button type="button" className="lab-xp-primary" disabled={selection.length === 0} onClick={serve}>
+                Montar meu gelato
               </button>
             </div>
-          )}
+          </>
+        ) : null}
+      </div>
+
+      {step !== 'vessel' && !immersive ? (
+        <aside className="lab-xp-panel" aria-labelledby="lab-xp-title">
+          <ol className="lab-xp-steps" aria-label="Etapas">
+            {STEPS.map((s, i) => (
+              <li
+                key={s.id}
+                className={i < stepIndex ? 'is-past' : i === stepIndex ? 'is-now' : ''}
+                aria-current={i === stepIndex ? 'step' : undefined}
+              >
+                <span className="lab-xp-step-num">{i + 1}</span>
+                <span>{s.label}</span>
+              </li>
+            ))}
+          </ol>
+
+          <div className="lab-xp-head" key={step}>
+            <p className="lab-xp-eyebrow">Balcão Batel · atendimento</p>
+            <h1 id="lab-xp-title" className="lab-xp-title">
+              {title}
+            </h1>
+            <p className="lab-xp-lead">{lead}</p>
+          </div>
+
+          <>
+            <section className="lab-xp-choice" aria-labelledby="lab-xp-choice-title">
+              <h2 id="lab-xp-choice-title" className="lab-xp-label">
+                <span>
+                  {option.name}
+                  {step === 'flavors' ? (
+                    <button type="button" className="lab-xp-change" onClick={() => setStep('vessel')}>
+                      trocar
+                    </button>
+                  ) : null}
+                </span>
+                <span>
+                  {selection.length}/{option.maxScoops}
+                </span>
+              </h2>
+              <ol className="lab-xp-slots">
+                {Array.from({ length: option.maxScoops }, (_, i) => {
+                  const flavor = chosen[i];
+                  const state =
+                    step === 'serving'
+                      ? i < progress.placed
+                        ? 'is-done'
+                        : i === progress.now
+                          ? 'is-now'
+                          : 'is-waiting'
+                      : step === 'done'
+                        ? 'is-done'
+                        : '';
+                  return (
+                    <li key={i} className={`lab-xp-slot ${flavor ? 'is-filled' : ''} ${state}`.trim()}>
+                      {flavor ? (
+                        <>
+                          <FlavorMedallion flavor={flavor} size="sm" />
+                          <span className="lab-xp-slot-name">{flavor.name}</span>
+                          {step === 'flavors' ? (
+                            <button
+                              type="button"
+                              className="lab-xp-slot-remove"
+                              onClick={() => toggleFlavor(flavor.id)}
+                              aria-label={`Remover ${flavor.name}`}
+                            >
+                              <X size={14} aria-hidden="true" />
+                            </button>
+                          ) : step === 'done' || i < progress.placed ? (
+                            <Check size={16} className="lab-xp-slot-check" aria-hidden="true" />
+                          ) : null}
+                        </>
+                      ) : (
+                        <span className="lab-xp-slot-empty">{ORDINALS[i]}</span>
+                      )}
+                    </li>
+                  );
+                })}
+              </ol>
+            </section>
+          </>
+
+          {step === 'flavors' ? (
+            <section className="lab-xp-flavors" aria-labelledby="lab-xp-flavors-title">
+              <h2 id="lab-xp-flavors-title" className="lab-xp-label">
+                <span>Sabores de hoje</span>
+                <span>{openCount} na vitrine</span>
+              </h2>
+              <ul className="lab-xp-chips">
+                {VITRINE.map((flavor) => {
+                  const picked = selection.includes(flavor.id);
+                  const disabled = full && !picked;
+                  const key = `flavor:${flavor.id}`;
+                  const point = () => {
+                    if (!disabled) playHoverTubSound();
+                    setHovered(flavor.id);
+                    tips.show(key, flavor.description);
+                  };
+                  const leave = () => {
+                    setHovered((cur) => (cur === flavor.id ? null : cur));
+                    tips.hide(key);
+                  };
+                  return (
+                    <li key={flavor.id} ref={tips.register(key)}>
+                      <button
+                        type="button"
+                        className={`lab-xp-chip ${picked ? 'is-picked' : ''}`}
+                        disabled={disabled}
+                        aria-pressed={picked}
+                        aria-describedby={tips.tip?.key === key ? tipId : undefined}
+                        onMouseEnter={point}
+                        onMouseLeave={leave}
+                        onFocus={point}
+                        onBlur={leave}
+                        onClick={() => toggleFlavor(flavor.id)}
+                      >
+                        <FlavorMedallion flavor={flavor} size="sm" />
+                        <span className="lab-xp-chip-text">
+                          <span className="lab-xp-chip-name">{flavor.name}</span>
+                        </span>
+                      </button>
+                    </li>
+                  );
+                })}
+              </ul>
+              <p className="lab-xp-note" aria-live="polite">
+                {full ? `${option.name} completo · pronto para montar.` : 'Escolha até preencher o seu gelato.'}
+              </p>
+            </section>
+          ) : null}
+
+          <div className="lab-xp-actions">
+            {step === 'flavors' ? (
+              <button type="button" className="lab-xp-primary" disabled={selection.length === 0} onClick={serve}>
+                Montar meu gelato
+              </button>
+            ) : step === 'serving' ? (
+              <div className="lab-xp-done">
+                <p className="lab-xp-status" role="status">
+                  Montando {ORDINALS[Math.min(progress.now, chosen.length - 1)]}…
+                </p>
+                <button type="button" className="lab-xp-secondary" onClick={() => scene?.skip()}>
+                  Pular montagem
+                </button>
+              </div>
+            ) : (
+              <div className="lab-xp-done" role="status">
+                <div className="lab-ticket">
+                  <p className="lab-ticket-head">
+                    <span>COMANDA Nº {String(ticketNo).padStart(3, '0')}</span>
+                    <span>BATEL · −12 °C</span>
+                  </p>
+                  <p className="lab-xp-done-title">{option.name}</p>
+                  <ul className="lab-ticket-list">
+                    {chosen.map((f, i) => (
+                      <li key={f.id}>
+                        <span>{ORDINALS[i]}</span>
+                        <strong>{f.name}</strong>
+                      </li>
+                    ))}
+                  </ul>
+                </div>
+                <p className="lab-xp-done-text">Quer pedir na hora ou salvar a comanda?</p>
+                <a href={whatsappHref} className="lab-xp-primary" target="_blank" rel="noopener noreferrer">
+                  <MessageCircle size={17} aria-hidden="true" />
+                  <span>Pedir pelo WhatsApp</span>
+                </a>
+                <button type="button" className="lab-xp-secondary" disabled={card === 'busy'} onClick={shareCard}>
+                  <Share2 size={15} aria-hidden="true" />
+                  <span>
+                    {card === 'busy'
+                      ? 'Gerando imagem…'
+                      : card === 'saved'
+                        ? 'Comanda salva!'
+                        : card === 'shared'
+                          ? 'Compartilhado!'
+                          : 'Compartilhar comanda'}
+                  </span>
+                </button>
+                <button type="button" className="lab-xp-secondary" onClick={startOver}>
+                  <RotateCcw size={15} aria-hidden="true" />
+                  <span>Montar outro</span>
+                </button>
+              </div>
+            )}
+          </div>
+        </aside>
+      ) : null}
+
+      {tips.tip && tips.pos ? (
+        <div
+          id={tipId}
+          role="tooltip"
+          className={`lab-xp-tip ${tips.pos.below ? 'is-below' : ''}`.trim()}
+          style={{ left: `${tips.pos.x}px`, top: `${tips.pos.y}px` }}
+        >
+          {tips.tip.text}
         </div>
-      </aside>
+      ) : null}
     </div>
   );
 }
 
 /** Circular medallion: real Crema/studio macro photograph when available, tailored artisanal crema swatch otherwise. */
-function FlavorMedallion({
-  flavor,
-  size,
-}: {
-  readonly flavor: FlavorItem;
-  readonly size: 'sm' | 'tray';
-}) {
+function FlavorMedallion({ flavor, size }: { readonly flavor: FlavorItem; readonly size: 'sm' | 'tray' }) {
   const uid = useId().replace(/[^a-zA-Z0-9]/g, '');
   const photo = flavor.scoopImage ?? flavor.image;
   const look = getFlavorLook(flavor.id);
@@ -558,7 +819,7 @@ function FlavorMedallion({
     return (
       <span className={`lab-medallion is-${size} is-photo`}>
         <img
-          src={photo}
+          src={optimizedPhoto(photo)}
           alt=""
           width={640}
           height={640}

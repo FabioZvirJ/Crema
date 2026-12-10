@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { BEATS, SHOTS, actAt, beatOpacity, cameraAt, lampGlowAt, monotoneCubic } from '@/features/home3d/journey';
+import { BEATS, SHOTS, WALK_SHARE, actAt, beatOpacity, cameraAt, lampGlowAt, monotoneCubic, splitScroll } from '@/features/home3d/journey';
 
 const STEP = 0.001;
 
@@ -136,5 +136,55 @@ describe('motion helpers', () => {
     let b = 0;
     for (let i = 0; i < 144; i += 1) b = damp(b, 1, 5, 1 / 144);
     expect(a).toBeCloseTo(b, 9);
+  });
+});
+
+describe('journey: the finale after the walk', () => {
+  it('keeps the whole scroll for the walk where there is no finale', () => {
+    expect(splitScroll(0, false)).toEqual({ walk: 0, finale: 0 });
+    expect(splitScroll(1, false)).toEqual({ walk: 1, finale: 0 });
+  });
+
+  it('takes its time at the start, then keeps going without ever stepping back', () => {
+    // the first part (the house, the facade, the door) gets more of the scroll than its share
+    expect(splitScroll(0.25, false).walk).toBeLessThan(0.21);
+    expect(splitScroll(0.5, false).walk).toBeLessThan(0.5);
+    let last = -1;
+    for (let s = 0; s <= 1.0001; s += 0.01) {
+      const { walk } = splitScroll(s, false);
+      expect(walk).toBeGreaterThanOrEqual(last);
+      last = walk;
+    }
+  });
+
+  it('ends the walk first, then opens the finale, never both at once', () => {
+    expect(splitScroll(WALK_SHARE, true)).toEqual({ walk: 1, finale: 0 });
+    expect(splitScroll(WALK_SHARE / 2, true).walk).toBeCloseTo(splitScroll(0.5, false).walk);
+    expect(splitScroll(1, true)).toEqual({ walk: 1, finale: 1 });
+    for (let s = 0; s <= 1.0001; s += 0.01) {
+      const { walk, finale } = splitScroll(s, true);
+      if (finale > 0) expect(walk).toBe(1);
+    }
+  });
+});
+
+
+describe('journey: walking in', () => {
+  it('only walks between the pavement and the counter, and only a little', async () => {
+    const { walkInGait } = await import('@/features/home3d/BatelScene');
+    for (const p of [0, 0.1, 0.2, 0.55, 0.7, 1]) {
+      const g = walkInGait(p);
+      expect([g.bob, g.sway, g.roll, g.glanceX, g.glanceY].every((v) => v === 0)).toBe(true);
+    }
+    let prev = walkInGait(0.2);
+    for (let p = 0.2; p <= 0.56; p += 0.001) {
+      const g = walkInGait(p);
+      expect(Math.abs(g.bob)).toBeLessThanOrEqual(0.05);
+      expect(Math.abs(g.sway)).toBeLessThanOrEqual(0.035);
+      // smooth with the scroll: no jumps between neighbouring steps
+      expect(Math.abs(g.bob - prev.bob)).toBeLessThan(0.01);
+      expect(Math.abs(g.glanceX - prev.glanceX)).toBeLessThan(0.05);
+      prev = g;
+    }
   });
 });
