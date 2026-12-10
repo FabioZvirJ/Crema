@@ -5,7 +5,7 @@ import { preloadLab } from '@/features/lab/experience/loadLab';
 /** The name has time to be read, even when everything is already cached. */
 const MIN_MS = 1200;
 /** Never longer than this, whatever is still loading (a slow network, a stuck image). */
-const CAP_MS = 10000;
+const CAP_MS = 7000;
 /** Once per page load: coming back to the home from the Lab does not lower it again. */
 let shownThisLoad = false;
 

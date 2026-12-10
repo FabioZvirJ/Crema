@@ -278,7 +278,7 @@ export function HeroJourney() {
             if (!cancelled) scene?.start();
           };
           if (warming) {
-            startLater = window.setTimeout(begin, 10000);
+            startLater = window.setTimeout(begin, 7000);
           } else {
             begin();
           }

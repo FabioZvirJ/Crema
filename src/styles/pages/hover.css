@@ -407,7 +407,8 @@
     rotate: -45deg;
   }
 
-  /* ---- subtle editorial contextual cursor (native pointer stays visible) ---- */
+  /* ---- contextual pill over the Lab door only (DESIGN.md rule 10: no global custom cursor; the
+     native pointer is always there, the pill shows up just where it says something) ---- */
   .editorial-cursor {
     position: fixed;
     inset-block-start: 0;
@@ -433,24 +434,6 @@
       background-color 0.28s ease,
       border-color 0.28s ease,
       box-shadow 0.32s var(--ease-gelato);
-  }
-
-  .editorial-cursor[data-visible='true'] {
-    opacity: 0.72;
-  }
-
-  .editorial-cursor[data-mode='hidden'] {
-    opacity: 0;
-  }
-
-  .editorial-cursor[data-mode='interactive'] {
-    inline-size: 2.35rem;
-    block-size: 2.35rem;
-    margin-inline-start: -1.175rem;
-    margin-block-start: -1.175rem;
-    border-color: var(--accent-terracotta);
-    background: color-mix(in oklch, var(--accent-terracotta) 8%, transparent);
-    opacity: 0.85;
   }
 
   .editorial-cursor[data-mode='portal'] {

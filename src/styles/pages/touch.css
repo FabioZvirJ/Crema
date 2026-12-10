@@ -1,0 +1,41 @@
+/*
+ * Touch targets on touch screens: at least 44 × 44 px (Apple / Google guidance; WCAG 2.2 asks 24).
+ * Only under `pointer: coarse`, so the desktop layout keeps its finer proportions.
+ *
+ * Round and pill controls simply grow. Text links keep their size and line (their underline is a
+ * background, so padding would move it): an invisible ::after widens what a finger can hit.
+ */
+@media (pointer: coarse) {
+  .header-menu-toggle,
+  .header-sound-toggle,
+  .footer-social-icon {
+    inline-size: 2.75rem;
+    block-size: 2.75rem;
+  }
+
+  .btn-coral,
+  .contact-tab-pill,
+  .contact-input,
+  .header-brand,
+  .footer-brand {
+    min-block-size: 2.75rem;
+  }
+
+  .montagem-cta,
+  .horarios-links a,
+  .horarios-card-locate {
+    position: relative;
+  }
+
+  .montagem-cta::after,
+  .horarios-links a::after,
+  .horarios-card-locate::after {
+    content: '';
+    position: absolute;
+    inset: -0.85rem -0.35rem;
+  }
+
+  .horarios-card-locate::after {
+    inset-block: -0.45rem;
+  }
+}

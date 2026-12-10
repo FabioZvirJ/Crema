@@ -2,12 +2,11 @@ import { useEffect, useRef } from 'react';
 
 const REDUCED_QUERY = '(prefers-reduced-motion: reduce)';
 const MAGNETIC_SELECTOR = '.btn-coral, .lab-door-cta, .encontros-cta';
-const INTERACTIVE_SELECTOR = 'a, button, [role="button"], input, textarea, select, label';
 
 /**
- * Subtle editorial cursor ring + magnetic pull on primary CTAs (desktop mouse pointers only).
- * Keeps the native pointer visible for crisp usability, hides itself over the flavor marquee
- * (so NamePeek has the stage alone), and turns into an "ENTRAR →" pill over the Lab portal.
+ * The "Entrar →" pill that follows the pointer over the Lab door, plus a slight magnetic pull on
+ * the primary CTAs (desktop mouse pointers only). Not a global cursor (DESIGN.md rule 10): the
+ * native pointer is always visible and the pill only exists over the door.
  */
 export function EditorialCursor() {
   const ringRef = useRef<HTMLDivElement>(null);
@@ -54,7 +53,7 @@ export function EditorialCursor() {
       if (!frame) frame = window.requestAnimationFrame(tick);
     };
 
-    const setMode = (mode: '' | 'interactive' | 'portal' | 'hidden') => {
+    const setMode = (mode: '' | 'portal') => {
       if (ring.dataset.mode !== mode) ring.dataset.mode = mode;
     };
 
@@ -81,17 +80,16 @@ export function EditorialCursor() {
         magnet.style.setProperty('--mag-y', `${dy.toFixed(2)}px`);
       }
 
-      if (target?.closest('.names-wall, .horarios-map')) {
-        setMode('hidden');
-      } else if (target?.closest('.lab-door-arch')) {
+      // only over the Lab door does the pill show (DESIGN.md rule 10): elsewhere it rests,
+      // unseen, on the pointer, so it appears in place instead of flying in from afar
+      if (target?.closest('.lab-door-arch')) {
         setMode('portal');
-      } else if (target?.closest(INTERACTIVE_SELECTOR)) {
-        setMode('interactive');
+        schedule();
       } else {
         setMode('');
+        x = tx;
+        y = ty;
       }
-
-      schedule();
     };
 
     const onLeave = () => {
