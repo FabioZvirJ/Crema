@@ -27,7 +27,7 @@ import {
   SERVE_SCALE,
   STATION_X,
 } from '../scene/set/palette';
-import { damp } from '../scene/math';
+import { damp, springTo } from '../scene/math';
 import { FrameBudget } from '../scene/frameBudget';
 import { ROOM_LAMPS, ROOM_LIGHT, createRoom } from '../scene/set/room';
 import { Post } from '@/features/home3d/post';
@@ -101,6 +101,17 @@ export interface VitrineSceneOptions {
 
 const ease = (t: number) => (t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2);
 
+/**
+ * One step of a critically damped spring for a value and its velocity: it leaves gently, travels
+ * and lands gently, never overshooting. The camera moves between the steps on these (an exponential
+ * ease started at full speed and then dragged, which read as a jolt followed by a crawl).
+ */
+function glide(x: number, v: number, target: number, omega: number, dt: number): [number, number] {
+  const spring = { x, v };
+  springTo(spring, target, omega, dt);
+  return [spring.x, spring.v];
+}
+
 export class VitrineScene {
   private readonly renderer: THREE.WebGLRenderer;
   private readonly scene = new THREE.Scene();
@@ -155,6 +166,15 @@ export class VitrineScene {
   /** 0…1: smooth close-up dolly onto the served gelato when ready. */
   private dolly = 0;
   private dollyTarget = 0;
+  private dollyV = 0;
+  private stageVesselV = 0;
+  private stageServeV = 0;
+  private leanV = 0;
+  private leanXV = 0;
+  private cameraXV = 0;
+  /** The gelatiere's place along the counter as the camera follows it: on a spring, not glued. */
+  private followServeX = STATION_X;
+  private followServeXV = 0;
   /** 0…1: the camera leans in towards the tub under the pointer, so the gelato is seen up close. */
   private lean = 0;
   private leanX = 0;
@@ -263,6 +283,7 @@ export class VitrineScene {
     this.camera.updateProjectionMatrix();
     // a new layout starts framed, without a pan from the old one
     this.cameraX = this.camera.aspect < 1.2 ? THREE.MathUtils.clamp(this.serveFocusX, -3, 3) * 0.85 : 0;
+    this.cameraXV = 0;
     this.render();
   }
 
@@ -471,7 +492,8 @@ export class VitrineScene {
     this.time += dt;
     this.intro = Math.min(1, this.intro + dt / 0.85);
     if (this.serveT >= 0) {
-      this.serveT += dt * 1.4;
+      // a calm, readable pace: each ball takes a little over two seconds
+      this.serveT += dt * 1.1;
       this.applyServe();
     } else {
       this.serveFocusX = STATION_X;
@@ -484,8 +506,14 @@ export class VitrineScene {
 
     // each step has its camera; the moves between them glide
     const still = this.options.reducedMotion;
-    this.stageVessel = still ? (this.step === 'vessel' ? 1 : 0) : damp(this.stageVessel, this.step === 'vessel' ? 1 : 0, 1.9, dt);
-    this.stageServe = still ? 0 : damp(this.stageServe, this.step === 'serving' ? 1 : 0, 1.6, dt);
+    if (still) {
+      this.stageVessel = this.step === 'vessel' ? 1 : 0;
+      this.stageServe = 0;
+      this.stageVesselV = this.stageServeV = 0;
+    } else {
+      [this.stageVessel, this.stageVesselV] = glide(this.stageVessel, this.stageVesselV, this.step === 'vessel' ? 1 : 0, 3.2, dt);
+      [this.stageServe, this.stageServeV] = glide(this.stageServe, this.stageServeV, this.step === 'serving' ? 1 : 0, 2.9, dt);
+    }
     // Keep the vessel trio calmly centered so hovering a balloon never pulls it away from the cursor
     this.vesselLookX = TRIO_X;
     // the vessel pointed at grows a touch, its foot never leaving the stone
@@ -502,18 +530,23 @@ export class VitrineScene {
     const aspect = this.width / this.height;
     const narrow = aspect < 1.2;
     const followX = narrow ? THREE.MathUtils.clamp(this.serveFocusX, -3, 3) * 0.85 : 0;
-    this.cameraX = damp(this.cameraX, followX, 2.4, dt);
+    [this.cameraX, this.cameraXV] = glide(this.cameraX, this.cameraXV, followX, 3.4, dt);
+    [this.followServeX, this.followServeXV] = glide(this.followServeX, this.followServeXV, this.serveFocusX, 3.6, dt);
 
-    // Viscous presentation dolly + gentle pointer parallax
-    // frame-rate independent smoothing (the same glide at 60 or 144 Hz), eased again in placeCamera
-    this.dolly = damp(this.dolly, this.dollyTarget, 2.2, dt);
+    // the presentation dolly and the lean towards a tub, on springs (frame-rate independent: the
+    // same glide at 60 or 144 Hz); the pointer parallax stays a slow, plain ease
+    if (this.options.reducedMotion) {
+      this.dollyV = 0;
+    } else {
+      [this.dolly, this.dollyV] = glide(this.dolly, this.dollyV, this.dollyTarget, 2.8, dt);
+    }
     const hoverTub = this.hovered ? this.tubById(this.hovered) : undefined;
     const canLean = !narrow && this.serveT < 0 && this.step === 'flavors' && !this.options.reducedMotion;
-    if (hoverTub) this.leanX = damp(this.leanX, hoverTub.top.x, 4, dt);
+    if (hoverTub) [this.leanX, this.leanXV] = glide(this.leanX, this.leanXV, hoverTub.top.x, 4.2, dt);
     const leanTarget = canLean && hoverTub ? 1 : 0;
-    this.lean = damp(this.lean, leanTarget, 2.6, dt);
-    this.parallaxX = damp(this.parallaxX, this.parallaxTargetX, 3, dt);
-    this.parallaxY = damp(this.parallaxY, this.parallaxTargetY, 3, dt);
+    [this.lean, this.leanV] = glide(this.lean, this.leanV, leanTarget, 3.6, dt);
+    this.parallaxX = damp(this.parallaxX, this.parallaxTargetX, 2.2, dt);
+    this.parallaxY = damp(this.parallaxY, this.parallaxTargetY, 2.2, dt);
 
     this.ambient(dt);
     this.placeCamera();
@@ -564,16 +597,16 @@ export class VitrineScene {
     const tanHalf = Math.tan(THREE.MathUtils.degToRad(this.camera.fov / 2));
     const fit = halfWidth / (tanHalf * Math.max(0.4, aspect));
     const walkIn = this.options.reducedMotion ? 0 : 1 - ease(this.intro);
-    const d = ease(THREE.MathUtils.clamp(this.dolly, 0, 1));
+    const d = THREE.MathUtils.clamp(this.dolly, 0, 1);
     const baseDistance = THREE.MathUtils.clamp(fit, 7, 20) * (1 + 0.2 * walkIn);
-    const leaning = ease(THREE.MathUtils.clamp(this.lean, 0, 1)) * (1 - d);
+    const leaning = THREE.MathUtils.clamp(this.lean, 0, 1) * (1 - d);
     // while the balls are made, the camera comes in and travels with the spade along the counter
-    const serving = ease(THREE.MathUtils.clamp(this.stageServe, 0, 1)) * (1 - d);
+    const serving = THREE.MathUtils.clamp(this.stageServe, 0, 1) * (1 - d);
     const distance = baseDistance * (1 - 0.52 * d) * (1 - 0.2 * leaning) * (1 - 0.22 * serving);
 
     const px = aspect >= 1.2 ? this.parallaxX * (1 - 0.6 * d) : 0;
     const py = aspect >= 1.2 ? this.parallaxY * (1 - 0.6 * d) : 0;
-    const roamX = THREE.MathUtils.lerp(this.cameraX + this.leanX * 0.6 * leaning, this.serveFocusX * 0.65, serving);
+    const roamX = THREE.MathUtils.lerp(this.cameraX + this.leanX * 0.6 * leaning, this.followServeX * 0.65, serving);
     const focusX = THREE.MathUtils.lerp(roamX, STATION_X, d);
     // eye level a little above the glass: the vitrine and the gelatiere fill the frame, the floor
     // is a strip at the bottom instead of half the picture
@@ -595,7 +628,7 @@ export class VitrineScene {
     // the first step: the three vessels on the ledge from a guest's height, a step back, so they
     // stand on the stone with the shelves behind them; the upper part of the picture is left to the
     // balloons that explain them
-    const v = ease(THREE.MathUtils.clamp(this.stageVessel, 0, 1));
+    const v = THREE.MathUtils.clamp(this.stageVessel, 0, 1);
     if (v > 0.0005) {
       // half the picture's height, in world units at the trio: wide enough for the three on a phone
       // on a screen, the three stand about 290 px apart so their balloons never touch; on a phone the
