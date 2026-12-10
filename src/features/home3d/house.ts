@@ -3,6 +3,7 @@ import { RoundedBoxGeometry } from 'three/examples/jsm/geometries/RoundedBoxGeom
 import { WORDMARK_PATH } from '@/components/visuals/BrandLogo';
 import { getFlavorLook } from '@/features/lab/scene/flavorLook';
 import { createGelatoMaterial } from '@/features/lab/scene/gelatoMaterial';
+import { loadPbrTexture } from '@/features/lab/scene/pbrAssets';
 import { createCounter, createGlassSweep } from '@/features/lab/scene/set/counter';
 import { createLamps, createPothos } from '@/features/lab/scene/set/props';
 import { createSweepTexture } from '@/features/lab/scene/set/textures';
@@ -104,13 +105,25 @@ export function buildHouse(options: HouseOptions): House {
   };
 
   // ------------------------------------------------------------------ the table the model sits on
-  // stone, like the base of an architect's model, rather than a painted board. Plain colours: it
-  // is the first thing on screen, so nothing here may wait for a download (a texture still on its
-  // way renders black)
+  // honed travertine stone & warm Venetian plaster shared with the interior salon, so the miniature
+  // keeps its charming proportions while feeling crafted from real stone, clay, walnut and brass
+  const travertineTex = own(loadPbrTexture('travertine_marble.jpg', 3.5, 3, options.onTexture));
+  const plasterTex = own(loadPbrTexture('plaster_venetian.jpg', 2.4, 2.4, options.onTexture));
+  const walnutTex = own(loadPbrTexture('walnut_wood.jpg', 1.4, 1.4, options.onTexture));
+
   const plinth = shadowed(
     new THREE.Mesh(
       own(new RoundedBoxGeometry(SLAB.w, 0.6, SLAB.d, 4, 0.06)),
-      own(stdMat('#ddd2c0', 0.82))
+      own(
+        new THREE.MeshStandardMaterial({
+          map: travertineTex,
+          bumpMap: travertineTex,
+          bumpScale: 0.035,
+          color: '#e5dbc9',
+          roughness: 0.78,
+          metalness: 0.02,
+        })
+      )
     )
   );
   plinth.position.set(0, -0.3, SLAB.z);
@@ -120,7 +133,15 @@ export function buildHouse(options: HouseOptions): House {
   const curb = shadowed(
     new THREE.Mesh(
       own(new RoundedBoxGeometry(SLAB.w - 0.2, 0.12, 0.34, 2, 0.04)),
-      own(stdMat('#a8a196', 0.74))
+      own(
+        new THREE.MeshStandardMaterial({
+          map: travertineTex,
+          bumpMap: travertineTex,
+          bumpScale: 0.04,
+          color: '#b4aba0',
+          roughness: 0.82,
+        })
+      )
     )
   );
   curb.position.set(0, 0.03, SLAB.z + SLAB.d / 2 - 0.27);
@@ -175,21 +196,31 @@ export function buildHouse(options: HouseOptions): House {
   facade.position.z = -WALL_T;
   root.add(facade);
 
-  // ochre frames round every opening, and subtle architectural glass + brass mullions in side windows
-  const ochre = own(stdMat(PALETTE.ochre, 0.55, { metalness: 0.05 }));
+  // ochre frames round every opening, and architectural glass + brushed brass mullions in side windows
+  const ochre = own(
+    new THREE.MeshStandardMaterial({
+      map: plasterTex,
+      bumpMap: plasterTex,
+      bumpScale: 0.025,
+      color: PALETTE.ochre,
+      roughness: 0.62,
+      metalness: 0.04,
+    })
+  );
   const windowGlass = own(
     new THREE.MeshPhysicalMaterial({
-      color: '#fff8ec',
-      roughness: 0.08,
-      metalness: 0.02,
+      color: '#fff6e8',
+      roughness: 0.06,
+      metalness: 0.05,
       transparent: true,
-      opacity: 0.16,
+      opacity: 0.22,
       clearcoat: 1,
-      clearcoatRoughness: 0.12,
+      clearcoatRoughness: 0.08,
+      envMapIntensity: 1.4,
       depthWrite: false,
     })
   );
-  const brass = own(stdMat('#c89c4d', 0.35, { metalness: 0.55 }));
+  const brass = own(stdMat('#cfa254', 0.28, { metalness: 0.78 }));
   for (const o of OPENINGS) {
     const frame = new THREE.Shape();
     archPath(frame, o.x, o.bottom - (o.bottom > 0 ? 0.16 : 0.5), o.w + 0.5, o.h + 0.5 + (o.bottom > 0 ? 0.16 : 0.5));
@@ -215,7 +246,15 @@ export function buildHouse(options: HouseOptions): House {
   }
 
   // pilasters and the cornice
-  const pilasterMat = own(stdMat(PALETTE.terracottaDark, 0.85));
+  const pilasterMat = own(
+    new THREE.MeshStandardMaterial({
+      map: plasterTex,
+      bumpMap: plasterTex,
+      bumpScale: 0.035,
+      color: PALETTE.terracottaDark,
+      roughness: 0.84,
+    })
+  );
   for (const x of [-6.2, 6.2]) {
     const pilaster = shadowed(new THREE.Mesh(own(new RoundedBoxGeometry(0.5, FACADE_H, 0.42, 3, 0.08)), pilasterMat));
     pilaster.position.set(x, FACADE_H / 2, 0.1);
@@ -224,6 +263,32 @@ export function buildHouse(options: HouseOptions): House {
   const cornice = shadowed(new THREE.Mesh(own(new RoundedBoxGeometry(FACADE_W + 0.5, 0.34, 1, 3, 0.12)), ochre));
   cornice.position.set(0, FACADE_H + 0.1, 0.1);
   root.add(cornice);
+
+  // miniature brass & frosted-globe sconces flanking the doorway, echoing the salon's interior lighting
+  const sconceGlobeMat = own(
+    new THREE.MeshStandardMaterial({
+      color: '#fff6e4',
+      emissive: new THREE.Color('#ffda9e'),
+      emissiveIntensity: 0.85,
+      roughness: 0.32,
+    })
+  );
+  const sconceBackGeo = own(new THREE.CylinderGeometry(0.09, 0.09, 0.04, 18));
+  const sconceArmGeo = own(new THREE.CylinderGeometry(0.02, 0.02, 0.16, 10));
+  const sconceGlobeGeo = own(new THREE.SphereGeometry(0.14, 18, 14));
+  for (const sx of [-1.96, 1.96]) {
+    const sconce = new THREE.Group();
+    sconce.position.set(sx, 3.05, 0.02);
+    const backplate = new THREE.Mesh(sconceBackGeo, brass);
+    backplate.rotation.x = Math.PI / 2;
+    const arm = new THREE.Mesh(sconceArmGeo, brass);
+    arm.rotation.x = Math.PI / 2;
+    arm.position.z = 0.09;
+    const globe = new THREE.Mesh(sconceGlobeGeo, sconceGlobeMat);
+    globe.position.set(0, 0.07, 0.18);
+    sconce.add(backplate, arm, globe);
+    root.add(sconce);
+  }
 
   // the sign: the wordmark in cream, lit from within
   const signTex = own(createWordmarkTexture());
@@ -245,7 +310,14 @@ export function buildHouse(options: HouseOptions): House {
   // ------------------------------------------------------------------ awnings
   const awningTex = own(createAwningTexture());
   const awningMat = own(
-    new THREE.MeshStandardMaterial({ map: awningTex, roughness: 0.8, side: THREE.DoubleSide, alphaTest: 0.5 })
+    new THREE.MeshStandardMaterial({
+      map: awningTex,
+      bumpMap: awningTex,
+      bumpScale: 0.025,
+      roughness: 0.88,
+      side: THREE.DoubleSide,
+      alphaTest: 0.5,
+    })
   );
   const awnings: THREE.Group[] = [];
   for (const x of [-4.3, 4.3]) {
@@ -285,8 +357,25 @@ export function buildHouse(options: HouseOptions): House {
   }
 
   // ------------------------------------------------------------------ the street: table, stools, cup, board
-  const wood = own(stdMat('#8d5a3a', 0.8));
-  const cream = own(stdMat('#f4ead8', 0.7));
+  const wood = own(
+    new THREE.MeshStandardMaterial({
+      map: walnutTex,
+      bumpMap: walnutTex,
+      bumpScale: 0.02,
+      color: '#9b6b4c',
+      roughness: 0.58,
+      metalness: 0.04,
+    })
+  );
+  const cream = own(
+    new THREE.MeshStandardMaterial({
+      map: travertineTex,
+      bumpMap: travertineTex,
+      bumpScale: 0.02,
+      color: '#f5ece0',
+      roughness: 0.62,
+    })
+  );
   const table = new THREE.Group();
   table.position.set(3.3, 0, 2.9);
   const top = shadowed(new THREE.Mesh(own(new THREE.CylinderGeometry(0.58, 0.58, 0.07, 36)), cream));
@@ -339,23 +428,37 @@ export function buildHouse(options: HouseOptions): House {
   // sculptural terracotta olive planter on the left pavement balancing the cafe table
   const planter = new THREE.Group();
   planter.position.set(-5.65, 0, 2.35);
-  const potMat = own(stdMat(PALETTE.terracottaDark, 0.86));
+  const potMat = own(
+    new THREE.MeshStandardMaterial({
+      map: plasterTex,
+      bumpMap: plasterTex,
+      bumpScale: 0.04,
+      color: PALETTE.terracottaDark,
+      roughness: 0.86,
+    })
+  );
   const pot = shadowed(new THREE.Mesh(own(new THREE.CylinderGeometry(0.42, 0.31, 0.72, 24)), potMat));
   pot.position.y = 0.36;
   const potRim = shadowed(new THREE.Mesh(own(new THREE.TorusGeometry(0.42, 0.045, 10, 28)), potMat));
   potRim.rotation.x = Math.PI / 2;
   potRim.position.y = 0.71;
-  const soil = new THREE.Mesh(own(new THREE.CircleGeometry(0.38, 20)), own(stdMat('#553b29', 0.96)));
+  const soil = new THREE.Mesh(own(new THREE.CircleGeometry(0.38, 20)), own(stdMat('#4c3525', 0.96)));
   soil.rotation.x = -Math.PI / 2;
   soil.position.y = 0.69;
   const trunk = shadowed(new THREE.Mesh(own(new THREE.CylinderGeometry(0.04, 0.065, 1.35, 10)), wood));
   trunk.position.set(0, 1.28, 0);
   trunk.rotation.z = 0.06;
   planter.add(pot, potRim, soil, trunk);
-  // a dark core gives the crown its volume; the leaves, small and many, give it its edge
-  const core = own(stdMat('#3f4a2c', 0.95));
-  const leafMat = own(new THREE.MeshStandardMaterial({ roughness: 0.75, side: THREE.DoubleSide }));
-  const leafGeo = own(new THREE.PlaneGeometry(0.15, 0.05));
+  // a dark core gives the crown its volume; organic pointed olive leaves give a natural silhouette
+  const core = own(stdMat('#3b4628', 0.94));
+  const leafMat = own(new THREE.MeshStandardMaterial({ roughness: 0.68, metalness: 0.02, side: THREE.DoubleSide }));
+  const leafShape = new THREE.Shape();
+  leafShape.moveTo(0, -0.08);
+  leafShape.quadraticCurveTo(0.036, -0.02, 0.026, 0.04);
+  leafShape.quadraticCurveTo(0.01, 0.075, 0, 0.09);
+  leafShape.quadraticCurveTo(-0.01, 0.075, -0.026, 0.04);
+  leafShape.quadraticCurveTo(-0.036, -0.02, 0, -0.08);
+  const leafGeo = own(new THREE.ShapeGeometry(leafShape, 3));
   const clusters: ReadonlyArray<readonly [number, number, number, number]> = [
     [0.02, 2.2, 0.04, 0.5],
     [-0.36, 1.98, 0.14, 0.36],
