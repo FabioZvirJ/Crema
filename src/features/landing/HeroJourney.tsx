@@ -3,7 +3,7 @@ import { ArrowRight } from 'lucide-react';
 import { AppLink, useRouter } from '@/app/router';
 import { morphInto } from '@/app/viewTransition';
 import { DisplayTitle } from '@/components/brand';
-import { FLAVORS_CATALOG } from '@/domain/flavors';
+import { FLAVORS_CATALOG, VITRINE_FLAVORS } from '@/domain/flavors';
 import { BEATS, actAt, beatOpacity, copySideAt, smooth, splitScroll } from '@/features/home3d/journey';
 import { springTo } from '@/features/lab/scene/math';
 import { preloadLab } from '@/features/lab/experience/loadLab';
@@ -234,7 +234,7 @@ export function HeroJourney() {
           try {
             const phone = isPhone();
             scene = new Scene(canvas, {
-              flavorIds: FLAVORS_CATALOG.map((f) => f.id),
+              flavorIds: VITRINE_FLAVORS.map((f) => f.id),
               reducedMotion: false,
               lowPower: phone,
             });

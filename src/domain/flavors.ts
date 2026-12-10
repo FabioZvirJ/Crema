@@ -247,7 +247,76 @@ export const FLAVORS_CATALOG: ReadonlyArray<FlavorItem> = Object.freeze([
     pairingNote: 'Peça no pote de 700 ml (2 sabores) ou de 1 litro (3 sabores).',
     story: 'Clássico nascido na Lombardia: fios de chocolate amargo derretido que se quebram em lascas finas ao tocar o fior di latte gelado.',
   },
+  // launched with the Shopping Mueller house (Oct 2026: Curitiba em Destaque, eDairy News)
+  {
+    id: 'acerola-lemongrass',
+    onMenu: true,
+    name: 'ACEROLA AL LEMONGRASS',
+    description: 'Sorbet de acerola com capim-limão, sem lactose e sem açúcar refinado.',
+    ingredientsText: 'Ingredientes: acerola, capim-limão',
+    category: 'sorbets',
+    secondaryCategories: ['especiais'],
+    scoopImage: '/assets/images/flavors/acerola-lemongrass.webp',
+    placeholderTone: ['#f6dcd8', '#b8323f'],
+    motif: 'berries',
+    featuredOnHome: false,
+    dietaryBadges: ['Primavera', 'Sem Lactose'],
+    pairingNote: 'Refrescante sozinho ou ao lado de um gelato de leite.',
+    story:
+      'Um dos sabores de primavera que chegaram com a casa do Shopping Mueller: sorbet fresco e perfumado, sem lactose e sem açúcar refinado.',
+  },
+  {
+    id: 'caffe-della-casa',
+    onMenu: true,
+    name: 'CAFFÈ DELLA CASA',
+    description: 'Sherbet de café especial, de baixa lactose.',
+    ingredientsText: 'Ingredientes: café especial da Lucca Cafés Especiais',
+    category: 'cafes',
+    secondaryCategories: ['especiais'],
+    scoopImage: '/assets/images/flavors/caffe-della-casa.webp',
+    placeholderTone: ['#efe2cf', '#8a5a36'],
+    motif: 'caramel',
+    featuredOnHome: false,
+    dietaryBadges: ['Novo', 'Baixa Lactose'],
+    pairingNote: 'Para quem toma o gelato como quem toma um espresso.',
+    story:
+      'O café da Lucca Cafés Especiais vira sherbet, com pouca lactose: lançado junto com a casa do Shopping Mueller.',
+  },
 ]);
+
+/**
+ * The flavors with a photographed tub (`public/assets/images/vitrine/cuba-<id>`), in their order on
+ * the counter: two rows of 7, back row first. Pale and coloured tubs alternate along each row and
+ * between the rows, so no two creams sit side by side.
+ */
+export const TUB_PHOTO_IDS: ReadonlyArray<string> = Object.freeze([
+  // back row
+  'pistacchio',
+  'baunilha',
+  'cioccolato',
+  'milho-doro',
+  'frutas-vermelhas',
+  'stracciatella',
+  'nocciolotto',
+  // front row
+  'creme-de-la-crema',
+  'cuca-doce-de-leite',
+  'brigadeiro-limao-siciliano',
+  'doppio-di-latte',
+  'pina-colada',
+  'fior-di-canella',
+  'cocco-mango-cioccolato',
+]);
+
+/**
+ * The 14 tubs of the vitrine, as the 3D counters of the home and the Lab show them (the layout holds
+ * exactly two rows of 7). The carta can be longer: newer flavors wait for their tub photograph.
+ */
+export const VITRINE_FLAVORS: ReadonlyArray<FlavorItem> = Object.freeze(
+  TUB_PHOTO_IDS.map((id) => FLAVORS_CATALOG.find((flavor) => flavor.id === id)).filter(
+    (flavor): flavor is FlavorItem => Boolean(flavor)
+  )
+);
 
 /** Flavors that can be ordered right now (the order form never lists unavailable ones). */
 export const ORDERABLE_FLAVORS: ReadonlyArray<FlavorItem> = Object.freeze(

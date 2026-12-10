@@ -10,7 +10,7 @@ import {
   playTicketReadySound,
 } from '@/audio/soundscape';
 import { SoundToggle } from '@/components/ui/SoundToggle';
-import { FLAVORS_CATALOG } from '@/domain/flavors';
+import { VITRINE_FLAVORS } from '@/domain/flavors';
 import type { FlavorItem } from '@/domain/types';
 import { buildSafeWhatsAppUrl } from '@/security/safeUrl';
 import { usePrefersReducedMotion } from '@/features/landing/hooks';
@@ -62,9 +62,9 @@ const STEPS: ReadonlyArray<{ readonly id: LabStep; readonly label: string }> = [
 
 /**
  * The vitrine holds 14 tubs, in two rows of 7, all of them open, as at the end of the home's walk:
- * the Lab is for playing with the whole carta (the order form is the one that keeps to today's).
+ * the Lab is for playing with the whole vitrine (the order form is the one that keeps to today's).
  */
-const VITRINE: ReadonlyArray<FlavorItem> = FLAVORS_CATALOG.slice(0, 14);
+const VITRINE: ReadonlyArray<FlavorItem> = VITRINE_FLAVORS;
 const byId = (id: string) => VITRINE.find((f) => f.id === id);
 const TUB_ORDER: ReadonlyArray<string> = VITRINE.map((f) => f.id);
 

@@ -1,6 +1,6 @@
 import { useEffect, useRef } from 'react';
 import { BatelScene } from '@/features/home3d/BatelScene';
-import { FLAVORS_CATALOG } from '@/domain/flavors';
+import { VITRINE_FLAVORS } from '@/domain/flavors';
 
 /**
  * Dev-only bench of the miniature house (`/?bench=batel`): the full-screen scene without the
@@ -28,7 +28,7 @@ export function BatelBench() {
     const canvas = canvasRef.current;
     if (!canvas) return;
     document.body.style.margin = '0';
-    const ids = FLAVORS_CATALOG.map((f) => f.id);
+    const ids = VITRINE_FLAVORS.map((f) => f.id);
     const scene = new BatelScene(canvas, {
       flavorIds: ids,
       reducedMotion: false,

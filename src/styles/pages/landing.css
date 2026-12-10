@@ -280,6 +280,12 @@
   color: var(--text-on-dark);
 }
 
+.micelio-media {
+  position: relative;
+  overflow: hidden;
+  min-block-size: 18rem;
+}
+
 .micelio-photo {
   display: block;
   inline-size: 100%;
@@ -337,6 +343,7 @@
     grid-template-columns: minmax(0, 1fr);
   }
 
+  .micelio-media,
   .micelio-photo {
     block-size: 16rem;
     min-block-size: 0;
@@ -351,6 +358,7 @@
 }
 
 .sobre-fact {
+  position: relative;
   padding: var(--space-5) var(--space-4);
 }
 
@@ -1136,6 +1144,12 @@ button.names-name:focus-visible {
   margin-block-start: var(--space-7);
 }
 
+.encontros-card-media {
+  position: relative;
+  overflow: hidden;
+  border-radius: 999px 999px 0.75rem 0.75rem;
+}
+
 .encontros-card img {
   display: block;
   inline-size: 100%;
@@ -1530,16 +1544,23 @@ button.names-name:focus-visible {
 }
 
 /* each house in an arch, like the doors of the Batel */
-.horarios-thumb {
+.horarios-thumb-wrap {
+  position: relative;
+  overflow: hidden;
   inline-size: 100%;
   aspect-ratio: 4 / 5;
-  block-size: auto;
   border-radius: 999px 999px 0.6rem 0.6rem;
-  object-fit: cover;
   box-shadow:
     0 0 0 3px var(--bg-cream-light),
     0 0 0 4px color-mix(in oklch, var(--ochre) 70%, transparent),
     0 12px 22px -12px oklch(20% 0.05 30 / 0.55);
+}
+
+.horarios-thumb {
+  display: block;
+  inline-size: 100%;
+  block-size: 100%;
+  object-fit: cover;
 }
 
 .horarios-house-body {
@@ -1882,6 +1903,7 @@ button.names-name:focus-visible {
 }
 
 .lab-door-frame {
+  position: relative;
   display: block;
   /* a broad doorway: more of the photo, and a fuller presence beside the words */
   aspect-ratio: 4 / 5;
@@ -1973,4 +1995,78 @@ img[src*='/assets/images/flavors/'] {
 /* ===================================================================== */
 /* Fechamento — "De volta à base": correlação final com a Home e 4 bases  */
 /* ===================================================================== */
+
+/* ===================================================================== */
+/* Reading progress hairline & editorial scroll-reveal / parallax         */
+/* ===================================================================== */
+.page-progress {
+  position: fixed;
+  inset-block-start: 0;
+  inset-inline: 0;
+  block-size: 2px;
+  z-index: 55;
+  pointer-events: none;
+  background: var(--accent-terracotta);
+  transform-origin: left center;
+  transform: scaleX(var(--page-p, 0));
+  opacity: clamp(0, calc(var(--page-p, 0) * 20), 0.9);
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .landing [data-reveal] {
+    opacity: 0;
+    transform: translate3d(0, 18px, 0);
+    transition:
+      opacity 0.72s var(--ease-gelato) var(--reveal-d, 0ms),
+      transform 0.82s var(--ease-gelato) var(--reveal-d, 0ms);
+    will-change: opacity, transform;
+  }
+
+  .landing .is-revealed [data-reveal],
+  .landing .is-revealed[data-reveal] {
+    opacity: 1;
+    transform: translate3d(0, 0, 0);
+  }
+
+  .sobre-figure .arch-frame-window img {
+    transform: translate3d(0, var(--px-y, 0px), 0) scale(1.06);
+    transition: transform 0.12s linear;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .landing [data-reveal] {
+    opacity: 1;
+    transform: none;
+    transition: none;
+  }
+
+  .sobre-figure .arch-frame-window img {
+    transform: none;
+  }
+}
+
+/* ===================================================================== */
+/* Liquid cream WebGL ripple overlay (shared across all editorial photos) */
+/* ===================================================================== */
+.crema-ripple-probe {
+  display: none;
+}
+
+.crema-ripple-canvas {
+  position: absolute;
+  inset: 0;
+  inline-size: 100%;
+  block-size: 100%;
+  z-index: 2;
+  pointer-events: none;
+  opacity: 0;
+  filter: saturate(0.94) sepia(0.07) contrast(1.04) brightness(0.98);
+  transition: opacity 0.24s ease;
+}
+
+.crema-ripple-canvas.is-ready {
+  opacity: 1;
+}
+
 

@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { TUB_PHOTO_IDS } from '@/domain/flavors';
 import { getFlavorLook } from '../flavorLook';
 import { buildChunkGeometry } from '../geometry';
 import { hashString, mulberry32 } from '../textures';
@@ -7,22 +8,7 @@ import { BASE_H, COUNTER_W, PER_ROW, TUB_STEP } from './palette';
 const BASE = import.meta.env.BASE_URL ?? '/';
 
 /** Flavors that have high-resolution transparent PNG cutout photographs in `public/assets/images/vitrine/`. */
-const PHOTO_TUB_IDS = new Set([
-  'pistacchio',
-  'cioccolato',
-  'frutas-vermelhas',
-  'nocciolotto',
-  'cuca-doce-de-leite',
-  'cocco-mango-cioccolato',
-  'baunilha',
-  'doppio-di-latte',
-  'creme-de-la-crema',
-  'milho-doro',
-  'brigadeiro-limao-siciliano',
-  'fior-di-canella',
-  'pina-colada',
-  'stracciatella',
-]);
+const PHOTO_TUB_IDS = new Set(TUB_PHOTO_IDS);
 
 /** Whether a flavor has its photographed tub yet (the others are modelled, or shown closed). */
 export function hasTubPhoto(id: string): boolean {

@@ -87,3 +87,79 @@ export function useNearViewport(ref: RefObject<HTMLElement | null>, margin = '10
   }, [ref, near, margin]);
   return near;
 }
+
+/**
+ * Editorial scroll-reveal flag: turns true once the section crosses into the viewport
+ * (or immediately if reduced motion is preferred / IntersectionObserver is absent).
+ */
+export function useReveal(ref: RefObject<HTMLElement | null>, margin = '-8% 0px'): boolean {
+  const reduced = usePrefersReducedMotion();
+  const near = useNearViewport(ref, margin);
+  return reduced || near;
+}
+
+/**
+ * Subtle vertical parallax for framed photographs: sets `--px-y` (in px) on the element
+ * using rAF without triggering React re-renders. Disabled under `prefers-reduced-motion`.
+ */
+export function useParallax(ref: RefObject<HTMLElement | null>, amplitude = 18): void {
+  const reduced = usePrefersReducedMotion();
+
+  useEffect(() => {
+    const el = ref.current;
+    if (reduced || !el) return;
+    let frame = 0;
+
+    const update = () => {
+      frame = 0;
+      const rect = el.getBoundingClientRect();
+      const vh = window.innerHeight || 1;
+      if (rect.bottom < -vh * 0.25 || rect.top > vh * 1.25) return;
+      const center = rect.top + rect.height / 2;
+      const norm = Math.max(-1, Math.min(1, (center - vh / 2) / (vh / 2 + rect.height / 2)));
+      el.style.setProperty('--px-y', `${(norm * amplitude).toFixed(2)}px`);
+    };
+
+    const schedule = () => {
+      if (!frame) frame = window.requestAnimationFrame(update);
+    };
+
+    update();
+    window.addEventListener('scroll', schedule, { passive: true });
+    window.addEventListener('resize', schedule);
+    return () => {
+      window.removeEventListener('scroll', schedule);
+      window.removeEventListener('resize', schedule);
+      if (frame) window.cancelAnimationFrame(frame);
+    };
+  }, [ref, amplitude, reduced]);
+}
+
+/** Tracks overall page scroll (0..1) on a CSS custom property for the reading progress bar. */
+export function usePageProgress(ref: RefObject<HTMLElement | null>): void {
+  useEffect(() => {
+    const el = ref.current;
+    if (!el) return;
+    let frame = 0;
+
+    const update = () => {
+      frame = 0;
+      const max = document.documentElement.scrollHeight - window.innerHeight;
+      const p = max > 0 ? Math.min(1, Math.max(0, window.scrollY / max)) : 0;
+      el.style.setProperty('--page-p', p.toFixed(4));
+    };
+
+    const schedule = () => {
+      if (!frame) frame = window.requestAnimationFrame(update);
+    };
+
+    update();
+    window.addEventListener('scroll', schedule, { passive: true });
+    window.addEventListener('resize', schedule);
+    return () => {
+      window.removeEventListener('scroll', schedule);
+      window.removeEventListener('resize', schedule);
+      if (frame) window.cancelAnimationFrame(frame);
+    };
+  }, [ref]);
+}

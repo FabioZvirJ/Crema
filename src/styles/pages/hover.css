@@ -9,6 +9,7 @@
   .btn-coral,
   .lab-door-cta,
   .encontros-cta {
+    translate: var(--mag-x, 0px) var(--mag-y, 0px);
     background-image: linear-gradient(
       110deg,
       transparent 35%,
@@ -19,6 +20,7 @@
     background-position: 130% 0;
     background-repeat: no-repeat;
     transition:
+      translate 0.22s var(--ease-gelato),
       transform 0.32s var(--ease-gelato),
       background-color 0.25s ease,
       box-shadow 0.32s var(--ease-gelato),
@@ -90,12 +92,12 @@
     inset: 0;
     pointer-events: none;
     background: radial-gradient(
-      120% 70% at 50% 100%,
-      oklch(88% 0.12 75 / 0.35),
-      transparent 65%
+      110% 75% at var(--mx, 50%) var(--my, 88%),
+      oklch(88% 0.12 75 / 0.36),
+      transparent 64%
     );
     opacity: 0;
-    transition: opacity 0.5s ease;
+    transition: opacity 0.45s ease;
   }
 
   .lab-door-frame img {
@@ -135,17 +137,17 @@
   }
 
   /* ---- events: the arched photos rise, warm up, and their titles answer ---- */
-  .encontros-card img {
+  .encontros-card-media {
     transition:
       translate 0.5s var(--ease-gelato),
       box-shadow 0.5s var(--ease-gelato),
       filter 0.5s ease;
   }
 
-  .encontros-card:hover img {
+  .encontros-card:hover .encontros-card-media {
     translate: 0 -0.5rem;
     box-shadow: 0 30px 50px -26px oklch(10% 0.04 30 / 0.75);
-    filter: saturate(1.1) brightness(1.04);
+    filter: saturate(1.08) brightness(1.03);
   }
 
   .encontros-card h3 {
@@ -184,26 +186,185 @@
     background-color: color-mix(in oklch, var(--accent-terracotta) 5%, transparent);
   }
 
-  .horarios-thumb {
+  .horarios-thumb-wrap {
     transition:
       scale 0.5s var(--ease-gelato),
       translate 0.5s var(--ease-gelato);
   }
 
-  .horarios-house:hover .horarios-thumb {
+  .horarios-house:hover .horarios-thumb-wrap {
     scale: 1.06;
     translate: 0 -3px;
   }
 
-  /* ---- the names wall: the hovered name comes forward a little ---- */
+  /* ---- the names wall: spotlight on the hovered flavor, quiet neighbors, gentle asterisk turn ---- */
+  .names-row:has(button.names-name:hover) button.names-name:not(:hover) {
+    opacity: 0.42;
+  }
+
   button.names-name {
     transition:
       color 0.3s ease,
+      opacity 0.35s var(--ease-gelato),
       translate 0.4s var(--ease-gelato);
   }
 
   button.names-name:hover {
     translate: 0 -0.06em;
+  }
+
+  .names-dot {
+    display: inline-block;
+    transition:
+      rotate 0.6s var(--ease-gelato),
+      color 0.3s ease;
+  }
+
+  .names-item:has(button.names-name:hover) .names-dot {
+    rotate: 60deg;
+    color: var(--accent-terracotta);
+  }
+
+  /* ---- Sobre: micelio card, tags, editorial facts & chef quote ---- */
+  .micelio {
+    transition:
+      translate 0.5s var(--ease-gelato),
+      box-shadow 0.5s var(--ease-gelato);
+  }
+
+  .micelio:hover {
+    translate: 0 -0.25rem;
+    box-shadow: 0 28px 54px -26px oklch(22% 0.06 30 / 0.48);
+  }
+
+  .micelio-photo {
+    transition:
+      scale 0.85s var(--ease-gelato),
+      filter 0.5s ease;
+  }
+
+  .micelio:hover .micelio-photo {
+    scale: 1.045;
+    filter: saturate(1.06) brightness(1.03);
+  }
+
+  .micelio-tags li {
+    transition:
+      background-color 0.3s var(--ease-gelato),
+      border-color 0.3s var(--ease-gelato),
+      translate 0.3s var(--ease-gelato);
+  }
+
+  .micelio-tags li:hover {
+    translate: 0 -2px;
+    background-color: color-mix(in oklch, white 14%, transparent);
+    border-color: color-mix(in oklch, white 75%, transparent);
+  }
+
+  .sobre-fact::before {
+    content: '';
+    position: absolute;
+    inset-inline: 0;
+    inset-block-start: -1px;
+    block-size: 2px;
+    background: var(--accent-terracotta);
+    transform: scaleX(0);
+    transform-origin: left;
+    transition: transform 0.45s var(--ease-gelato);
+  }
+
+  .sobre-fact:hover::before {
+    transform: scaleX(1);
+  }
+
+  .sobre-fact dt {
+    transition:
+      color 0.3s ease,
+      translate 0.4s var(--ease-gelato);
+  }
+
+  .sobre-fact:hover dt {
+    color: var(--accent-terracotta);
+    translate: 0 -2px;
+  }
+
+  .sobre-quote {
+    transition:
+      border-color 0.35s ease,
+      translate 0.4s var(--ease-gelato);
+  }
+
+  .sobre-quote:hover {
+    border-color: var(--accent-terracotta);
+    translate: 0.2rem 0;
+  }
+
+  /* ---- Lab door specs: subtle warmth on hover ---- */
+  .lab-door-specs li {
+    transition:
+      color 0.25s ease,
+      border-color 0.25s ease,
+      translate 0.3s var(--ease-gelato);
+  }
+
+  .lab-door-specs li:hover {
+    translate: 0 -2px;
+    border-color: var(--ochre-light);
+    color: var(--ochre-light);
+  }
+
+  /* ---- Horarios: active pin accent & diagonal arrow glide on links ---- */
+  .horarios-card-pin {
+    transition:
+      background-color 0.3s var(--ease-gelato),
+      color 0.3s var(--ease-gelato),
+      border-color 0.3s var(--ease-gelato),
+      scale 0.3s var(--ease-gelato);
+  }
+
+  .horarios-house:hover .horarios-card-pin {
+    background-color: var(--accent-terracotta);
+    border-color: var(--accent-terracotta);
+    color: var(--bg-cream-light);
+    scale: 1.08;
+  }
+
+  .horarios-links a {
+    background-image: linear-gradient(currentColor, currentColor);
+    background-size: 0% 1px;
+    background-position: 0 100%;
+    background-repeat: no-repeat;
+    transition:
+      color 0.25s ease,
+      background-size 0.35s var(--ease-gelato);
+  }
+
+  .horarios-links a:hover {
+    color: var(--accent-terracotta);
+    background-size: 100% 1px;
+  }
+
+  .horarios-links a svg {
+    transition: translate 0.3s var(--ease-gelato);
+  }
+
+  .horarios-links a:hover svg {
+    translate: 2px -2px;
+  }
+
+  /* ---- Encontros formats: quiet left accent on hover ---- */
+  .encontros-formats > div {
+    border-radius: 0.45rem;
+    padding-inline: 0.45rem;
+    margin-inline: -0.45rem;
+    transition:
+      background-color 0.3s ease,
+      translate 0.35s var(--ease-gelato);
+  }
+
+  .encontros-formats > div:hover {
+    background-color: color-mix(in oklch, var(--bg-cream) 7%, transparent);
+    translate: 0.25rem 0;
   }
 
   /* ---- contact and footer: links slide a step, icons tip their hat ---- */
@@ -244,5 +405,89 @@
   .footer-follow-link:hover > svg {
     translate: -0.1rem 0;
     rotate: -45deg;
+  }
+
+  /* ---- subtle editorial contextual cursor (native pointer stays visible) ---- */
+  .editorial-cursor {
+    position: fixed;
+    inset-block-start: 0;
+    inset-inline-start: 0;
+    z-index: 90;
+    display: grid;
+    place-items: center;
+    inline-size: 1.6rem;
+    block-size: 1.6rem;
+    margin-inline-start: -0.8rem;
+    margin-block-start: -0.8rem;
+    border-radius: 999px;
+    border: 1.25px solid color-mix(in oklch, var(--accent-terracotta) 70%, transparent);
+    background: transparent;
+    pointer-events: none;
+    opacity: 0;
+    will-change: transform;
+    transition:
+      opacity 0.26s ease,
+      inline-size 0.32s var(--ease-gelato),
+      block-size 0.32s var(--ease-gelato),
+      margin 0.32s var(--ease-gelato),
+      background-color 0.28s ease,
+      border-color 0.28s ease,
+      box-shadow 0.32s var(--ease-gelato);
+  }
+
+  .editorial-cursor[data-visible='true'] {
+    opacity: 0.72;
+  }
+
+  .editorial-cursor[data-mode='hidden'] {
+    opacity: 0;
+  }
+
+  .editorial-cursor[data-mode='interactive'] {
+    inline-size: 2.35rem;
+    block-size: 2.35rem;
+    margin-inline-start: -1.175rem;
+    margin-block-start: -1.175rem;
+    border-color: var(--accent-terracotta);
+    background: color-mix(in oklch, var(--accent-terracotta) 8%, transparent);
+    opacity: 0.85;
+  }
+
+  .editorial-cursor[data-mode='portal'] {
+    inline-size: 6.4rem;
+    block-size: 2.2rem;
+    margin-inline-start: -3.2rem;
+    margin-block-start: -1.1rem;
+    border-color: var(--ochre-light);
+    background: color-mix(in oklch, var(--bg-cream) 96%, transparent);
+    box-shadow: 0 12px 26px -10px oklch(15% 0.04 30 / 0.45);
+    opacity: 1;
+  }
+
+  .editorial-cursor-label {
+    font-family: var(--font-sans);
+    font-size: 0.62rem;
+    font-weight: 700;
+    letter-spacing: 0.14em;
+    text-transform: uppercase;
+    color: var(--text-primary);
+    white-space: nowrap;
+    opacity: 0;
+    scale: 0.85;
+    transition:
+      opacity 0.2s ease,
+      scale 0.25s var(--ease-gelato);
+  }
+
+  .editorial-cursor[data-mode='portal'] .editorial-cursor-label {
+    opacity: 1;
+    scale: 1;
+  }
+}
+
+/* Hide completely on touch-only devices or reduced motion */
+@media (hover: none), (prefers-reduced-motion: reduce) {
+  .editorial-cursor {
+    display: none;
   }
 }

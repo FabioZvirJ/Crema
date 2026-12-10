@@ -1,5 +1,8 @@
+import { useRef } from 'react';
 import { ArchFrame, DisplayTitle } from '@/components/brand';
+import { CremaRippleOverlay } from '@/components/visuals/CremaRippleOverlay';
 import { FLAVORS_CATALOG } from '@/domain/flavors';
+import { useParallax, useReveal } from './hooks';
 
 /** Numbers that say something about how the gelato is made, not vanity metrics. */
 const FACTS: ReadonlyArray<{ readonly value: string; readonly label: string }> = [
@@ -14,12 +17,22 @@ const FACTS: ReadonlyArray<{ readonly value: string; readonly label: string }> =
  * Facts come from interviews and press coverage of the chef; nothing here is invented.
  */
 export function Sobre() {
+  const gridRef = useRef<HTMLDivElement>(null);
+  const figureRef = useRef<HTMLElement>(null);
+  const micelioRef = useRef<HTMLElement>(null);
+  const factsRef = useRef<HTMLDListElement>(null);
+
+  const revealed = useReveal(gridRef, '-8% 0px');
+  const micelioRevealed = useReveal(micelioRef, '-8% 0px');
+  const factsRevealed = useReveal(factsRef, '-6% 0px');
+  useParallax(figureRef, 16);
+
   return (
     <section id="sobre" className="sobre" aria-labelledby="sobre-title">
       {/* an editorial spread: the title across the page, a tall photo beside a short story,
           and the chef's line pulled out large under it */}
-      <div className="site-container sobre-grid">
-        <div className="sobre-head">
+      <div ref={gridRef} className={`site-container sobre-grid ${revealed ? 'is-revealed' : ''}`.trim()}>
+        <div className="sobre-head" data-reveal>
           <p className="sobre-eyebrow">Sobre a casa</p>
           <DisplayTitle
             id="sobre-title"
@@ -28,7 +41,7 @@ export function Sobre() {
           />
         </div>
 
-        <figure className="sobre-figure">
+        <figure ref={figureRef} className="sobre-figure" data-reveal style={{ '--reveal-d': '80ms' } as React.CSSProperties}>
           <ArchFrame
             src="/assets/images/real/fachada-batel-juan.webp"
             alt="Fachada da Crema Lab no Batel, com painéis terracota em relevo de casquinha e toldos amarelos"
@@ -42,7 +55,7 @@ export function Sobre() {
           </figcaption>
         </figure>
 
-        <div className="sobre-text">
+        <div className="sobre-text" data-reveal style={{ '--reveal-d': '150ms' } as React.CSSProperties}>
           <p className="sobre-lead">
             Harlen Brandão cresceu numa família italiana, cozinhando com a mãe e a avó. A carreira,
             porém, foi de executiva.
@@ -58,7 +71,7 @@ export function Sobre() {
           </p>
         </div>
 
-        <blockquote className="sobre-quote">
+        <blockquote className="sobre-quote" data-reveal style={{ '--reveal-d': '220ms' } as React.CSSProperties}>
           <p>“Crio gelatos da forma pura, como é feito na Itália.”</p>
           <footer>Harlen Brandão, chef gelatiere</footer>
         </blockquote>
@@ -66,17 +79,24 @@ export function Sobre() {
 
       <div className="site-container">
         {/* the house itself is part of the story: what the terracotta panels are made of */}
-        <article className="micelio" aria-labelledby="micelio-title">
-          <img
-            className="micelio-photo"
-            src="/assets/images/real/carretino-eventos-3.webp"
-            alt="Painéis de micélio da fachada em relevo de casquinha, atrás do letreiro Crema Lab"
-            width={801}
-            height={1200}
-            loading="lazy"
-            decoding="async"
-          />
-          <div className="micelio-copy">
+        <article
+          ref={micelioRef}
+          className={`micelio ${micelioRevealed ? 'is-revealed' : ''}`.trim()}
+          aria-labelledby="micelio-title"
+        >
+          <div className="micelio-media" data-reveal>
+            <img
+              className="micelio-photo"
+              src="/assets/images/real/carretino-eventos-3.webp"
+              alt="Painéis de micélio da fachada em relevo de casquinha, atrás do letreiro Crema Lab"
+              width={801}
+              height={1200}
+              loading="lazy"
+              decoding="async"
+            />
+            <CremaRippleOverlay src="/assets/images/real/carretino-eventos-3.webp" position="50% 8%" />
+          </div>
+          <div className="micelio-copy" data-reveal style={{ '--reveal-d': '110ms' } as React.CSSProperties}>
             <p className="micelio-eyebrow">A fachada</p>
             <h3 id="micelio-title" className="micelio-title">
               Uma casquinha do tamanho da casa
@@ -95,9 +115,14 @@ export function Sobre() {
           </div>
         </article>
 
-        <dl className="sobre-facts">
-          {FACTS.map((fact) => (
-            <div key={fact.value} className="sobre-fact">
+        <dl ref={factsRef} className={`sobre-facts ${factsRevealed ? 'is-revealed' : ''}`.trim()}>
+          {FACTS.map((fact, index) => (
+            <div
+              key={fact.value}
+              className="sobre-fact"
+              data-reveal
+              style={{ '--reveal-d': `${index * 75}ms` } as React.CSSProperties}
+            >
               <dt>{fact.value}</dt>
               <dd>{fact.label}</dd>
             </div>

@@ -1,10 +1,12 @@
-import { useRef, type MouseEvent } from 'react';
+import { useRef, type CSSProperties, type MouseEvent, type PointerEvent } from 'react';
 import { ArrowRight } from 'lucide-react';
 import { useRouter } from '@/app/router';
 import { morphInto } from '@/app/viewTransition';
 import { DisplayTitle } from '@/components/brand';
+import { CremaRippleOverlay } from '@/components/visuals/CremaRippleOverlay';
 import { FLAVORS_CATALOG } from '@/domain/flavors';
 import { preloadLab } from '@/features/lab/experience/loadLab';
+import { useReveal } from './hooks';
 
 /** Shared by the door's arch and the Lab's stage: walking in, one becomes the other. */
 const PORTAL = 'lab-portal';
@@ -19,10 +21,23 @@ const ON_MENU = FLAVORS_CATALOG.slice(0, 14).filter((flavor) => flavor.onMenu);
  */
 export function LabDoor() {
   const { navigate } = useRouter();
+  const sectionRef = useRef<HTMLElement>(null);
   const frameRef = useRef<HTMLSpanElement>(null);
+  const revealed = useReveal(sectionRef, '-8% 0px');
 
   const warm = () => {
     void preloadLab().catch(() => undefined);
+  };
+
+  const trackLight = (event: PointerEvent<HTMLAnchorElement>) => {
+    if (event.pointerType === 'touch') return;
+    const frame = frameRef.current;
+    if (!frame) return;
+    const rect = frame.getBoundingClientRect();
+    const mx = ((event.clientX - rect.left) / rect.width) * 100;
+    const my = ((event.clientY - rect.top) / rect.height) * 100;
+    frame.style.setProperty('--mx', `${mx.toFixed(1)}%`);
+    frame.style.setProperty('--my', `${my.toFixed(1)}%`);
   };
 
   const enter = (event: MouseEvent<HTMLAnchorElement>) => {
@@ -33,9 +48,14 @@ export function LabDoor() {
   };
 
   return (
-    <section id="lab" className="lab-door relief-facade" aria-labelledby="lab-door-title">
+    <section
+      ref={sectionRef}
+      id="lab"
+      className={`lab-door relief-facade ${revealed ? 'is-revealed' : ''}`.trim()}
+      aria-labelledby="lab-door-title"
+    >
       <div className="site-container lab-door-grid">
-        <div className="lab-door-copy">
+        <div className="lab-door-copy" data-reveal>
           <p className="lab-door-eyebrow">O laboratório</p>
           <DisplayTitle
             id="lab-door-title"
@@ -57,7 +77,17 @@ export function LabDoor() {
           </a>
         </div>
 
-        <a href="/lab" className="lab-door-arch" aria-hidden="true" tabIndex={-1} onMouseEnter={warm} onClick={enter}>
+        <a
+          href="/lab"
+          className="lab-door-arch"
+          aria-hidden="true"
+          tabIndex={-1}
+          data-reveal
+          style={{ '--reveal-d': '120ms' } as CSSProperties}
+          onMouseEnter={warm}
+          onPointerMove={trackLight}
+          onClick={enter}
+        >
           <span ref={frameRef} className="lab-door-frame">
             {/* a real photo of a Crema vitrine: the gelato under an arch, on the cacos floor */}
             <img
@@ -68,6 +98,7 @@ export function LabDoor() {
               loading="lazy"
               decoding="async"
             />
+            <CremaRippleOverlay src="/assets/images/real/interna-mahani.webp" position="50% 62%" />
           </span>
         </a>
       </div>

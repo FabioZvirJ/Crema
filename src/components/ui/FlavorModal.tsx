@@ -6,6 +6,7 @@ import { FLAVOR_PHOTO_TRANSITION } from '@/app/viewTransition';
 import { buildSafeWhatsAppUrl } from '@/security/safeUrl';
 import { SafeExternalLink } from './SafeExternalLink';
 import { optimizedPhoto } from '@/components/visuals/optimizedPhoto';
+import { TUB_PHOTO_IDS } from '@/domain/flavors';
 
 interface FlavorModalProps {
   readonly flavor: FlavorItem | null;
@@ -29,6 +30,8 @@ export function FlavorModal({ flavor, onClose }: FlavorModalProps) {
   if (!flavor) {
     return null;
   }
+
+  const hasTub = TUB_PHOTO_IDS.includes(flavor.id);
 
   const whatsappHref = buildSafeWhatsAppUrl(
     `Olá, Crema Lab! Gostaria de saber a disponibilidade do sabor ${flavor.name} hoje nas unidades de Curitiba.`
@@ -56,15 +59,16 @@ export function FlavorModal({ flavor, onClose }: FlavorModalProps) {
           <X size={18} />
         </button>
 
+        {/* the photographed tub when there is one; a newer flavor shows its scoop until then */}
         <figure
-          className="flavor-sheet-photo is-studio-tub"
+          className={`flavor-sheet-photo ${hasTub ? 'is-studio-tub' : 'is-scoop'}`}
           style={{ viewTransitionName: FLAVOR_PHOTO_TRANSITION }}
         >
           <img
-            src={optimizedPhoto(`/assets/images/vitrine/cuba-${flavor.id}.png`)}
+            src={hasTub ? optimizedPhoto(`/assets/images/vitrine/cuba-${flavor.id}.png`) : flavor.scoopImage}
             alt={flavor.name}
-            className="flavor-sheet-img is-studio-tub-img"
-            width={1000}
+            className={`flavor-sheet-img ${hasTub ? 'is-studio-tub-img' : 'is-scoop-img'}`}
+            width={hasTub ? 1000 : 640}
             height={640}
             decoding="async"
           />

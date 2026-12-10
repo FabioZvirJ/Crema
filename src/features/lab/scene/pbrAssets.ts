@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { RGBELoader } from 'three/examples/jsm/loaders/RGBELoader.js';
+import { HDRLoader } from 'three/examples/jsm/loaders/HDRLoader.js';
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
 
 const BASE = import.meta.env.BASE_URL ?? '/';
@@ -20,7 +20,7 @@ export function loadSalonHDRI(
   path = 'env/salon.hdr'
 ): () => void {
   let cancelled = false;
-  const loader = new RGBELoader();
+  const loader = new HDRLoader();
   loader.load(
     assetUrl(path),
     (hdrTexture) => {

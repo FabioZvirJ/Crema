@@ -15,6 +15,12 @@ export const ROOM_W = 13;
 export const ROOM_H = 6.6;
 /** Where the back wall stands, behind the counter. */
 export const ROOM_BACK_Z = -3.2;
+
+/** Sampled from the edges of salon_backdrop: the shaded plaster at its sides, the wainscot at its foot. */
+const SIDE_WALL_TINT = '#b89a78';
+const WAINSCOT_COLOR = '#4a201b';
+/** The wainscot of the photo is about a tenth of the wall high. */
+const WAINSCOT_H = 0.7;
 /** The pendant lamps over the counter: where they hang and how bright they are once lit. */
 export const ROOM_LAMPS = { xs: [-3.6, 0, 3.6], y: 4.75, z: -0.2, cordLength: 1.3, intensity: 1.1 } as const;
 
@@ -149,13 +155,23 @@ export function createRoom(disposables: Array<{ dispose(): void }>, onLoad: () =
   floor.receiveShadow = true;
   group.add(floor);
 
+  // the side walls carry on the photographed back wall: its warm, shaded plaster (in bare cream they
+  // read as a blank white panel beside the photo) and its dark burgundy wainscot along the floor
+  const sidePlaster = plaster.clone();
+  sidePlaster.color.set(SIDE_WALL_TINT);
+  const wainscot = new THREE.MeshStandardMaterial({ color: WAINSCOT_COLOR, roughness: 0.62 });
   const sideGeo = new THREE.BoxGeometry(0.3, ROOM_H, length);
-  disposables.push(sideGeo);
+  const wainscotGeo = new THREE.BoxGeometry(0.34, WAINSCOT_H, length);
+  disposables.push(sidePlaster, wainscot, sideGeo, wainscotGeo);
   for (const x of [-ROOM_W / 2 + 0.15, ROOM_W / 2 - 0.15]) {
-    const side = new THREE.Mesh(sideGeo, plaster);
+    const side = new THREE.Mesh(sideGeo, sidePlaster);
     side.position.set(x, ROOM_H / 2, midZ);
     side.receiveShadow = true;
     group.add(side);
+    const band = new THREE.Mesh(wainscotGeo, wainscot);
+    band.position.set(x, WAINSCOT_H / 2, midZ);
+    band.receiveShadow = true;
+    group.add(band);
   }
 
   const backGeo = new THREE.BoxGeometry(ROOM_W, ROOM_H, 0.3);

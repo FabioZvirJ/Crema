@@ -25,7 +25,7 @@ const CONTRAST = 1.4;
 
 let shading: Float32Array | null = null;
 /** The photo's pixels, shared on the GPU by every relief texture (see createPhotoRelief). */
-let source: THREE.Source<HTMLImageElement> | null = null;
+let source: THREE.TextureSource<HTMLImageElement> | null = null;
 let loading = false;
 const waiting: Array<() => void> = [];
 
@@ -60,7 +60,7 @@ function load(): void {
       lum[i] = Math.min(1.25, Math.max(0.5, 1 + (lum[i]! / mean - 1) * CONTRAST));
     }
     shading = lum;
-    source = new THREE.Source(image);
+    source = new THREE.TextureSource(image);
     for (const run of waiting.splice(0)) run();
   };
   image.onerror = () => {

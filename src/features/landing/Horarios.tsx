@@ -1,8 +1,10 @@
-import { useState } from 'react';
+import { useRef, useState, type CSSProperties } from 'react';
 import { ArrowUpRight } from 'lucide-react';
 import { SafeExternalLink } from '@/components/ui/SafeExternalLink';
+import { CremaRippleOverlay } from '@/components/visuals/CremaRippleOverlay';
 import { CURITIBA_UNITS } from '@/domain/locations';
 import { buildSafeWhatsAppUrl } from '@/security/safeUrl';
+import { useReveal } from './hooks';
 import { HorariosMap, type UnitId } from './HorariosMap';
 
 /**
@@ -10,14 +12,21 @@ import { HorariosMap, type UnitId } from './HorariosMap';
  * house in the list shows it on the map, and the other way round.
  */
 export function Horarios() {
+  const sectionRef = useRef<HTMLElement>(null);
+  const revealed = useReveal(sectionRef, '-8% 0px');
   const [active, setActive] = useState<UnitId | null>(null);
   const choose = (id: UnitId | null) => setActive((current) => (id === current ? null : id));
 
   return (
-    <section id="unidades" className="horarios" aria-labelledby="horarios-title">
+    <section
+      ref={sectionRef}
+      id="unidades"
+      className={`horarios ${revealed ? 'is-revealed' : ''}`.trim()}
+      aria-labelledby="horarios-title"
+    >
       <div className="site-container horarios-layout">
         <div className="horarios-side">
-          <header className="horarios-head">
+          <header className="horarios-head" data-reveal>
             <p className="horarios-eyebrow">Três endereços em Curitiba</p>
             <h2 id="horarios-title" className="horarios-title">
               <strong>3</strong>
@@ -26,19 +35,27 @@ export function Horarios() {
           </header>
 
           <ul className="horarios-list">
-            {CURITIBA_UNITS.map((unit) => (
-              <li key={unit.id} className={`horarios-house ${active === unit.id ? 'is-active' : ''}`.trim()}>
+            {CURITIBA_UNITS.map((unit, index) => (
+              <li
+                key={unit.id}
+                className={`horarios-house ${active === unit.id ? 'is-active' : ''}`.trim()}
+                data-reveal
+                style={{ '--reveal-d': `${80 + index * 75}ms` } as CSSProperties}
+              >
                 {unit.image ? (
-                  <img
-                    className="horarios-thumb"
-                    src={unit.image}
-                    alt=""
-                    width={801}
-                    height={1200}
-                    loading="lazy"
-                    decoding="async"
-                    style={unit.imagePosition ? { objectPosition: unit.imagePosition } : undefined}
-                  />
+                  <div className="horarios-thumb-wrap">
+                    <img
+                      className="horarios-thumb"
+                      src={unit.image}
+                      alt=""
+                      width={801}
+                      height={1200}
+                      loading="lazy"
+                      decoding="async"
+                      style={unit.imagePosition ? { objectPosition: unit.imagePosition } : undefined}
+                    />
+                    <CremaRippleOverlay src={unit.image} position={unit.imagePosition} />
+                  </div>
                 ) : null}
                 <div className="horarios-house-body">
                   <h3 className="horarios-house-name">
@@ -79,7 +96,9 @@ export function Horarios() {
           </ul>
         </div>
 
-        <HorariosMap active={active} onSelect={choose} />
+        <div className="horarios-map-wrap" data-reveal style={{ '--reveal-d': '160ms' } as CSSProperties}>
+          <HorariosMap active={active} onSelect={choose} />
+        </div>
       </div>
     </section>
   );

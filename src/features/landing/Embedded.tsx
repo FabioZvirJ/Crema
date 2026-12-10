@@ -1,9 +1,12 @@
+import { useRef, type CSSProperties } from 'react';
 import { ArrowRight } from 'lucide-react';
 import { AppLink } from '@/app/router';
 import { DisplayTitle } from '@/components/brand';
+import { CremaRippleOverlay } from '@/components/visuals/CremaRippleOverlay';
 import { COLLABS } from '@/domain/collabs';
 import { EVENT_FORMATS } from '@/domain/content';
 import { ContactPage } from '@/features/contact/ContactPage';
+import { useReveal } from './hooks';
 
 const ENCOUNTERS = [
   {
@@ -30,16 +33,23 @@ const ENCOUNTERS = [
  * the events tab.
  */
 export function EncontrosSection() {
+  const sectionRef = useRef<HTMLElement>(null);
+  const revealed = useReveal(sectionRef, '-8% 0px');
   const first = COLLABS[0];
   return (
-    <section id="encontros" className="encontros" aria-labelledby="encontros-title">
+    <section
+      ref={sectionRef}
+      id="encontros"
+      className={`encontros ${revealed ? 'is-revealed' : ''}`.trim()}
+      aria-labelledby="encontros-title"
+    >
       <div className="site-container encontros-inner">
-        <div className="encontros-copy">
+        <div className="encontros-copy" data-reveal>
           <p className="encontros-eyebrow">Encontros e eventos</p>
           <DisplayTitle
             id="encontros-title"
             size="l"
-            reveal="none"
+            reveal="inview"
             lines={['Quando a Crema', <em key="e">encontra alguém.</em>]}
           />
           {first ? (
@@ -66,16 +76,24 @@ export function EncontrosSection() {
         </div>
 
         <ul className="encontros-cards">
-          {ENCOUNTERS.map((item) => (
-            <li key={item.title} className="encontros-card">
-              <img
-                src={item.image}
-                alt={item.alt}
-                width={item.width}
-                height={item.height}
-                loading="lazy"
-                decoding="async"
-              />
+          {ENCOUNTERS.map((item, index) => (
+            <li
+              key={item.title}
+              className="encontros-card"
+              data-reveal
+              style={{ '--reveal-d': `${100 + index * 100}ms` } as CSSProperties}
+            >
+              <div className="encontros-card-media">
+                <img
+                  src={item.image}
+                  alt={item.alt}
+                  width={item.width}
+                  height={item.height}
+                  loading="lazy"
+                  decoding="async"
+                />
+                <CremaRippleOverlay src={item.image} />
+              </div>
               <h3>{item.title}</h3>
               <p>{item.text}</p>
             </li>
@@ -88,9 +106,16 @@ export function EncontrosSection() {
 
 /** Contato, in one screen: the channels and the form side by side. */
 export function ContatoSection() {
+  const sectionRef = useRef<HTMLElement>(null);
+  const revealed = useReveal(sectionRef, '-8% 0px');
   return (
-    <section id="contato" className="contato" aria-labelledby="contato-title">
-      <div className="site-container">
+    <section
+      ref={sectionRef}
+      id="contato"
+      className={`contato ${revealed ? 'is-revealed' : ''}`.trim()}
+      aria-labelledby="contato-title"
+    >
+      <div className="site-container" data-reveal>
         <ContactPage />
       </div>
     </section>

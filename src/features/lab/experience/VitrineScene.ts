@@ -751,8 +751,10 @@ export class VitrineScene {
   }
 
   private vesselMouthY(): number {
-    // Nested slightly inside the vessel rim so scoop #0 never floats above the waffle V-notch or cup lip
-    return this.vessel === 'cup' ? CUP_MOUTH_Y - 0.32 : VESSEL_TOP['casquinha-artesanal'] - 0.52;
+    // Deeply seated inside the vessel rim so scoop #0 completely fills the waffle V-notch and cup lip with zero gap
+    if (this.vessel === 'cup') return CUP_MOUTH_Y - 0.42;
+    if (this.vessel === 'cone-pistacchio') return VESSEL_TOP['casquinha-artesanal'] - 0.96;
+    return VESSEL_TOP['casquinha-artesanal'] - 0.84;
   }
 
   /** Organic nestled coordinates & scale per stacked scoop (tight overlap, subtle artisanal asymmetry). */
@@ -768,12 +770,12 @@ export class VitrineScene {
     const top = this.vesselMouthY();
     const baseY = scoopRestY(top, 0) - 0.14;
     if (index === 0) {
-      return { x: 0, y: baseY, z: 0, sx: 1.06, sy: 0.95, sz: 1.06, rotZ: -0.045 };
+      return { x: 0, y: baseY, z: 0, sx: 1.05, sy: 1.05, sz: 1.05, rotZ: -0.04 };
     }
     if (index === 1) {
-      return { x: 0.06, y: baseY + 1.04, z: 0.03, sx: 0.97, sy: 0.96, sz: 0.97, rotZ: 0.06 };
+      return { x: 0.05, y: baseY + 1.12, z: 0.03, sx: 0.97, sy: 0.98, sz: 0.97, rotZ: 0.055 };
     }
-    return { x: -0.05, y: baseY + 2.02, z: 0.02, sx: 0.9, sy: 0.94, sz: 0.9, rotZ: -0.05 };
+    return { x: -0.05, y: baseY + 2.12, z: 0.02, sx: 0.9, sy: 0.95, sz: 0.9, rotZ: -0.05 };
   }
 
   private pickVessel(event: MouseEvent): ServeVessel | null {

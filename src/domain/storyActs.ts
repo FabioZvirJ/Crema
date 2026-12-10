@@ -152,7 +152,7 @@ export const STORY_ACTS: ReadonlyArray<StoryAct> = Object.freeze([
     specs: ['−12 °C', 'Batel · Curitiba', 'Finalizado na hora'],
     photo: {
       src: '/assets/images/real/sobremesa-juan.webp',
-      alt: 'Copa artesanal da Crema Lab com três bolas servidas na hora, creme e cereja amarena',
+      alt: 'Copa da Crema Lab finalizada na hora: chantilly coberto de farofinha e pistache picado, com uma cereja amarena',
       width: 801,
       height: 1201,
       position: '50% 48%',

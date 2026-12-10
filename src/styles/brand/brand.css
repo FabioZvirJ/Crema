@@ -97,6 +97,7 @@
 }
 
 .arch-frame-window {
+  position: relative;
   aspect-ratio: 3 / 4;
   overflow: hidden;
   border-radius: var(--radius-arch);

@@ -1,3 +1,5 @@
+import { CremaRippleOverlay } from '@/components/visuals/CremaRippleOverlay';
+
 interface ArchFrameProps {
   readonly src: string;
   readonly alt: string;
@@ -51,6 +53,7 @@ export function ArchFrame({
           fetchPriority={priority ? 'high' : undefined}
           decoding="async"
         />
+        <CremaRippleOverlay src={src} position={position} />
       </div>
       {caption ? <figcaption className="arch-frame-caption">{caption}</figcaption> : null}
     </figure>
