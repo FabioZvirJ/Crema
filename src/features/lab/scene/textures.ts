@@ -27,7 +27,9 @@ function createCanvas(width: number, height: number) {
   const canvas = document.createElement('canvas');
   canvas.width = width;
   canvas.height = height;
-  const ctx = canvas.getContext('2d');
+  // painted once, read back for the grain, then handed to WebGL: a CPU-side canvas, so reading
+  // its pixels does not stall on the GPU
+  const ctx = canvas.getContext('2d', { willReadFrequently: true });
   if (!ctx) throw new Error('2D canvas context unavailable');
   return { canvas, ctx };
 }

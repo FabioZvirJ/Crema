@@ -31,6 +31,7 @@ import { damp, springTo } from '../scene/math';
 import { FrameBudget } from '../scene/frameBudget';
 import { ROOM_LAMPS, ROOM_LIGHT, createRoom } from '../scene/set/room';
 import { Post } from '@/features/home3d/post';
+import { precompile } from '@/features/home3d/precompile';
 import { createCounter, createGlassSweep } from '../scene/set/counter';
 import { createSweepTexture } from '../scene/set/textures';
 import { CONE_ON_LEDGE_Y, CUP_MOUTH_Y, HOLDER_FOOT, createHeldCone, createHeldCup, createVesselTrio, type VesselId } from '../scene/set/cone';
@@ -127,6 +128,11 @@ export class VitrineScene {
   private readonly conePistacchio: THREE.Group;
   private readonly cup: THREE.Group;
   private readonly carry: THREE.Mesh;
+  /** Flavors picked whose gelato is still to be prepared, and the pending idle callback. */
+  private readonly prepQueue: string[] = [];
+  private prepHandle = 0;
+  private prepIsIdle = false;
+  private disposed = false;
   private readonly scooper: THREE.Group;
   private readonly stack: THREE.Mesh[] = [];
 
@@ -257,6 +263,12 @@ export class VitrineScene {
     this.scooper = this.buildScooper();
     this.scooper.visible = false;
     this.scene.add(this.scooper);
+    this.prepIsIdle = false;
+    this.prepHandle = window.setTimeout(() => {
+      this.prepHandle = 0;
+      this.warmServeProps();
+      this.schedulePrep();
+    }, 1500);
 
     canvas.addEventListener('pointermove', this.handlePointerMove);
     canvas.addEventListener('pointerleave', this.handlePointerLeave);
@@ -366,6 +378,7 @@ export class VitrineScene {
   /** The flavors chosen so far, in order. Changing them clears a gelato already served. */
   setSelection(ids: ReadonlyArray<string>): void {
     this.selection = [...ids];
+    this.queueScoops(ids);
     if (this.serveT >= 0) this.reset();
     this.updateTubHighlights();
     this.render();
@@ -454,6 +467,9 @@ export class VitrineScene {
   }
 
   dispose(): void {
+    this.disposed = true;
+    if (this.prepIsIdle) window.cancelIdleCallback(this.prepHandle);
+    else window.clearTimeout(this.prepHandle);
     this.stop();
     this.cancelHdri?.();
     const canvas = this.renderer.domElement;
@@ -983,6 +999,69 @@ export class VitrineScene {
 
   // ================================================================ building the set
 
+  // ================================================================ preparing ahead
+
+  /**
+   * Builds each chosen flavor's gelato in an idle moment, as soon as it is picked: its texture is
+   * painted, uploaded and its shader compiled before "Montar" is pressed, not on that click (which
+   * used to paint every texture, read it back and compile on the spot, and froze the page).
+   */
+  private queueScoops(ids: ReadonlyArray<string>): void {
+    for (const id of ids) {
+      if (!this.gelatoMaterials.has(id) && !this.prepQueue.includes(id)) this.prepQueue.push(id);
+    }
+    this.schedulePrep();
+  }
+
+  private schedulePrep(): void {
+    if (this.prepHandle || this.prepQueue.length === 0 || this.disposed) return;
+    const run = () => {
+      this.prepHandle = 0;
+      const id = this.prepQueue.shift();
+      if (id && !this.disposed) this.warmMaterial(this.gelatoMaterial(id));
+      this.schedulePrep();
+    };
+    this.prepIsIdle = typeof window.requestIdleCallback === 'function';
+    this.prepHandle = this.prepIsIdle
+      ? window.requestIdleCallback(run, { timeout: 500 })
+      : window.setTimeout(run, 40);
+  }
+
+  /** Uploads a material's textures and compiles its shader (in parallel where the browser can). */
+  private warmMaterial(material: THREE.Material): void {
+    if (this.disposed) return;
+    for (const value of Object.values(material)) {
+      if (value instanceof THREE.Texture) this.renderer.initTexture(value);
+    }
+    // the shader differs by whether the mesh receives shadows: the balls on the cone do, the one
+    // carried on the spade does not, so both are prepared
+    const group = new THREE.Group();
+    for (const receives of [true, false]) {
+      const probe = new THREE.Mesh(this.scoopGeometry, material);
+      probe.castShadow = true;
+      probe.receiveShadow = receives;
+      group.add(probe);
+    }
+    void precompile(this.renderer, group, this.camera, this.scene, this.post !== null).catch(() => undefined);
+  }
+
+  /**
+   * three.js compiles a shader the first time its object is drawn on screen: the spade and the
+   * carried ball (hidden until the first serve) and the corners the close-up camera discovers would
+   * all compile mid-performance. The whole room is compiled now instead, out of view included.
+   */
+  private warmServeProps(): void {
+    if (this.disposed) return;
+    const scooper = this.scooper.visible;
+    const carry = this.carry.visible;
+    this.scooper.visible = true;
+    this.carry.visible = true;
+    // the programs are created synchronously by the call; only their completion is awaited
+    void precompile(this.renderer, this.scene, this.camera, this.scene, this.post !== null).catch(() => undefined);
+    this.scooper.visible = scooper;
+    this.carry.visible = carry;
+  }
+
   /** A late texture (the gelato photo) is ready: show it, even when the loop is paused. */
   private readonly repaint = () => {
     if (!this.running) this.render();
@@ -1076,7 +1155,12 @@ export class VitrineScene {
       const map = createScoopTexture(look, hashString(id), this.repaint);
       this.disposables.push(map);
       material = createGelatoMaterial(look, map, this.surface, this.crystal);
-      applyTubPhotoToScoop(id, material, this.repaint);
+      const made = material;
+      // the photo swaps the maps (and the bump) when it arrives: prepare the new look right away
+      applyTubPhotoToScoop(id, material, () => {
+        this.repaint();
+        this.warmMaterial(made);
+      });
       this.gelatoMaterials.set(id, material);
     }
     return material;

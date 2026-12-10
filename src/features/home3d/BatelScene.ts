@@ -5,6 +5,7 @@ import { createStudioEnvironment } from '@/features/lab/scene/studio';
 import { loadSalonHDRI } from '@/features/lab/scene/pbrAssets';
 import { buildHouse, type House } from './house';
 import { Post } from './post';
+import { precompile } from './precompile';
 import { ROOM_LAMPS, ROOM_LIGHT } from '@/features/lab/scene/set/room';
 import { actAt, cameraAt, lampGlowAt } from './journey';
 
@@ -283,7 +284,7 @@ export class BatelScene {
       }
     });
     try {
-      await this.renderer.compileAsync(this.scene, this.camera);
+      await precompile(this.renderer, this.scene, this.camera, this.scene, this.post !== null);
     } catch {
       // compiled on first use instead
     }
