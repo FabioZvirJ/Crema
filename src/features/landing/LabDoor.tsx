@@ -87,9 +87,9 @@ export function LabDoor() {
           onClick={enter}
         >
           <span ref={frameRef} className="lab-door-frame">
-            {/* what waits inside: the Lab's own vitrine, its tubs open under the salon's shelves */}
+            {/* what waits inside: a real vitrine, its tubs under the arched window */}
             <img
-              src="/assets/images/lab-door-vitrine.webp"
+              src="/assets/images/real/interna-mahani.webp"
               alt=""
               width={801}
               height={1200}
