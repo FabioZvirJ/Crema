@@ -2046,3 +2046,20 @@ img[src*='/assets/images/flavors/'] {
   }
 }
 
+
+/* The cream ripple over a photo on hover (PhotoRipple): one canvas, moved from photo to photo,
+   transparent until a frame is drawn, so the <img> underneath always shows through a failure. */
+.photo-ripple-canvas {
+  position: absolute;
+  inset: 0;
+  inline-size: 100%;
+  block-size: 100%;
+  z-index: 2;
+  pointer-events: none;
+  opacity: 0;
+  transition: opacity 0.24s ease;
+}
+
+.photo-ripple-canvas.is-on {
+  opacity: 1;
+}

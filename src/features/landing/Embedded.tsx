@@ -2,6 +2,7 @@ import { useRef, type CSSProperties } from 'react';
 import { ArrowRight } from 'lucide-react';
 import { AppLink } from '@/app/router';
 import { DisplayTitle } from '@/components/brand';
+import { PhotoRipple } from '@/components/visuals/PhotoRipple';
 import { COLLABS } from '@/domain/collabs';
 import { EVENT_FORMATS } from '@/domain/content';
 import { ContactPage } from '@/features/contact/ContactPage';
@@ -91,6 +92,7 @@ export function EncontrosSection() {
                   loading="lazy"
                   decoding="async"
                 />
+                <PhotoRipple />
               </div>
               <h3>{item.title}</h3>
               <p>{item.text}</p>

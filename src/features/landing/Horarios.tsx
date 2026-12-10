@@ -1,6 +1,7 @@
 import { useRef, useState, type CSSProperties } from 'react';
 import { ArrowUpRight } from 'lucide-react';
 import { SafeExternalLink } from '@/components/ui/SafeExternalLink';
+import { PhotoRipple } from '@/components/visuals/PhotoRipple';
 import { CURITIBA_UNITS } from '@/domain/locations';
 import { buildSafeWhatsAppUrl } from '@/security/safeUrl';
 import { useReveal } from './hooks';
@@ -53,6 +54,7 @@ export function Horarios() {
                       decoding="async"
                       style={unit.imagePosition ? { objectPosition: unit.imagePosition } : undefined}
                     />
+                    <PhotoRipple />
                   </div>
                 ) : null}
                 <div className="horarios-house-body">

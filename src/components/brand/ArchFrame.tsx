@@ -1,3 +1,4 @@
+import { PhotoRipple } from '@/components/visuals/PhotoRipple';
 
 interface ArchFrameProps {
   readonly src: string;
@@ -52,6 +53,7 @@ export function ArchFrame({
           fetchPriority={priority ? 'high' : undefined}
           decoding="async"
         />
+        <PhotoRipple />
       </div>
       {caption ? <figcaption className="arch-frame-caption">{caption}</figcaption> : null}
     </figure>

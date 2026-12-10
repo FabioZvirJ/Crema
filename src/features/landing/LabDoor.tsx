@@ -3,6 +3,7 @@ import { ArrowRight } from 'lucide-react';
 import { useRouter } from '@/app/router';
 import { morphInto } from '@/app/viewTransition';
 import { DisplayTitle } from '@/components/brand';
+import { PhotoRipple } from '@/components/visuals/PhotoRipple';
 import { VITRINE_FLAVORS } from '@/domain/flavors';
 import { preloadLab } from '@/features/lab/experience/loadLab';
 import { useReveal } from './hooks';
@@ -95,6 +96,7 @@ export function LabDoor() {
               loading="lazy"
               decoding="async"
             />
+            <PhotoRipple />
           </span>
         </a>
       </div>

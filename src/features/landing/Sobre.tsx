@@ -1,5 +1,6 @@
 import { useRef } from 'react';
 import { ArchFrame, DisplayTitle } from '@/components/brand';
+import { PhotoRipple } from '@/components/visuals/PhotoRipple';
 import { FLAVORS_CATALOG } from '@/domain/flavors';
 import { useParallax, useReveal } from './hooks';
 
@@ -93,6 +94,7 @@ export function Sobre() {
               loading="lazy"
               decoding="async"
             />
+            <PhotoRipple />
           </div>
           <div className="micelio-copy" data-reveal style={{ '--reveal-d': '110ms' } as React.CSSProperties}>
             <p className="micelio-eyebrow">A fachada</p>
