@@ -78,55 +78,22 @@
   pointer-events: none;
 }
 
-/* wide screens: once the walk starts, the scene draws back into a framed window on the right and
-   the copy sits on the plain cream page beside it. A clean edge, where a veil over the scene had
-   left a white fog half across the facade. The frame closes in with the scroll (it follows --veil). */
+/* Full-bleed cinema stage on wide screens: zero per-frame clip-path jumping side to side. */
 @media (min-width: 821px) and (min-aspect-ratio: 6/5) {
-  .journey-stage {
-    /* framed while a chapter is up, whole screen again in the finale */
-    --frame: calc(var(--veil, 0) * (1 - var(--finale, 0)));
-    --frame-gap: clamp(1rem, 2.2vw, 2rem);
-    /* starts where the copy column ends (its gutter and width, see .journey-beat), plus a gap */
-    --frame-left: calc(clamp(1.25rem, 4.2vw, 4.75rem) + min(36rem, 40vw) + var(--frame-gap));
-    /* the copy alternates sides (--side: 0 left … 1 right): the frame slides to the other one */
-    --frame-l: calc(var(--frame-left) * (1 - var(--side, 0)) + var(--frame-gap) * var(--side, 0));
-    --frame-r: calc(var(--frame-gap) * (1 - var(--side, 0)) + var(--frame-left) * var(--side, 0));
-    clip-path: inset(
-      calc(var(--frame) * 5.25rem)
-      calc(var(--frame) * var(--frame-r))
-      calc(var(--frame) * var(--frame-gap))
-      calc(var(--frame) * var(--frame-l))
-      round calc(var(--frame) * 1.75rem)
-    );
-  }
-
   .journey-chapter[data-side='right'] {
-    inset-inline-start: auto;
-    inset-inline-end: var(--gutter);
+    inset-inline-start: var(--gutter);
+    inset-inline-end: auto;
   }
 
-  /* the rail travels with the copy, under its column (the base rail rule comes later in this file,
-     hence the extra weight) */
   .journey .journey-rail {
     inset-inline: auto;
-    inset-inline-start: calc(var(--gutter) + var(--side, 0) * (100% - 2 * var(--gutter) - min(36rem, 40vw)));
+    inset-inline-start: var(--gutter);
     inline-size: min(36rem, 40vw);
-    /* gone while it crosses the photo between sides, and in the finale */
-    opacity: calc(
-      (1 - var(--finale, 0) * 1.6) * (1 - 4 * var(--side, 0) * (1 - var(--side, 0)))
-    );
+    opacity: calc(1 - var(--finale, 0) * 1.6);
   }
 
-  /* it hugs the outer edge of the page: the cream opens from there as the photo slides across */
-  .journey-interlude[data-side='right'] {
-    inset-inline-start: auto;
-    inset-inline-end: var(--gutter);
-    justify-items: end;
-  }
-
-  .journey-interlude[data-side='right'] .journey-interlude-label {
-    flex-direction: row-reverse;
-    padding-inline: 0 0.4rem;
+  .journey-interlude {
+    display: none;
   }
 
   /* the finale: the big invitation and the rail step aside, a small caption takes their place */
@@ -145,8 +112,8 @@
     gap: var(--space-4);
     padding: var(--space-2) var(--space-2) var(--space-2) var(--space-5);
     border-radius: 999px;
-    background: color-mix(in oklch, var(--bg-cream) 90%, transparent);
-    backdrop-filter: blur(10px);
+    /* no backdrop blur over the canvas (DESIGN.md, rule 8) */
+    background: color-mix(in oklch, var(--bg-cream) 97%, transparent);
     box-shadow: 0 18px 40px -18px oklch(20% 0.04 30 / 0.45);
     opacity: clamp(0, (var(--finale, 0) - 0.45) * 2.4, 1);
     translate: 0 calc((1 - var(--finale, 0)) * 1.25rem);
@@ -227,28 +194,24 @@
   .journey-finale {
     display: flex;
   }
-
-  /* no veil here: the frame keeps the scene off the copy (the base veil rule comes later in this
-     file, so this one needs the extra weight) */
-  .journey .journey-copy::before {
-    content: none;
-  }
 }
 
-/* once the camera reaches the facade, a cream veil holds the left column, so the lines always sit
-   on the same quiet ground instead of on whatever the scene shows behind them */
+/* once the camera reaches the facade, a soft cream veil holds the left column, so the lines and
+   progress rail always sit on a crisp editorial ground and fade cleanly into the full-bleed 3D */
 .journey-copy::before {
   content: '';
   position: absolute;
-  inset: 0;
-  opacity: var(--veil, 0);
-  /* a clean column with a short edge: a long fade washed the arch into a fog behind the words */
+  inset-block: 0;
+  inset-inline-start: 0;
+  inline-size: min(58rem, 64vw);
+  opacity: calc(var(--veil, 0) * (1 - var(--finale, 0)));
+  pointer-events: none;
   background: linear-gradient(
-    90deg,
+    to right,
     var(--bg-cream) 0%,
-    var(--bg-cream) 36%,
-    color-mix(in oklch, var(--bg-cream) 70%, transparent) 41%,
-    transparent 48%
+    color-mix(in oklch, var(--bg-cream) 96%, transparent) 56%,
+    color-mix(in oklch, var(--bg-cream) 72%, transparent) 74%,
+    transparent 100%
   );
 }
 
@@ -418,7 +381,8 @@
   font-weight: 600;
   letter-spacing: 0.16em;
   text-transform: uppercase;
-  color: color-mix(in oklch, var(--text-primary) 42%, transparent);
+  white-space: nowrap;
+  color: color-mix(in oklch, var(--text-primary) 62%, transparent);
 }
 
 .journey-rail-steps li {
@@ -475,11 +439,13 @@
   }
 
   .journey-copy::before {
+    inset: 0;
+    inline-size: auto;
     background: linear-gradient(
       to top,
       var(--bg-cream) 0%,
-      color-mix(in oklch, var(--bg-cream) 92%, transparent) 30%,
-      transparent 52%
+      color-mix(in oklch, var(--bg-cream) 96%, transparent) 36%,
+      transparent 58%
     );
   }
 

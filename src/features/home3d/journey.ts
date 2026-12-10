@@ -27,28 +27,22 @@ export const COUNTER_Z = -5.6;
  * never bounces, and it is slowest exactly at the first and the last frame.
  */
 export const SHOTS: ReadonlyArray<Shot> = Object.freeze([
-  // 01 the whole house, a little from above and to the side: a model on a table
-  { p: 0, position: [7, 7.4, 26.5], target: [0.8, 2.6, 0], fov: 26 },
-  // closer to the facade, from the side, where the relief of the panels reads
-  { p: 0.2, position: [-3.4, 3.8, 12.6], target: [-1.2, 3.1, 0], fov: 30 },
-  // 02 in front of the door, lined up on the vitrine inside
-  // the approach swings across the arch, left to right, before lining up with the door
-  { p: 0.275, position: [1.5, 3.2, 9.1], target: [0.2, 2.7, -1.2], fov: 33 },
-  { p: 0.34, position: [0, 2.45, 5.6], target: [0, 2.2, -3.4], fov: 37 },
-  // the threshold: the arch frames the vitrine, crossed quickly with a wider lens so the jambs
-  // slide out of the picture instead of filling it
-  { p: 0.42, position: [0, 2.4, 1.7], target: [0, 2.15, -5.6], fov: 42 },
-  // just inside: the whole vitrine from the front, the salon behind it, as the Lab opens
-  { p: 0.49, position: [0, 2.55, -0.4], target: [0, 2.15, -5.6], fov: 47 },
-  // a slow push while the room settles
-  { p: 0.53, position: [0, 2.7, -1.0], target: [0, 2.1, -5.6], fov: 45 },
-  // 03 the travelling: from one end of the vitrine to the other, at the height of a guest, standing
-  // back enough that a row of tubs reads whole, clear of the copy column
-  { p: 0.61, position: [-1.6, 2.95, -1.1], target: [-1.7, 1.9, -5.6], fov: 40 },
-  { p: 0.81, position: [1.6, 2.95, -1.1], target: [1.7, 1.9, -5.6], fov: 40 },
-  // 04 back to the middle, looking up to the lit arch of the lab
-  { p: 0.93, position: [0, 3.0, -0.7], target: [0, 2.2, -8.8], fov: 39 },
-  { p: 1, position: [0, 3.0, -1.3], target: [0, 2.15, -8.8], fov: 39 },
+  // 01 the whole house from a gentle 3/4 street angle: a model on a studio table
+  { p: 0, position: [5.4, 6.2, 24.8], target: [0.4, 2.5, 0], fov: 28 },
+  // smooth one-way diagonal glide toward the facade (no zig-zag reversals)
+  { p: 0.2, position: [2.2, 3.8, 13.6], target: [0.1, 2.5, -0.8], fov: 31 },
+  // 02 lining up cleanly with the doorway arch
+  { p: 0.34, position: [0, 2.55, 6.0], target: [0, 2.2, -3.4], fov: 35 },
+  // crossing the threshold smoothly with a stable, natural lens
+  { p: 0.44, position: [0, 2.48, 1.6], target: [0, 2.15, -5.6], fov: 38 },
+  // inside the salon, the whole vitrine opening ahead
+  { p: 0.53, position: [0, 2.72, -0.7], target: [0, 2.1, -5.6], fov: 39 },
+  // 03 calm lateral travelling along the vitrine
+  { p: 0.61, position: [-1.6, 2.9, -1.0], target: [-1.5, 1.95, -5.6], fov: 39 },
+  { p: 0.81, position: [1.6, 2.9, -1.0], target: [1.5, 1.95, -5.6], fov: 39 },
+  // 04 gliding back to center facing the vitrine & lit arch of the lab (no backing up)
+  { p: 0.93, position: [0, 2.95, -1.05], target: [0, 2.15, -8.2], fov: 38 },
+  { p: 1, position: [0, 2.95, -1.15], target: [0, 2.15, -8.4], fov: 38 },
 ]);
 
 export interface CameraState {
@@ -181,14 +175,9 @@ export function splitScroll(scrolled: number, withFinale: boolean): { walk: numb
   };
 }
 
-/**
- * Which side the copy takes, 0 (left) … 1 (right), on wide screens: the chapters alternate, 01 left,
- * 02 right, 03 left, 04 right, and the framed scene slides across to the other side between them
- * (each move happens while one line has left and the next has not yet come in).
- */
-export function copySideAt(progress: number): number {
-  // each move fits in the gap between two lines, so a line never lands on a moving frame
-  return glide(0.255, 0.3, progress) - glide(0.51, 0.58, progress) + glide(0.8, 0.86, progress);
+/** Keeps copy calmly anchored on the left so the full-bleed 3D stage never jumps side to side. */
+export function copySideAt(_progress: number): number {
+  return 0;
 }
 
 /** A gentler step than `smooth`: it starts and lands with no speed at all (quintic). */

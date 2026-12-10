@@ -1,7 +1,7 @@
 import { defineConfig } from 'vitest/config';
 import type { Connect, Plugin } from 'vite';
 import react from '@vitejs/plugin-react';
-import { existsSync, mkdirSync, readFileSync, readdirSync, statSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdirSync, readFileSync, readdirSync, rmSync, statSync, writeFileSync } from 'node:fs';
 import { execFileSync } from 'node:child_process';
 import { dirname, join } from 'node:path';
 import { fileURLToPath, URL } from 'node:url';
@@ -131,6 +131,18 @@ function optimizedImagesPlugin(): Plugin {
       server.watcher.add(WEBP_SOURCES.map((s) => s.dir));
       server.watcher.on('add', onChange);
       server.watcher.on('change', onChange);
+    },
+    closeBundle() {
+      // Strip raw PNG/JPG source files from dist/ whenever their optimized WebP sibling is present
+      for (const { dir, ext } of WEBP_SOURCES) {
+        const distDir = dir.replace(/^public\//, 'dist/');
+        if (!existsSync(distDir)) continue;
+        for (const name of readdirSync(distDir)) {
+          if (!name.toLowerCase().endsWith(ext)) continue;
+          const full = join(distDir, name);
+          if (existsSync(webpFor(full))) rmSync(full);
+        }
+      }
     },
   };
 }

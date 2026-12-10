@@ -198,6 +198,11 @@
   block-size: 0.72rem;
 }
 
+.sound-toggle-icon {
+  flex: none;
+  opacity: 0.8;
+}
+
 .sound-toggle-bars i {
   display: block;
   inline-size: 2px;
@@ -216,6 +221,12 @@
   opacity: 1;
   color: var(--accent-terracotta);
 }
+
+/* still (reduced motion), the bars stand at uneven heights: an equalizer, never a row of dots */
+.sound-toggle.is-on .sound-toggle-bars i:nth-child(1) { block-size: 55%; }
+.sound-toggle.is-on .sound-toggle-bars i:nth-child(2) { block-size: 100%; }
+.sound-toggle.is-on .sound-toggle-bars i:nth-child(3) { block-size: 70%; }
+.sound-toggle.is-on .sound-toggle-bars i:nth-child(4) { block-size: 85%; }
 
 @keyframes sound-bar-wave {
   0%,

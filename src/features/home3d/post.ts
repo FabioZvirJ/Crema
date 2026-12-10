@@ -151,7 +151,11 @@ export class Post {
 
   /** 0 = off (close shots stay sharp), 1 = full miniature blur & subtle lens chroma. */
   setTilt(amount: number): void {
-    if (this.tilt) this.tilt.uniforms.amount!.value = amount;
+    if (this.tilt) {
+      this.tilt.uniforms.amount!.value = amount;
+      // inside the house the band is gone: skip the whole full-screen pass, not just its taps
+      this.tilt.enabled = amount > 0.001;
+    }
     this.finish.uniforms.chroma!.value = this.lowPower ? 0 : amount * 0.0012;
   }
 

@@ -34,7 +34,6 @@ export function LabDoor() {
 
   return (
     <section id="lab" className="lab-door relief-facade" aria-labelledby="lab-door-title">
-      <div className="lab-door-awning awning" aria-hidden="true" />
       <div className="site-container lab-door-grid">
         <div className="lab-door-copy">
           <p className="lab-door-eyebrow">O laboratório</p>

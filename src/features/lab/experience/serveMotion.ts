@@ -9,21 +9,21 @@
 
 import { clamp01, smoothstep } from '../scene/math';
 
-/** Seconds spent in each step of one scoop, in order. */
+/** Seconds spent in each step of one scoop, in order — snappy and tactile. */
 export const SERVE_STEPS = Object.freeze({
-  walk: 0.9,
-  dip: 0.4,
-  sweep: 0.85,
-  lift: 0.3,
-  back: 0.9,
-  place: 0.7,
+  walk: 0.48,
+  dip: 0.26,
+  sweep: 0.36,
+  lift: 0.26,
+  back: 0.48,
+  place: 0.32,
 });
 
 export type ServeStep = keyof typeof SERVE_STEPS;
 const ORDER: ReadonlyArray<ServeStep> = ['walk', 'dip', 'sweep', 'lift', 'back', 'place'];
 
 export const SCOOP_DURATION = ORDER.reduce((sum, step) => sum + SERVE_STEPS[step], 0);
-export const PRESENT_DURATION = 1.8;
+export const PRESENT_DURATION = 0.85;
 
 export function serveDuration(scoops: number): number {
   return Math.max(0, scoops) * SCOOP_DURATION + PRESENT_DURATION;

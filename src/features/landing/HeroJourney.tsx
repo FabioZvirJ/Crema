@@ -53,6 +53,36 @@ const INTERLUDES = [
   { prev: 'vitrine', next: 'entrar', num: '04', label: 'O convite', side: 'right' },
 ] as const;
 
+interface ScrollParts {
+  readonly beats: Map<string, HTMLElement>;
+  readonly actions: Map<string, HTMLElement>;
+  readonly interludes: Map<string, HTMLElement>;
+  readonly caption: HTMLElement | null;
+}
+
+function findScrollParts(section: HTMLElement): ScrollParts {
+  const beats = new Map<string, HTMLElement>();
+  const actions = new Map<string, HTMLElement>();
+  for (const beat of BEATS) {
+    const el = section.querySelector<HTMLElement>(`[data-beat="${beat.id}"]`);
+    if (!el) continue;
+    beats.set(beat.id, el);
+    const a = el.querySelector<HTMLElement>('[data-actions]');
+    if (a) actions.set(beat.id, a);
+  }
+  const interludes = new Map<string, HTMLElement>();
+  for (const gap of INTERLUDES) {
+    const el = section.querySelector<HTMLElement>(`[data-interlude="${gap.num}"]`);
+    if (el) interludes.set(gap.num, el);
+  }
+  return { beats, actions, interludes, caption: section.querySelector<HTMLElement>('[data-finale]') };
+}
+
+/** Touches the DOM only when the value really changes (it runs on every frame of the scroll). */
+function setInert(el: HTMLElement, inert: boolean): void {
+  if (el.inert !== inert) el.inert = inert;
+}
+
 export function HeroJourney() {
   const reduced = usePrefersReducedMotion();
   const [lightweight] = useState(prefersLightweight);
@@ -72,10 +102,15 @@ export function HeroJourney() {
 
   // everything the scroll moves (camera, lines, frame, sides) follows one eased value, so a wheel
   // notch glides instead of jumping, and the copy never runs ahead of the camera
+  // what the scroll touches, looked up once per section instead of on every frame
+  const partsRef = useRef<{ section: HTMLElement; still: boolean; parts: ScrollParts } | null>(null);
+  const framedQuery = useRef<MediaQueryList | null>(null);
+
   const applyScroll = (scrolled: number) => {
     const section = sectionRef.current;
     // wide screens get the finale: the vitrine opens to the whole screen at the end
-    const framed = window.matchMedia(FRAMED_QUERY).matches;
+    framedQuery.current ??= window.matchMedia(FRAMED_QUERY);
+    const framed = framedQuery.current.matches;
     const { walk: p, finale } = splitScroll(scrolled, framed);
     // and the chapters alternate sides, the scene sliding across to make room
     const side = framed ? copySideAt(p) : 0;
@@ -87,10 +122,16 @@ export function HeroJourney() {
     sceneRef.current?.setFinale(finale);
     sceneRef.current?.setCopySide(side);
     if (!section) return;
+    // (the chapters are remounted when `still` flips, so it is part of the key)
+    const cached = partsRef.current;
+    if (cached?.section !== section || cached.still !== still) {
+      partsRef.current = { section, still, parts: findScrollParts(section) };
+    }
+    const parts = partsRef.current!.parts;
     // the veil behind the copy is there only while a chapter is on screen
     let veil = 0;
     for (const beat of BEATS) {
-      const el = section.querySelector<HTMLElement>(`[data-beat="${beat.id}"]`);
+      const el = parts.beats.get(beat.id);
       if (!el) continue;
       const opacity = beatOpacity(p, beat.id);
       el.style.setProperty('--beat', opacity.toFixed(3));
@@ -99,14 +140,14 @@ export function HeroJourney() {
       const leaving = p > beat.hold;
       el.style.setProperty('--beat-y', `${((leaving ? -1 : 1) * (1 - opacity) * 1.6).toFixed(3)}rem`);
       // the links of a line that is not on screen must not take the focus
-      const actions = el.querySelector<HTMLElement>('[data-actions]');
-      if (actions) actions.inert = opacity < 0.5 || finale > 0.5;
+      const actions = parts.actions.get(beat.id);
+      if (actions) setInert(actions, opacity < 0.5 || finale > 0.5);
     }
     // once the walk is under way the column stays covered between chapters too: a veil that came
     // and went with each line showed the scene through it as a ghost behind the steps
     veil = Math.max(veil, smooth(0.12, 0.16, p));
     for (const gap of INTERLUDES) {
-      const el = section.querySelector<HTMLElement>(`[data-interlude="${gap.num}"]`);
+      const el = parts.interludes.get(gap.num);
       if (!el) continue;
       const from = BEATS.find((b) => b.id === gap.prev)!.hold;
       const to = BEATS.find((b) => b.id === gap.next)!.fadeIn;
@@ -124,8 +165,7 @@ export function HeroJourney() {
     section.style.setProperty('--veil', veil.toFixed(3));
     section.style.setProperty('--finale', finale.toFixed(3));
     section.style.setProperty('--side', side.toFixed(3));
-    const caption = section.querySelector<HTMLElement>('[data-finale]');
-    if (caption) caption.inert = finale < 0.5;
+    if (parts.caption) setInert(parts.caption, finale < 0.5);
     section.style.setProperty('--journey-p', p.toFixed(4));
     section.dataset.step = String(actAt(p));
   };

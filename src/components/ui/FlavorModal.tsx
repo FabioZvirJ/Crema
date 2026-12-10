@@ -5,6 +5,7 @@ import { useBodyScrollLock } from '@/hooks/useBodyScrollLock';
 import { FLAVOR_PHOTO_TRANSITION } from '@/app/viewTransition';
 import { buildSafeWhatsAppUrl } from '@/security/safeUrl';
 import { SafeExternalLink } from './SafeExternalLink';
+import { optimizedPhoto } from '@/components/visuals/optimizedPhoto';
 
 interface FlavorModalProps {
   readonly flavor: FlavorItem | null;
@@ -60,7 +61,7 @@ export function FlavorModal({ flavor, onClose }: FlavorModalProps) {
           style={{ viewTransitionName: FLAVOR_PHOTO_TRANSITION }}
         >
           <img
-            src={`/assets/images/vitrine/cuba-${flavor.id}.png`}
+            src={optimizedPhoto(`/assets/images/vitrine/cuba-${flavor.id}.png`)}
             alt={flavor.name}
             className="flavor-sheet-img is-studio-tub-img"
             width={1000}

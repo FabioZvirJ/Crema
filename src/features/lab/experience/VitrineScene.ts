@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 import { getFlavorLook } from '../scene/flavorLook';
 import { createStudioEnvironment } from '../scene/studio';
-import { loadSalonHDRI } from '../scene/pbrAssets';
+import { loadPbrTexture, loadSalonHDRI } from '../scene/pbrAssets';
 import { createGelatoMaterial } from '../scene/gelatoMaterial';
 import { applyTubPhotoToScoop } from '../scene/gelatoPhoto';
 import {
@@ -116,6 +116,7 @@ export class VitrineScene {
   private readonly conePistacchio: THREE.Group;
   private readonly cup: THREE.Group;
   private readonly carry: THREE.Mesh;
+  private readonly scooper: THREE.Group;
   private readonly stack: THREE.Mesh[] = [];
 
   private readonly scoopGeometry = buildScoopGeometry(47);
@@ -232,6 +233,10 @@ export class VitrineScene {
     this.carry.visible = false;
     this.carry.castShadow = true;
     this.scene.add(this.carry);
+
+    this.scooper = this.buildScooper();
+    this.scooper.visible = false;
+    this.scene.add(this.scooper);
 
     canvas.addEventListener('pointermove', this.handlePointerMove);
     canvas.addEventListener('pointerleave', this.handlePointerLeave);
@@ -399,6 +404,7 @@ export class VitrineScene {
     if (this.options.reducedMotion) this.dolly = 0;
     this.clearStack();
     this.carry.visible = false;
+    this.scooper.visible = false;
     this.render();
   }
 
@@ -462,12 +468,13 @@ export class VitrineScene {
 
   private update(dt: number): void {
     this.time += dt;
-    this.intro = Math.min(1, this.intro + dt / 2.4);
+    this.intro = Math.min(1, this.intro + dt / 0.85);
     if (this.serveT >= 0) {
-      this.serveT += dt;
+      this.serveT += dt * 1.4;
       this.applyServe();
     } else {
       this.serveFocusX = STATION_X;
+      this.scooper.visible = false;
     }
     if (this.glide < 1) {
       this.glide = Math.min(1, this.glide + dt / GLIDE_SECONDS);
@@ -478,10 +485,8 @@ export class VitrineScene {
     const still = this.options.reducedMotion;
     this.stageVessel = still ? (this.step === 'vessel' ? 1 : 0) : damp(this.stageVessel, this.step === 'vessel' ? 1 : 0, 1.9, dt);
     this.stageServe = still ? 0 : damp(this.stageServe, this.step === 'serving' ? 1 : 0, 1.6, dt);
-    const pointed = this.hoveredVessel ? this.trio.items.get(this.hoveredVessel) : undefined;
-    // the eyes drift a little towards the vessel pointed at; the shot stays on the three
-    const lookX = this.trio.group.position.x + (pointed ? pointed.position.x * SERVE_SCALE * 0.25 : 0);
-    this.vesselLookX = damp(this.vesselLookX, lookX, 3, dt);
+    // Keep the vessel trio calmly centered so hovering a balloon never pulls it away from the cursor
+    this.vesselLookX = TRIO_X;
     // the vessel pointed at grows a touch, its foot never leaving the stone
     for (const [id, item] of this.trio.items) {
       const target = !still && this.step === 'vessel' && this.hoveredVessel === id ? 1 : 0;
@@ -559,7 +564,7 @@ export class VitrineScene {
     const fit = halfWidth / (tanHalf * Math.max(0.4, aspect));
     const walkIn = this.options.reducedMotion ? 0 : 1 - ease(this.intro);
     const d = ease(THREE.MathUtils.clamp(this.dolly, 0, 1));
-    const baseDistance = THREE.MathUtils.clamp(fit, 7, 20) * (1 + 0.45 * walkIn);
+    const baseDistance = THREE.MathUtils.clamp(fit, 7, 20) * (1 + 0.2 * walkIn);
     const leaning = ease(THREE.MathUtils.clamp(this.lean, 0, 1)) * (1 - d);
     // while the balls are made, the camera comes in and travels with the spade along the counter
     const serving = ease(THREE.MathUtils.clamp(this.stageServe, 0, 1)) * (1 - d);
@@ -598,11 +603,11 @@ export class VitrineScene {
       const near = halfH / tanHalf;
       const lookY = GLASS_TOP + 0.04 + halfH * 0.72;
       const vesselEye = new THREE.Vector3(
-        this.vesselLookX + px * 0.6,
-        lookY + 0.28 + py * 0.6 + 0.5 * walkIn,
-        LEDGE_Z + near * (1 + 0.4 * walkIn),
+        this.vesselLookX + px * 0.14,
+        lookY + 0.28 + py * 0.12 + 0.35 * walkIn,
+        LEDGE_Z + near * (1 + 0.22 * walkIn),
       );
-      const vesselLook = new THREE.Vector3(this.vesselLookX + px * 0.6, lookY + py * 0.3, LEDGE_Z);
+      const vesselLook = new THREE.Vector3(this.vesselLookX + px * 0.1, lookY + py * 0.08, LEDGE_Z);
       eye.lerp(vesselEye, v);
       look.lerp(vesselLook, v);
     }
@@ -632,24 +637,92 @@ export class VitrineScene {
       mesh.visible = i < pose.placed;
     });
 
-    // each scoop rises cleanly out of its tub and settles onto the vessel
+    // realistic stainless-steel + walnut scooper dipping, sweeping, carrying & placing each scoop
     const id = this.serveIds[pose.scoop];
-    if (id && (pose.ball > 0 || (pose.placing > 0 && pose.placing < 1))) {
-      this.carry.visible = true;
-      this.carry.material = this.gelatoMaterial(id);
-      const tub = this.tubById(id);
-      const from = tub
-        ? tub.top.clone().add(new THREE.Vector3(0, 0.34, 0))
-        : new THREE.Vector3(STATION_X, GLASS_TOP + 0.3, LEDGE_Z);
-      const to = this.stackWorldPosition(pose.scoop);
-      const k = ease(pose.placing);
-      this.carry.position.lerpVectors(from, to, k);
-      this.carry.position.y += Math.sin(Math.PI * k) * 0.45;
-      const size = pose.placing > 0 ? 1 : pose.ball;
-      this.carry.scale.setScalar(SERVE_SCALE * Math.max(0.001, size));
-      // a just-scooped ball is a curl, it rounds out as it rolls up
-      this.carry.scale.y *= 0.75 + 0.25 * size;
+    const tub = id ? this.tubById(id) : undefined;
+    const tubPos = tub
+      ? tub.top.clone()
+      : new THREE.Vector3(STATION_X, GLASS_TOP + 0.25, LEDGE_Z);
+    const to = id ? this.stackWorldPosition(pose.scoop) : new THREE.Vector3(STATION_X, GLASS_TOP + 0.5, LEDGE_Z);
+
+    const activeScoop =
+      Boolean(id) &&
+      pose.phase !== 'idle' &&
+      pose.phase !== 'present' &&
+      pose.phase !== 'done';
+
+    if (activeScoop && id) {
+      this.scooper.visible = true;
+      const hoverAboveTub = new THREE.Vector3(tubPos.x, tubPos.y + 0.36, tubPos.z + 0.06);
+      const dipInTub = new THREE.Vector3(tubPos.x, tubPos.y + 0.04, tubPos.z + 0.02);
+      const hoverAboveCone = new THREE.Vector3(to.x, to.y + 0.17, to.z + 0.03);
+
+      if (pose.phase === 'walk') {
+        const u = Math.min(1, Math.max(0, (pose.x - STATION_X) / (tubPos.x - STATION_X || 1)));
+        this.scooper.position.set(
+          pose.x,
+          THREE.MathUtils.lerp(GLASS_TOP + 0.56, hoverAboveTub.y, u),
+          THREE.MathUtils.lerp(LEDGE_Z + 0.06, hoverAboveTub.z, u)
+        );
+        this.scooper.rotation.set(-0.18, -0.22, -0.22);
+      } else if (pose.phase === 'dip') {
+        this.scooper.position.lerpVectors(hoverAboveTub, dipInTub, pose.reach);
+        this.scooper.rotation.set(-0.18 - 0.32 * pose.reach, -0.22, -0.22 - 0.15 * pose.reach);
+      } else if (pose.phase === 'sweep') {
+        const s = ease(pose.sweep);
+        this.scooper.position.set(
+          dipInTub.x + (s - 0.5) * 0.24,
+          dipInTub.y + Math.sin(Math.PI * s) * 0.04,
+          dipInTub.z + Math.sin(Math.PI * s) * 0.03
+        );
+        this.scooper.rotation.set(-0.48 + 0.42 * s, -0.2 + 0.25 * s, -0.35 + 0.5 * s);
+      } else if (pose.phase === 'lift') {
+        const u = 1 - pose.reach;
+        this.scooper.position.set(
+          dipInTub.x + 0.12 * (1 - u * 0.5),
+          THREE.MathUtils.lerp(dipInTub.y, hoverAboveTub.y + 0.08, u),
+          dipInTub.z
+        );
+        this.scooper.rotation.set(-0.06 + 0.04 * u, 0.05, 0.14 - 0.1 * u);
+      } else if (pose.phase === 'back') {
+        const span = STATION_X - tubPos.x;
+        const u = Math.abs(span) > 0.001 ? THREE.MathUtils.clamp((pose.x - tubPos.x) / span, 0, 1) : 1;
+        this.scooper.position.set(
+          pose.x,
+          THREE.MathUtils.lerp(hoverAboveTub.y + 0.08, hoverAboveCone.y, u) + Math.sin(Math.PI * u) * 0.16,
+          THREE.MathUtils.lerp(hoverAboveTub.z, hoverAboveCone.z, u)
+        );
+        this.scooper.rotation.set(-0.02, 0.05 * (1 - u), 0.04 * (1 - u));
+      } else if (pose.phase === 'place') {
+        const k = ease(pose.placing);
+        this.scooper.position.set(
+          hoverAboveCone.x + k * 0.08,
+          hoverAboveCone.y + Math.sin(Math.PI * k) * 0.08,
+          hoverAboveCone.z + k * 0.04
+        );
+        // wrist tilts cleanly to release the scoop onto the cone/cup
+        this.scooper.rotation.set(0.58 * Math.sin(Math.PI * Math.min(1, k * 1.15)), 0, 0.22 * k);
+      }
+
+      if (pose.ball > 0 || (pose.placing > 0 && pose.placing < 1)) {
+        this.carry.visible = true;
+        this.carry.material = this.gelatoMaterial(id);
+        const bowlPos = this.scooper.position.clone().add(new THREE.Vector3(0, 0.025, 0));
+        if (pose.placing > 0) {
+          const k = ease(pose.placing);
+          this.carry.position.lerpVectors(bowlPos, to, k);
+          this.carry.position.y += Math.sin(Math.PI * k) * 0.08;
+        } else {
+          this.carry.position.copy(bowlPos);
+        }
+        const size = pose.placing > 0 ? 1 : pose.ball;
+        this.carry.scale.setScalar(SERVE_SCALE * Math.max(0.001, size));
+        this.carry.scale.y *= 0.78 + 0.22 * size;
+      } else {
+        this.carry.visible = false;
+      }
     } else {
+      this.scooper.visible = false;
       this.carry.visible = false;
     }
 
@@ -826,20 +899,23 @@ export class VitrineScene {
 
   private emitVesselLayout(): void {
     if (!this.options.onVesselLayout) return;
-    const box = new THREE.Box3();
     const v = new THREE.Vector3();
     const points: VesselPoint[] = [];
+    // Project all three balloons onto one calm, uniform horizontal baseline above the resting vessels
+    // (independent of hover lift or cup/cone height differences, so cards never stair-step or jitter).
+    const uniformTopY = CONE_ON_LEDGE_Y + 3.25 * SERVE_SCALE;
     for (const [id, item] of this.trio.items) {
-      box.setFromObject(item);
-      v.set((box.min.x + box.max.x) / 2, box.max.y, (box.min.z + box.max.z) / 2).project(this.camera);
+      const baseX = (item.userData.baseX as number | undefined) ?? item.position.x;
+      const worldX = this.trio.group.position.x + baseX * SERVE_SCALE;
+      v.set(worldX, uniformTopY, LEDGE_Z).project(this.camera);
       points.push({
         id,
-        x: ((v.x + 1) / 2) * this.width,
-        top: ((1 - v.y) / 2) * this.height,
+        x: Math.round((((v.x + 1) / 2) * this.width) / 4) * 4,
+        top: Math.round((((1 - v.y) / 2) * this.height) / 4) * 4,
         visible: item.visible && v.z < 1 && v.x > -1 && v.x < 1,
       });
     }
-    const key = points.map((p) => `${p.x.toFixed(0)},${p.top.toFixed(0)},${p.visible ? 1 : 0}`).join('|');
+    const key = points.map((p) => `${p.x},${p.top},${p.visible ? 1 : 0}`).join('|');
     if (key === this.lastVesselLayout) return;
     this.lastVesselLayout = key;
     this.options.onVesselLayout(points);
@@ -962,6 +1038,92 @@ export class VitrineScene {
       this.gelatoMaterials.set(id, material);
     }
     return material;
+  }
+
+  /** Authentic brushed stainless-steel & turned walnut Italian gelato scooper, scaled to real cone proportion. */
+  private buildScooper(): THREE.Group {
+    const group = new THREE.Group();
+
+    const steel = this.own(
+      new THREE.MeshStandardMaterial({
+        color: '#cdd2d6',
+        metalness: 0.72,
+        roughness: 0.42,
+        envMapIntensity: 0.45,
+        side: THREE.DoubleSide,
+      })
+    );
+    const brass = this.own(
+      new THREE.MeshStandardMaterial({
+        color: '#b88f47',
+        metalness: 0.74,
+        roughness: 0.36,
+        envMapIntensity: 0.5,
+      })
+    );
+    const walnutTex = loadPbrTexture('walnut_wood.jpg', 0.5, 0.5, this.repaint);
+    this.disposables.push(walnutTex);
+    const walnut = this.own(
+      new THREE.MeshStandardMaterial({
+        map: walnutTex,
+        color: '#8f694d',
+        roughness: 0.54,
+        metalness: 0.04,
+      })
+    );
+
+    // Hemispherical stainless-steel scoop bowl centered at origin (scaled to match cone mouth & scoop ball)
+    const bowlGeo = this.own(new THREE.SphereGeometry(0.28, 28, 18, 0, Math.PI * 2, Math.PI * 0.46, Math.PI * 0.54));
+    const bowl = new THREE.Mesh(bowlGeo, steel);
+    bowl.castShadow = true;
+
+    const rimGeo = this.own(new THREE.TorusGeometry(0.276, 0.017, 10, 36));
+    const rim = new THREE.Mesh(rimGeo, steel);
+    rim.rotation.x = Math.PI / 2;
+    rim.position.y = 0.03;
+
+    // Inner mechanical sweep blade
+    const bladeGeo = this.own(new THREE.TorusGeometry(0.25, 0.01, 8, 24, Math.PI));
+    const blade = new THREE.Mesh(bladeGeo, steel);
+    blade.rotation.z = Math.PI;
+    blade.position.y = 0.02;
+
+    // Ergonomic angled neck, brass ferrule collar & turned walnut handle extending upward and back-right
+    const handleGroup = new THREE.Group();
+    handleGroup.position.set(0.22, 0.05, -0.05);
+    handleGroup.rotation.set(-0.42, 0.24, -0.82);
+
+    const neckGeo = this.own(new THREE.CylinderGeometry(0.034, 0.044, 0.52, 14));
+    const neck = new THREE.Mesh(neckGeo, steel);
+    neck.position.y = 0.26;
+    neck.castShadow = true;
+
+    const ferruleGeo = this.own(new THREE.CylinderGeometry(0.062, 0.052, 0.1, 20));
+    const ferrule = new THREE.Mesh(ferruleGeo, brass);
+    ferrule.position.y = 0.55;
+
+    const gripPts = [
+      new THREE.Vector2(0.052, 0),
+      new THREE.Vector2(0.068, 0.22),
+      new THREE.Vector2(0.082, 0.56),
+      new THREE.Vector2(0.072, 0.84),
+      new THREE.Vector2(0.042, 0.96),
+      new THREE.Vector2(0, 0.98),
+    ];
+    const gripGeo = this.own(new THREE.LatheGeometry(gripPts, 24));
+    const grip = new THREE.Mesh(gripGeo, walnut);
+    grip.position.y = 0.6;
+    grip.castShadow = true;
+
+    const capGeo = this.own(new THREE.SphereGeometry(0.042, 16, 12));
+    const cap = new THREE.Mesh(capGeo, brass);
+    cap.position.y = 1.56;
+
+    handleGroup.add(neck, ferrule, grip, cap);
+    group.add(bowl, rim, blade, handleGroup);
+    // Match real gelato scoop proportion (~0.095 world radius vs ~0.085 cone mouth & scoop radius)
+    group.scale.setScalar(0.35);
+    return group;
   }
 
   /** The photographed cone in its walnut holder on the travertine ledge. */

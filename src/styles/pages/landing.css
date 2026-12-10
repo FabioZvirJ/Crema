@@ -1679,9 +1679,10 @@ button.names-name:focus-visible {
   /* the stage is pinned over the top half, the story reads underneath */
   .montagem-grid {
     grid-template-columns: minmax(0, 1fr);
-    grid-template-rows: minmax(0, 36svh) minmax(0, 1fr);
+    grid-template-rows: minmax(0, 32svh) minmax(0, 1fr);
     gap: var(--space-3);
-    padding-block: 4.8rem 1rem;
+    /* the bottom clears the fixed dock, so the chapter's link is never cut under it */
+    padding-block: 4.8rem calc(5.25rem + env(safe-area-inset-bottom));
   }
 
   .montagem-stage {
@@ -1691,7 +1692,7 @@ button.names-name:focus-visible {
 
   /* the arch fits the top band, never over the title below it */
   .montagem-window {
-    block-size: calc(36svh - 0.6rem);
+    block-size: calc(32svh - 0.6rem);
   }
 
   /* the story starts right under the arch and never climbs over it */
@@ -1707,8 +1708,10 @@ button.names-name:focus-visible {
     display: none;
   }
 
-  /* on a phone a chapter is its headline and one paragraph */
-  .montagem-item-text-inner p:nth-of-type(n + 3) {
+  /* on a phone a chapter is its headline and one paragraph (the spec chips would push the link
+     out of the pinned stage) */
+  .montagem-item-text-inner p:nth-of-type(n + 3),
+  .montagem-specs-inline {
     display: none;
   }
 

@@ -35,9 +35,6 @@ const smooth = (a: number, b: number, x: number) => {
   return t * t * (3 - 2 * t);
 };
 
-/** How far the camera steps back from the end of the walk in the finale, in world units. */
-const FINALE_BACK = 2;
-
 export class BatelScene {
   private readonly renderer: THREE.WebGLRenderer;
   private readonly scene = new THREE.Scene();
@@ -59,7 +56,6 @@ export class BatelScene {
   private height = 1;
   private target = 0;
   private finale = 0;
-  private copySide = 0;
   private shown = 0;
   private readonly walk: Spring = { x: 0, v: 0 };
   private open = true;
@@ -72,14 +68,21 @@ export class BatelScene {
   private running = false;
   private lastFrame = 0;
   private visible = true;
+  private shadowFrame = 0;
 
   constructor(canvas: HTMLCanvasElement, options: BatelOptions) {
     this.options = options;
-    this.renderer = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: false });
-    this.renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, options.lowPower ? 1.25 : 1.75));
+    // no antialias here: the scene is drawn into the composer's multisampled target, and the canvas
+    // itself only ever receives the last full-screen pass (an MSAA backbuffer would be paid for nothing)
+    this.renderer = new THREE.WebGLRenderer({ canvas, antialias: false, alpha: false });
+    // the grain and the tilt-shift soften the picture anyway: past 1.5 the extra pixels cost frames, not detail
+    this.renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, options.lowPower ? 1.25 : 1.5));
     this.renderer.toneMapping = ROOM_LIGHT.toneMapping;
     this.renderer.shadowMap.enabled = true;
     this.renderer.shadowMap.type = THREE.PCFShadowMap;
+    // the sun never moves; only the awnings sway a hair, so the shadow map is redrawn every few
+    // frames instead of every frame (see draw)
+    this.renderer.shadowMap.autoUpdate = false;
 
     this.scene.environment = createStudioEnvironment(this.renderer);
     this.scene.environmentIntensity = 0.5;
@@ -137,13 +140,14 @@ export class BatelScene {
   // ================================================================ public API
 
   /** Lowers the resolution one notch when the machine cannot keep the frame rate (see FrameBudget). */
+  // the hero is all scroll: it steps down as soon as it cannot hold ~52 fps, not only when it crawls
   private readonly budget = new FrameBudget(() => {
     const ratio = this.renderer.getPixelRatio();
     if (ratio <= 1) return false;
     this.renderer.setPixelRatio(Math.max(1, ratio - 0.25));
     this.resize(this.width, this.height);
     return true;
-  });
+  }, 52);
 
   resize(width: number, height: number): void {
     this.width = Math.max(1, width);
@@ -163,10 +167,9 @@ export class BatelScene {
     if (!this.running) this.render();
   }
 
-  /** Which side the copy is on, 0 (left) … 1 (right): the scene leans the other way. */
-  setCopySide(side: number): void {
-    this.copySide = clamp(side, 0, 1);
-    if (!this.running) this.render();
+  /** Retained for API compatibility; the full-bleed stage stays calmly centered. */
+  setCopySide(_side: number): void {
+    // no-op
   }
 
   /** Where in the walk we are, 0…1. `immediate` skips the easing (screenshots, reduced motion). */
@@ -274,6 +277,8 @@ export class BatelScene {
   }
 
   private draw(): void {
+    // on demand (not running): always fresh; in the loop: one frame in three is plenty for the sway
+    if (!this.running || this.shadowFrame++ % 3 === 0) this.renderer.shadowMap.needsUpdate = true;
     if (this.post) this.post.render(this.time, this.options.reducedMotion);
     else this.renderer.render(this.scene, this.camera);
   }
@@ -323,58 +328,38 @@ export class BatelScene {
   private apply(): void {
     const p = this.shown;
 
-    // camera
+    // camera: hydraulic cinema dolly (always level horizon, zero FPS bob/roll)
     const cam = this.debugShot ?? cameraAt(p);
-    const gait = this.debugShot || this.options.reducedMotion ? NO_GAIT : walkInGait(p);
     const aspect = this.camera.aspect;
-    // the shot must keep the house whole: widen the lens on narrow screens, and when the house is
-    // pushed aside to make room for the copy
     const side = aspect >= 1.2;
-    // the copy keeps the left column from start to end, so the scene always leans right
-    // ...until the finale, where the frame opens to the whole screen and the scene centres again
-    // (to the left instead while the copy is on the right)
-    const shiftX = side ? (0.13 + 0.03 * smooth(0.25, 0.5, p)) * (1 - 2 * this.copySide) * (1 - this.finale) : 0;
-    const shiftY = side ? 0 : 0.13 * (1 - 0.5 * smooth(0.86, 1, p));
-    // the whole-house shot needs more room on a phone than the shots inside
-    const widenMax = THREE.MathUtils.lerp(2.9, 2.1, smooth(0.15, 0.4, p));
-    const widen = clamp(1.78 / aspect, 1, widenMax) * (1 + Math.abs(shiftX) * 1.5 * (1 - smooth(0.15, 0.4, p)));
-    // the finale steps back and opens the lens a little: the whole vitrine, not a close-up
-    const lens = cam.fov + 5 * this.finale;
+    // gentle rightward framing only on the opening title so the house breathes beside the headline
+    const titleShift = 1 - smooth(0.06, 0.24, p);
+    const shiftX = side ? 0.11 * titleShift : 0;
+    const shiftY = side ? 0 : 0.12 * (1 - smooth(0.82, 1, p));
+    const widenMax = THREE.MathUtils.lerp(2.7, 2.0, smooth(0.15, 0.4, p));
+    const widen = clamp(1.78 / aspect, 1, widenMax) * (1 + Math.abs(shiftX) * 1.2 * titleShift);
+    const lens = cam.fov;
     let fov = 2 * THREE.MathUtils.radToDeg(Math.atan(Math.tan(THREE.MathUtils.degToRad(lens / 2)) * widen));
-    // on a very wide screen the same lens would sweep past 75° across: the tubs at the ends stretch
-    // like in a door peephole. Inside the house the width is capped, the picture crops top and bottom
-    const maxAcross = THREE.MathUtils.degToRad(72);
+    const maxAcross = THREE.MathUtils.degToRad(70);
     const capped = 2 * THREE.MathUtils.radToDeg(Math.atan(Math.tan(maxAcross / 2) / aspect));
-    fov = THREE.MathUtils.lerp(fov, Math.min(fov, capped), smooth(0.4, 0.5, p));
+    fov = THREE.MathUtils.lerp(fov, Math.min(fov, capped), smooth(0.38, 0.52, p));
     this.camera.fov = fov;
-    // far from the house nothing is close, so a farther near plane gives the depth buffer its precision
-    // back (the coplanar floors would flicker as the camera breathes); it opens up as the camera walks in
-    // In the finale the camera backs into the thickness of the facade to take in the whole vitrine:
-    // the near plane moves out with it, past the inner face of the wall (nothing else is that close)
-    this.camera.near = THREE.MathUtils.lerp(THREE.MathUtils.lerp(4, 0.5, smooth(0.2, 0.42, p)), 1.6, this.finale);
-    // the wide shots breathe and turn a little towards the pointer; the walk-in shots hold still
-    const wide = 1 - smooth(0.2, 0.45, p);
-    const breath = this.options.reducedMotion ? 0 : Math.sin(this.time * 0.35) * 0.22;
-    // in the finale the room is yours: the guest steps along the vitrine with the pointer, eyes level
-    // and square to it (a sideways turn would tilt the counter's lines and read as a broken picture)
+    this.camera.near = THREE.MathUtils.lerp(3.5, 0.5, smooth(0.18, 0.4, p));
+    const wide = 1 - smooth(0.18, 0.42, p);
+    const breath = this.options.reducedMotion ? 0 : Math.sin(this.time * 0.35) * 0.16;
     const look = this.finale;
-    const stepX = (this.pointer.x * 0.85 + breath * 0.25) * look;
-    const stepY = (0.12 - this.pointer.y * 0.16) * look;
+    const stepX = (this.pointer.x * 0.65 + breath * 0.2) * look;
+    const stepY = (0.06 - this.pointer.y * 0.12) * look;
     this.camera.position.set(
-      cam.position[0] + (this.pointer.x * 0.9 + breath) * wide + gait.sway + stepX,
-      cam.position[1] - this.pointer.y * 0.4 * wide + gait.bob + stepY,
-      // the finale steps back from the vitrine, far enough that both ends of the tubs are in
-      cam.position[2] + FINALE_BACK * this.finale
+      cam.position[0] + (this.pointer.x * 0.7 + breath) * wide + stepX,
+      cam.position[1] - this.pointer.y * 0.32 * wide + stepY,
+      cam.position[2]
     );
     this.camera.lookAt(
-      cam.target[0] + gait.glanceX + stepX + this.pointer.x * 0.12 * look,
-      cam.target[1] + gait.glanceY + stepY - this.pointer.y * 0.25 * look,
+      cam.target[0] + stepX + this.pointer.x * 0.1 * look,
+      cam.target[1] + stepY - this.pointer.y * 0.18 * look,
       cam.target[2]
     );
-    // a walker's head tilts a touch with each step
-    this.camera.rotateZ(gait.roll);
-    // the copy sits beside the house on wide screens (the house moves right while the title is
-    // up), and above it on phones (the house moves up)
     if (shiftX !== 0 || shiftY > 0) {
       this.camera.setViewOffset(
         this.width,

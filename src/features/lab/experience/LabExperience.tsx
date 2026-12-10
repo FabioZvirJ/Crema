@@ -35,21 +35,21 @@ const VESSELS: ReadonlyArray<VesselOption> = [
     id: 'cup',
     name: 'Copinho',
     maxScoops: 3,
-    photo: '/assets/images/vitrine/copinho.png',
+    photo: '/assets/images/vitrine/copinho.webp',
     tip: 'O potinho kraft da casa, com colher. Cabe mais sabores e vai com calma.',
   },
   {
     id: 'cone',
     name: 'Casquinha',
     maxScoops: 2,
-    photo: '/assets/images/vitrine/casquinha.png',
+    photo: '/assets/images/vitrine/casquinha.webp',
     tip: 'Crocante e leve, feita aqui. A clássica, para ir comendo pelo caminho.',
   },
   {
     id: 'cone-pistacchio',
     name: 'Casquinha de pistache',
     maxScoops: 2,
-    photo: '/assets/images/vitrine/casquinha-pistache.png',
+    photo: '/assets/images/vitrine/casquinha-pistache.webp',
     tip: 'A mesma casquinha, com a borda no creme e na farofinha de pistache.',
   },
 ];
@@ -348,6 +348,22 @@ export function LabExperience() {
     setCard(result === 'failed' ? 'idle' : result);
   };
 
+  const goToStep = useCallback(
+    (target: 'vessel' | 'flavors') => {
+      setCard('idle');
+      tips.hide();
+      setHovered(null);
+      setHoverVessel(null);
+      scene?.reset();
+      if (target === 'vessel') {
+        setVessel(null);
+      }
+      setStep(target);
+    },
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- tips.hide is stable
+    [scene],
+  );
+
   const startOver = () => {
     setCard('idle');
     scene?.reset();
@@ -569,7 +585,7 @@ export function LabExperience() {
                 <span className="lab-xp-dock-count">
                   {selection.length}/{option.maxScoops}
                 </span>
-                <button type="button" className="lab-xp-change" onClick={() => setStep('vessel')}>
+                <button type="button" className="lab-xp-change" onClick={() => goToStep('vessel')}>
                   trocar
                 </button>
               </div>
@@ -609,16 +625,34 @@ export function LabExperience() {
       {step !== 'vessel' && !immersive ? (
         <aside className="lab-xp-panel" aria-labelledby="lab-xp-title">
           <ol className="lab-xp-steps" aria-label="Etapas">
-            {STEPS.map((s, i) => (
-              <li
-                key={s.id}
-                className={i < stepIndex ? 'is-past' : i === stepIndex ? 'is-now' : ''}
-                aria-current={i === stepIndex ? 'step' : undefined}
-              >
-                <span className="lab-xp-step-num">{i + 1}</span>
-                <span>{s.label}</span>
-              </li>
-            ))}
+            {STEPS.map((s, i) => {
+              const isPast = i < stepIndex;
+              const isNow = i === stepIndex;
+              return (
+                <li
+                  key={s.id}
+                  className={isPast ? 'is-past' : isNow ? 'is-now' : ''}
+                  aria-current={isNow ? 'step' : undefined}
+                >
+                  {isPast && (s.id === 'vessel' || s.id === 'flavors') ? (
+                    <button
+                      type="button"
+                      className="lab-xp-step-btn"
+                      onClick={() => goToStep(s.id as 'vessel' | 'flavors')}
+                      aria-label={`Voltar para ${s.label}`}
+                    >
+                      <span className="lab-xp-step-num">{i + 1}</span>
+                      <span>{s.label}</span>
+                    </button>
+                  ) : (
+                    <>
+                      <span className="lab-xp-step-num">{i + 1}</span>
+                      <span>{s.label}</span>
+                    </>
+                  )}
+                </li>
+              );
+            })}
           </ol>
 
           <div className="lab-xp-head" key={step}>
@@ -634,8 +668,8 @@ export function LabExperience() {
               <h2 id="lab-xp-choice-title" className="lab-xp-label">
                 <span>
                   {option.name}
-                  {step === 'flavors' ? (
-                    <button type="button" className="lab-xp-change" onClick={() => setStep('vessel')}>
+                  {step === 'flavors' || step === 'done' ? (
+                    <button type="button" className="lab-xp-change" onClick={() => goToStep('vessel')}>
                       trocar
                     </button>
                   ) : null}
@@ -783,10 +817,16 @@ export function LabExperience() {
                           : 'Compartilhar comanda'}
                   </span>
                 </button>
-                <button type="button" className="lab-xp-secondary" onClick={startOver}>
-                  <RotateCcw size={15} aria-hidden="true" />
-                  <span>Montar outro</span>
-                </button>
+                <div className="lab-xp-done-row">
+                  <button type="button" className="lab-xp-secondary" onClick={() => goToStep('flavors')}>
+                    <ArrowLeft size={15} aria-hidden="true" />
+                    <span>Alterar sabores</span>
+                  </button>
+                  <button type="button" className="lab-xp-secondary" onClick={startOver}>
+                    <RotateCcw size={15} aria-hidden="true" />
+                    <span>Montar outro</span>
+                  </button>
+                </div>
               </div>
             )}
           </div>
