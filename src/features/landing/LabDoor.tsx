@@ -3,7 +3,6 @@ import { ArrowRight } from 'lucide-react';
 import { useRouter } from '@/app/router';
 import { morphInto } from '@/app/viewTransition';
 import { DisplayTitle } from '@/components/brand';
-import { CremaRippleOverlay } from '@/components/visuals/CremaRippleOverlay';
 import { VITRINE_FLAVORS } from '@/domain/flavors';
 import { preloadLab } from '@/features/lab/experience/loadLab';
 import { useReveal } from './hooks';
@@ -96,7 +95,6 @@ export function LabDoor() {
               loading="lazy"
               decoding="async"
             />
-            <CremaRippleOverlay src="/assets/images/real/interna-mahani.webp" position="50% 62%" />
           </span>
         </a>
       </div>

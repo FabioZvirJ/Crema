@@ -2,7 +2,6 @@ import { useRef, type CSSProperties } from 'react';
 import { ArrowRight } from 'lucide-react';
 import { AppLink } from '@/app/router';
 import { DisplayTitle } from '@/components/brand';
-import { CremaRippleOverlay } from '@/components/visuals/CremaRippleOverlay';
 import { COLLABS } from '@/domain/collabs';
 import { EVENT_FORMATS } from '@/domain/content';
 import { ContactPage } from '@/features/contact/ContactPage';
@@ -92,7 +91,6 @@ export function EncontrosSection() {
                   loading="lazy"
                   decoding="async"
                 />
-                <CremaRippleOverlay src={item.image} />
               </div>
               <h3>{item.title}</h3>
               <p>{item.text}</p>

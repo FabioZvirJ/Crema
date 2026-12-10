@@ -1,6 +1,5 @@
 import { useRef } from 'react';
 import { ArchFrame, DisplayTitle } from '@/components/brand';
-import { CremaRippleOverlay } from '@/components/visuals/CremaRippleOverlay';
 import { FLAVORS_CATALOG } from '@/domain/flavors';
 import { useParallax, useReveal } from './hooks';
 
@@ -94,7 +93,6 @@ export function Sobre() {
               loading="lazy"
               decoding="async"
             />
-            <CremaRippleOverlay src="/assets/images/real/carretino-eventos-3.webp" position="50% 8%" />
           </div>
           <div className="micelio-copy" data-reveal style={{ '--reveal-d': '110ms' } as React.CSSProperties}>
             <p className="micelio-eyebrow">A fachada</p>

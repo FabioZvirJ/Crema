@@ -1,7 +1,6 @@
 import { useRef, useState, type CSSProperties } from 'react';
 import { ArrowUpRight } from 'lucide-react';
 import { SafeExternalLink } from '@/components/ui/SafeExternalLink';
-import { CremaRippleOverlay } from '@/components/visuals/CremaRippleOverlay';
 import { CURITIBA_UNITS } from '@/domain/locations';
 import { buildSafeWhatsAppUrl } from '@/security/safeUrl';
 import { useReveal } from './hooks';
@@ -54,7 +53,6 @@ export function Horarios() {
                       decoding="async"
                       style={unit.imagePosition ? { objectPosition: unit.imagePosition } : undefined}
                     />
-                    <CremaRippleOverlay src={unit.image} position={unit.imagePosition} />
                   </div>
                 ) : null}
                 <div className="horarios-house-body">
