@@ -438,6 +438,34 @@
   transition: opacity var(--dur-3) var(--ease-melt);
 }
 
+.montagem-item:hover {
+  opacity: 0.92;
+}
+
+.montagem-item-trigger {
+  grid-column: 1 / -1;
+  display: grid;
+  grid-template-columns: 2.8rem minmax(0, 1fr);
+  align-items: baseline;
+  inline-size: 100%;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.montagem-item-trigger:focus-visible {
+  outline: 2px solid var(--accent-terracotta);
+  outline-offset: 4px;
+  border-radius: 6px;
+}
+
+.montagem-item-body {
+  grid-column: 2;
+}
+
 .montagem-item.is-done {
   opacity: 0.74;
 }

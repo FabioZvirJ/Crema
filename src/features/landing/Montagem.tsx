@@ -59,6 +59,23 @@ export function Montagem({ onSelectFlavor }: { readonly onSelectFlavor: (flavor:
     setActive(Math.min(count - 1, Math.floor(through * count)));
   });
 
+  const jumpToAct = (index: number) => {
+    const el = sectionRef.current;
+    if (!el) {
+      setActive(index);
+      return;
+    }
+    const span = el.offsetHeight - window.innerHeight;
+    if (span <= 0) {
+      setActive(index);
+      return;
+    }
+    const sectionTop = el.getBoundingClientRect().top + window.scrollY;
+    const targetThrough = (index + 0.32) / count;
+    const targetP = Math.min(1, Math.max(0, (targetThrough * count) / (count + HOLD)));
+    window.scrollTo({ top: sectionTop + targetP * span, behavior: 'smooth' });
+  };
+
   const act = STORY_ACTS[active] ?? STORY_ACTS[0]!;
   const isFinalAct = active === count - 1;
   const flavor = act.layer.flavorId
@@ -92,12 +109,19 @@ export function Montagem({ onSelectFlavor }: { readonly onSelectFlavor: (flavor:
                   key={item.id}
                   className={`montagem-item ${index === active ? 'is-active' : ''} ${index < active ? 'is-done' : ''}`}
                 >
-                  <span className="montagem-num">{String(index + 1).padStart(2, '0')}</span>
-                  <div className="montagem-item-body">
-                    <h3 className="montagem-item-title">
+                  <button
+                    type="button"
+                    className="montagem-item-trigger"
+                    aria-expanded={index === active}
+                    onClick={() => jumpToAct(index)}
+                  >
+                    <span className="montagem-num">{String(index + 1).padStart(2, '0')}</span>
+                    <span className="montagem-item-title">
                       <ChapterMark number={item.number} label={item.mark} className="sr-only" />
                       <span aria-hidden="true">{item.layer.label}</span>
-                    </h3>
+                    </span>
+                  </button>
+                  <div className="montagem-item-body">
                     <div className="montagem-item-text">
                       <div className="montagem-item-text-inner">
                         <p className="montagem-item-headline">

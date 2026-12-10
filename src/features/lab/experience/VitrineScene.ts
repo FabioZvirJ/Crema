@@ -98,6 +98,8 @@ export interface VitrineSceneOptions {
   readonly onVesselLayout?: (points: ReadonlyArray<VesselPoint>) => void;
   readonly onServeStep?: (step: 'dip' | 'place', scoopIndex: number) => void;
   readonly onServeEnd?: () => void;
+  /** Fired once when the guest drags to spin the finished gelato in 360°. */
+  readonly onSpin?: () => void;
 }
 
 const ease = (t: number) => (t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2);
@@ -135,6 +137,15 @@ export class VitrineScene {
   private disposed = false;
   private readonly scooper: THREE.Group;
   private readonly stack: THREE.Mesh[] = [];
+  private readonly garnish: THREE.Points;
+  private readonly garnishSeed: Float32Array;
+  private garnishT = -1;
+  private spinAngle = 0;
+  private spinVel = 0;
+  private dragging = false;
+  private dragLastX = 0;
+  private dragMoved = false;
+  private spunOnce = false;
 
   private readonly scoopGeometry = buildScoopGeometry(47);
   private readonly surface = createGelatoSurface();
@@ -263,6 +274,13 @@ export class VitrineScene {
     this.scooper = this.buildScooper();
     this.scooper.visible = false;
     this.scene.add(this.scooper);
+
+    const garnish = this.buildGarnish();
+    this.garnish = garnish.points;
+    this.garnishSeed = garnish.seed;
+    this.garnish.visible = false;
+    this.scene.add(this.garnish);
+
     this.prepIsIdle = false;
     this.prepHandle = window.setTimeout(() => {
       this.prepHandle = 0;
@@ -270,6 +288,9 @@ export class VitrineScene {
       this.schedulePrep();
     }, 1500);
 
+    canvas.addEventListener('pointerdown', this.handlePointerDown);
+    window.addEventListener('pointerup', this.handlePointerUp);
+    window.addEventListener('pointercancel', this.handlePointerUp);
     canvas.addEventListener('pointermove', this.handlePointerMove);
     canvas.addEventListener('pointerleave', this.handlePointerLeave);
     canvas.addEventListener('click', this.handleClick);
@@ -432,6 +453,13 @@ export class VitrineScene {
   reset(): void {
     this.serveT = -1;
     this.serveIds = [];
+    this.garnishT = -1;
+    this.garnish.visible = false;
+    this.dragging = false;
+    this.spinVel = 0;
+    this.spinAngle = 0;
+    this.spunOnce = false;
+    this.served.rotation.y = 0;
     this.serveEnded = false;
     this.lastStepKey = '';
     this.dollyTarget = 0;
@@ -473,6 +501,9 @@ export class VitrineScene {
     this.stop();
     this.cancelHdri?.();
     const canvas = this.renderer.domElement;
+    canvas.removeEventListener('pointerdown', this.handlePointerDown);
+    window.removeEventListener('pointerup', this.handlePointerUp);
+    window.removeEventListener('pointercancel', this.handlePointerUp);
     canvas.removeEventListener('pointermove', this.handlePointerMove);
     canvas.removeEventListener('pointerleave', this.handlePointerLeave);
     canvas.removeEventListener('click', this.handleClick);
@@ -563,6 +594,26 @@ export class VitrineScene {
     [this.lean, this.leanV] = glide(this.lean, this.leanV, leanTarget, 3.6, dt);
     this.parallaxX = damp(this.parallaxX, this.parallaxTargetX, 2.2, dt);
     this.parallaxY = damp(this.parallaxY, this.parallaxTargetY, 2.2, dt);
+
+    // 360° turntable spin on the finished gelato (drag inertia + gentle breathing drift)
+    if (this.step === 'done') {
+      if (!this.dragging) {
+        this.spinAngle += this.spinVel;
+        this.spinVel *= Math.exp(-dt * 5.2);
+        if (!still && Math.abs(this.spinVel) < 0.0018) {
+          this.spinAngle += dt * 0.14;
+        }
+      }
+    } else {
+      this.dragging = false;
+      this.spinVel = 0;
+      this.spinAngle = damp(this.spinAngle, 0, 5, dt);
+    }
+    this.served.rotation.y = this.spinAngle;
+
+    if (this.garnishT >= 0) {
+      this.updateGarnish(dt);
+    }
 
     this.ambient(dt);
     this.placeCamera();
@@ -790,6 +841,7 @@ export class VitrineScene {
 
     if (pose.phase === 'done' && !this.serveEnded) {
       this.serveEnded = true;
+      this.triggerGarnish();
       this.options.onServeEnd?.();
     }
   }
@@ -861,7 +913,35 @@ export class VitrineScene {
 
   // ================================================================ picking
 
+  private readonly handlePointerDown = (event: PointerEvent) => {
+    if (this.step !== 'done' || event.button !== 0) return;
+    if (this.pickVessel(event)) return;
+    this.dragging = true;
+    this.dragMoved = false;
+    this.dragLastX = event.clientX;
+    this.spinVel = 0;
+    this.renderer.domElement.style.cursor = 'grabbing';
+  };
+
+  private readonly handlePointerUp = () => {
+    if (!this.dragging) return;
+    this.dragging = false;
+    this.renderer.domElement.style.cursor = this.step === 'done' ? 'grab' : '';
+  };
+
   private readonly handlePointerMove = (event: PointerEvent) => {
+    if (this.dragging && this.step === 'done') {
+      const dx = event.clientX - this.dragLastX;
+      this.dragLastX = event.clientX;
+      if (Math.abs(dx) > 1.5) this.dragMoved = true;
+      this.spinAngle += dx * 0.012;
+      this.spinVel = dx * 0.011;
+      if (!this.spunOnce && this.dragMoved) {
+        this.spunOnce = true;
+        this.options.onSpin?.();
+      }
+      return;
+    }
     const rect = this.renderer.domElement.getBoundingClientRect();
     if (rect.width > 0 && rect.height > 0 && !this.options.reducedMotion) {
       const nx = ((event.clientX - rect.left) / rect.width) * 2 - 1;
@@ -883,7 +963,7 @@ export class VitrineScene {
       this.setHoverVessel(vessel);
     }
     const canvas = this.renderer.domElement;
-    canvas.style.cursor = vessel ? 'pointer' : '';
+    canvas.style.cursor = vessel ? 'pointer' : this.step === 'done' ? 'grab' : '';
     canvas.dataset.tub = tub ? 'on' : '';
   };
 
@@ -902,6 +982,10 @@ export class VitrineScene {
   };
 
   private readonly handleClick = (event: MouseEvent) => {
+    if (this.dragMoved) {
+      this.dragMoved = false;
+      return;
+    }
     if (this.step === 'flavors') {
       const tub = this.pickTub(event);
       if (tub) {
@@ -1272,6 +1356,81 @@ export class VitrineScene {
     shadow.rotation.x = -Math.PI / 2;
     shadow.position.set(STATION_X, GLASS_TOP + 0.04, LEDGE_Z);
     this.scene.add(shadow);
+  }
+
+  /** Lightweight 32-particle pistachio & golden-crumb finishing shower over the completed gelato. */
+  private buildGarnish(): { points: THREE.Points; seed: Float32Array } {
+    const count = 32;
+    const positions = new Float32Array(count * 3);
+    const colors = new Float32Array(count * 3);
+    const seed = new Float32Array(count * 4);
+    const palette = [
+      new THREE.Color('#8fae56'), // toasted pistachio
+      new THREE.Color('#a8c468'), // bright pistachio
+      new THREE.Color('#d8a657'), // golden waffle crumb
+      new THREE.Color('#c28740'), // caramel crunch
+    ];
+    for (let i = 0; i < count; i++) {
+      const a = (i * 2.39996) % (Math.PI * 2);
+      const r = 0.04 + ((i * 37) % 100) / 100 * 0.24;
+      seed[i * 4] = Math.cos(a) * r;
+      seed[i * 4 + 1] = 0.12 + ((i * 53) % 100) / 100 * 0.26;
+      seed[i * 4 + 2] = Math.sin(a) * r;
+      seed[i * 4 + 3] = ((i * 29) % 100) / 100 * 0.35; // stagger delay
+      const col = palette[i % palette.length]!;
+      colors[i * 3] = col.r;
+      colors[i * 3 + 1] = col.g;
+      colors[i * 3 + 2] = col.b;
+    }
+    const geo = this.own(new THREE.BufferGeometry());
+    geo.setAttribute('position', new THREE.BufferAttribute(positions, 3));
+    geo.setAttribute('color', new THREE.BufferAttribute(colors, 3));
+    const mat = this.own(
+      new THREE.PointsMaterial({
+        size: 0.042,
+        vertexColors: true,
+        transparent: true,
+        opacity: 0,
+        depthWrite: false,
+      })
+    );
+    const points = new THREE.Points(geo, mat);
+    points.frustumCulled = false;
+    return { points, seed };
+  }
+
+  private triggerGarnish(): void {
+    if (this.options.reducedMotion || this.stack.length === 0) return;
+    const top = this.stackWorldPosition(this.stack.length - 1);
+    this.garnish.position.set(top.x, top.y + 0.16, top.z);
+    this.garnishT = 0;
+    this.garnish.visible = true;
+    this.updateGarnish(0);
+  }
+
+  private updateGarnish(dt: number): void {
+    this.garnishT += dt;
+    const duration = 1.45;
+    if (this.garnishT >= duration) {
+      this.garnishT = -1;
+      this.garnish.visible = false;
+      return;
+    }
+    const attr = this.garnish.geometry.getAttribute('position') as THREE.BufferAttribute;
+    const arr = attr.array as Float32Array;
+    const count = arr.length / 3;
+    for (let i = 0; i < count; i++) {
+      const delay = this.garnishSeed[i * 4 + 3]!;
+      const t = Math.max(0, (this.garnishT - delay) / (duration - delay));
+      arr[i * 3] = this.garnishSeed[i * 4]! * (1 + t * 0.35);
+      arr[i * 3 + 1] = this.garnishSeed[i * 4 + 1]! - t * t * 0.56;
+      arr[i * 3 + 2] = this.garnishSeed[i * 4 + 2]! * (1 + t * 0.35);
+    }
+    attr.needsUpdate = true;
+    const mat = this.garnish.material as THREE.PointsMaterial;
+    const fadeIn = Math.min(1, this.garnishT / 0.18);
+    const fadeOut = Math.max(0, 1 - Math.max(0, this.garnishT - 0.85) / 0.6);
+    mat.opacity = fadeIn * fadeOut * 0.92;
   }
 }
 

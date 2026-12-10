@@ -91,6 +91,7 @@ function useVitrine(
     readonly onTubPick: (id: string) => void;
     readonly onServeStep: (step: 'dip' | 'place', scoopIndex: number) => void;
     readonly onServeEnd: () => void;
+    readonly onSpin: () => void;
   },
 ) {
   const [scene, setScene] = useState<VitrineScene | null>(null);
@@ -119,6 +120,7 @@ function useVitrine(
           onTubPick: (id) => latest.current.onTubPick(id),
           onServeStep: (step, idx) => latest.current.onServeStep(step, idx),
           onServeEnd: () => latest.current.onServeEnd(),
+          onSpin: () => latest.current.onSpin(),
         });
         const fit = () => {
           const rect = canvas.parentElement?.getBoundingClientRect();
@@ -212,6 +214,7 @@ export function LabExperience() {
     placed: 0,
   });
   const [ticketNo, setTicketNo] = useState<number>(() => 42);
+  const [spun, setSpun] = useState(false);
   const tips = useTip();
 
   const option = VESSELS.find((v) => v.id === vessel) ?? VESSELS.find((v) => v.id === 'cone')!;
@@ -283,6 +286,7 @@ export function LabExperience() {
     onTubPick: toggleFlavor,
     onServeStep: handleServeStep,
     onServeEnd: finishServe,
+    onSpin: () => setSpun(true),
   });
 
   const flat = !webgl || failed;
@@ -352,6 +356,7 @@ export function LabExperience() {
   const goToStep = useCallback(
     (target: 'vessel' | 'flavors') => {
       setCard('idle');
+      setSpun(false);
       tips.hide();
       setHovered(null);
       setHoverVessel(null);
@@ -487,6 +492,11 @@ export function LabExperience() {
               <div className="lab-xp-loading" role="status">
                 Abrindo o balcão do Batel…
               </div>
+            ) : null}
+            {step === 'done' && !reducedMotion ? (
+              <p className={`lab-xp-hint ${spun ? 'is-gone' : ''}`.trim()} aria-hidden="true">
+                Arraste para girar o gelato
+              </p>
             ) : null}
           </>
         )}

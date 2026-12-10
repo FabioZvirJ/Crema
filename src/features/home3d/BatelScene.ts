@@ -115,9 +115,9 @@ export class BatelScene {
 
     // the Lab's lighting rule: a near-neutral key and a slightly cool fill, so the warmth comes from
     // the lamps and the materials, not from orange light over orange walls
-    // a late-afternoon sun, lower, so it rakes the relief of the facade and casts long soft shadows
-    this.key = new THREE.DirectionalLight(0xfff4ea, 2.35);
-    this.key.position.set(-12, 11, 12);
+    // a warmer late-afternoon sun, lower, so it rakes the mycelium relief and casts sculptural shadows
+    this.key = new THREE.DirectionalLight(0xffebd6, 2.55);
+    this.key.position.set(-13, 8.8, 11.5);
     this.key.target.position.set(0, 1.5, -3);
     this.key.castShadow = true;
     const shadowSize = options.lowPower ? 1024 : 2048;
@@ -133,9 +133,9 @@ export class BatelScene {
     // a soft penumbra: a real sun through a city's haze, not a spotlight on a toy
     this.key.shadow.radius = 4;
     this.key.shadow.normalBias = 0.04;
-    this.fill = new THREE.DirectionalLight(0xe2e8ff, 0.65);
+    this.fill = new THREE.DirectionalLight(0xdce6ff, 0.58);
     this.fill.position.set(10, 6, 8);
-    this.hemi = new THREE.HemisphereLight(ROOM_LIGHT.hemiSky, ROOM_LIGHT.hemiGround, 0.38);
+    this.hemi = new THREE.HemisphereLight(ROOM_LIGHT.hemiSky, ROOM_LIGHT.hemiGround, 0.36);
     this.scene.add(this.key, this.key.target, this.fill, this.hemi);
 
     this.house = buildHouse({
