@@ -461,7 +461,7 @@
 }
 
 /* =========================================================================
-   Opening: the awning rolls up over the hero on the first visit of a session
+   Opening: the awning stays down while the page prepares (Opening.tsx, warmup.ts), then rolls up
    ========================================================================= */
 .opening {
   --awning-scallop: 3.2rem;
@@ -480,7 +480,10 @@
     var(--ochre-light) 0 var(--awning-scallop),
     color-mix(in oklch, var(--ochre-light) 84%, var(--ochre)) var(--awning-scallop) calc(var(--awning-scallop) * 2)
   );
-  animation: opening-roll 1050ms cubic-bezier(0.7, 0, 0.2, 1) 520ms both;
+}
+
+.opening.is-lifting {
+  animation: opening-roll 1050ms cubic-bezier(0.7, 0, 0.2, 1) both;
 }
 
 /* the scalloped valance at the bottom edge of the awning */
@@ -532,23 +535,37 @@
   }
 }
 
-/* skipped (a click, a key, the wheel): the awning fades where it is (the roll, kept first in the
-   list under the same name, carries on instead of restarting) */
-.opening.is-skipped {
-  animation:
-    opening-roll 1050ms cubic-bezier(0.7, 0, 0.2, 1) 520ms both,
-    opening-skip 240ms ease-out both;
+/* how far the preparation has come: a thin rule under the line, like a fuse */
+.opening-progress {
+  display: block;
+  inline-size: min(14rem, 50vw);
+  block-size: 2px;
+  margin-block-start: var(--space-2);
+  overflow: hidden;
+  border-radius: 1px;
+  background: color-mix(in oklch, var(--ochre-ink) 14%, transparent);
 }
 
-@keyframes opening-skip {
-  to {
-    opacity: 0;
-  }
+.opening-progress-fill {
+  display: block;
+  block-size: 100%;
+  background: var(--accent-terracotta);
+  transform-origin: 0 50%;
+  transition: transform 360ms var(--ease-gelato);
 }
 
-/* the hero title rises once the awning is up */
+.opening.is-lifting .opening-progress {
+  opacity: 0;
+  transition: opacity 200ms ease-out;
+}
+
+/* the hero title waits, still, under the awning, and rises as it rolls away */
 .has-opening .journey .display-title--reveal-load .display-line-inner {
-  animation-delay: calc(1150ms + var(--line-index, 0) * 110ms);
+  animation-play-state: paused;
+}
+
+.opening-lift .journey .display-title--reveal-load .display-line-inner {
+  animation-delay: calc(450ms + var(--line-index, 0) * 110ms);
 }
 
 /* the sound switch in the bar is just the equalizer: the label stays for the screen reader */

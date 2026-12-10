@@ -17,7 +17,8 @@ function assetUrl(relativePath: string): string {
 export function loadSalonHDRI(
   renderer: THREE.WebGLRenderer,
   onReady: (envMap: THREE.Texture) => void,
-  path = 'env/salon.hdr'
+  path = 'env/salon.hdr',
+  onFail?: () => void
 ): () => void {
   let cancelled = false;
   const loader = new HDRLoader();
@@ -38,6 +39,7 @@ export function loadSalonHDRI(
     undefined,
     () => {
       // Silent fallback: procedural studio environment remains active.
+      if (!cancelled) onFail?.();
     }
   );
   return () => {

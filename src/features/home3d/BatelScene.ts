@@ -72,6 +72,10 @@ export class BatelScene {
   private wasIdle = false;
   /** When the page last told the scene something (scroll, finale, pointer). */
   private lastInput = 0;
+  private hdriSettled = false;
+  private lastTextureAt = 0;
+  /** From when the frame rate is judged: not while the scene is still loading and compiling. */
+  private judgeFrom = Number.POSITIVE_INFINITY;
 
   constructor(canvas: HTMLCanvasElement, options: BatelOptions) {
     this.options = options;
@@ -90,12 +94,20 @@ export class BatelScene {
 
     this.scene.environment = createStudioEnvironment(this.renderer);
     this.scene.environmentIntensity = 0.5;
-    this.cancelHdri = loadSalonHDRI(this.renderer, (envMap) => {
-      const prev = this.scene.environment;
-      this.scene.environment = envMap;
-      prev?.dispose();
-      if (!this.running) this.render();
-    });
+    this.cancelHdri = loadSalonHDRI(
+      this.renderer,
+      (envMap) => {
+        const prev = this.scene.environment;
+        this.scene.environment = envMap;
+        prev?.dispose();
+        this.hdriSettled = true;
+        if (!this.running) this.render();
+      },
+      undefined,
+      () => {
+        this.hdriSettled = true;
+      }
+    );
     this.background.copy(DAY_SKY);
     this.scene.background = this.background;
     this.scene.fog = new THREE.Fog(DAY_SKY.clone(), 40, 95);
@@ -129,6 +141,7 @@ export class BatelScene {
       flavorIds: options.flavorIds,
       lowPower: options.lowPower,
       onTexture: () => {
+        this.lastTextureAt = performance.now();
         if (!this.running) this.render();
       },
     });
@@ -240,6 +253,45 @@ export class BatelScene {
     this.draw();
   }
 
+  /**
+   * Resolves once the house is fully prepared: the environment and the textures loaded, every
+   * texture on the GPU and every material compiled (in parallel where the browser allows), so the
+   * walk never stops to build something the first time it comes into view.
+   */
+  async whenReady(maxWaitMs = 6000): Promise<void> {
+    const started = performance.now();
+    await new Promise<void>((resolve) => {
+      const check = () => {
+        const now = performance.now();
+        const quiet = now - Math.max(this.lastTextureAt, started) > 350;
+        if ((this.hdriSettled && quiet) || now - started > maxWaitMs) resolve();
+        else window.setTimeout(check, 100);
+      };
+      check();
+    });
+    const seen = new Set<THREE.Texture>();
+    this.scene.traverse((object) => {
+      const material = (object as THREE.Mesh).material as THREE.Material | THREE.Material[] | undefined;
+      if (!material) return;
+      for (const m of Array.isArray(material) ? material : [material]) {
+        for (const value of Object.values(m)) {
+          if (value instanceof THREE.Texture && !seen.has(value)) {
+            seen.add(value);
+            this.renderer.initTexture(value);
+          }
+        }
+      }
+    });
+    try {
+      await this.renderer.compileAsync(this.scene, this.camera);
+    } catch {
+      // compiled on first use instead
+    }
+    // one full frame through the post chain compiles its passes too
+    this.render();
+    this.judgeFrom = performance.now() + 1200;
+  }
+
   /** Render cost, for the budget checks (dev bench). */
   stats(): { calls: number; triangles: number; geometries: number; textures: number } {
     const { render, memory } = this.renderer.info;
@@ -306,7 +358,7 @@ export class BatelScene {
     const raw = (now - this.lastFrame) / 1000;
     this.lastFrame = now;
     // a resting frame is long on purpose: it says nothing about what the machine can do
-    if (!idle && !this.wasIdle) this.budget.sample(raw);
+    if (!idle && !this.wasIdle && now > this.judgeFrom) this.budget.sample(raw);
     this.wasIdle = idle;
     this.update(clamp(raw, 0, 0.05));
     this.draw();

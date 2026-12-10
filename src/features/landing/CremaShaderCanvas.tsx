@@ -1,3 +1,4 @@
+import { holdOpening, isWarming } from '@/app/warmup';
 import { useEffect, useRef, useState } from 'react';
 import { usePrefersReducedMotion } from './hooks';
 import { cropOf, parsePosition } from './cremaShader';
@@ -117,12 +118,19 @@ export function CremaShaderCanvas({
     let idle = 0;
     let poll = 0;
     let teardown: (() => void) | undefined;
-    const hasIdle = typeof window.requestIdleCallback === 'function';
+    // behind the opening awning it is built at once and holds the awning until the first photo is up
+    const warming = isWarming();
+    const hasIdle = !warming && typeof window.requestIdleCallback === 'function';
+    let settle: () => void = () => undefined;
+    holdOpening(new Promise<void>((resolve) => (settle = resolve)));
 
     const begin = () => {
       if (stopped) return;
       const gl = canvas.getContext('webgl', { antialias: false, alpha: false, powerPreference: 'low-power' });
-      if (!gl) return;
+      if (!gl) {
+        settle();
+        return;
+      }
       const compile = (type: number, source: string) => {
         const shader = gl.createShader(type)!;
         gl.shaderSource(shader, source);
@@ -142,14 +150,16 @@ export function CremaShaderCanvas({
           return;
         }
         teardown = setup(gl, program, canvas, host);
+        if (!teardown) settle();
       };
       whenLinked();
     };
     if (hasIdle) idle = window.requestIdleCallback(begin, { timeout: 1200 });
-    else idle = window.setTimeout(begin, 120);
+    else idle = window.setTimeout(begin, warming ? 0 : 120);
 
     return () => {
       stopped = true;
+      settle();
       if (hasIdle) window.cancelIdleCallback(idle);
       else window.clearTimeout(idle);
       cancelAnimationFrame(poll);
@@ -295,7 +305,11 @@ export function CremaShaderCanvas({
             mix = 1;
             resize();
             setReady(true);
+            settle();
           }
+        };
+        image.onerror = () => {
+          if (index === to) settle();
         };
         image.src = photo.src;
       });

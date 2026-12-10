@@ -1,4 +1,5 @@
 import { useEffect, useRef } from 'react';
+import { holdOpening, isWarming } from '@/app/warmup';
 import { coverContentBox, textureTransform } from './photoRippleMath';
 
 /*
@@ -330,6 +331,20 @@ function rippleDetach(host: HTMLElement) {
   }
 }
 
+/** Behind the opening: the shared context is made and the photo is already on the GPU at first hover. */
+async function prewarm(img: HTMLImageElement): Promise<void> {
+  img.loading = 'eager';
+  try {
+    if (typeof img.decode === 'function') await img.decode();
+    else if (!img.complete) await new Promise((resolve) => img.addEventListener('load', resolve, { once: true }));
+  } catch {
+    return;
+  }
+  if (!img.complete || img.naturalWidth === 0) return;
+  const target = getEngine();
+  if (target && !target.lost) textureFor(target, img);
+}
+
 /**
  * Put it inside a `position: relative; overflow: hidden` photo box, after its <img>. Mouse and
  * pen only (touch is ignored per event, so touch laptops still get it), nothing under reduced motion.
@@ -342,6 +357,7 @@ export function PhotoRipple() {
     const img = host?.querySelector('img');
     if (!host || !img || typeof window.matchMedia !== 'function') return;
     if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+    if (isWarming()) holdOpening(prewarm(img));
 
     const onMove = (event: globalThis.PointerEvent) => {
       if (event.pointerType === 'touch') return;

@@ -1,77 +1,124 @@
 import { useEffect, useState } from 'react';
+import { beginWarmup, finishWarmup, holdOpening, onWarmupProgress } from '@/app/warmup';
+import { preloadLab } from '@/features/lab/experience/loadLab';
 
-const SEEN_KEY = 'crema:opened';
-/** The awning opens on a first visit, and again only after a month away. */
-const REMEMBER_MS = 30 * 24 * 60 * 60 * 1000;
-
-function seenRecently(): boolean {
-  try {
-    const at = Number(window.localStorage.getItem(SEEN_KEY));
-    return Number.isFinite(at) && at > 0 && Date.now() - at < REMEMBER_MS;
-  } catch {
-    // storage blocked: just show it
-    return false;
-  }
-}
+/** The name has time to be read, even when everything is already cached. */
+const MIN_MS = 1200;
+/** Never longer than this, whatever is still loading (a slow network, a stuck image). */
+const CAP_MS = 10000;
+/** Once per page load: coming back to the home from the Lab does not lower it again. */
+let shownThisLoad = false;
 
 function shouldOpen(): boolean {
-  if (typeof window === 'undefined') return false;
-  if (seenRecently()) return false;
+  if (typeof window === 'undefined' || shownThisLoad) return false;
   return !(
     typeof window.matchMedia === 'function' && window.matchMedia('(prefers-reduced-motion: reduce)').matches
   );
 }
 
-/** Anything that says "let me in": a click, a key, the wheel or a touch. */
-const SKIP_EVENTS = ['pointerdown', 'keydown', 'wheel', 'touchstart'] as const;
+/** The photo downloaded and decoded (or given up on): `decode()` where there is one, else `load`. */
+function whenDecoded(img: HTMLImageElement): Promise<unknown> {
+  if (typeof img.decode === 'function') return img.decode();
+  if (img.complete) return Promise.resolve();
+  return new Promise((resolve) => {
+    img.addEventListener('load', resolve, { once: true });
+    img.addEventListener('error', resolve, { once: true });
+  });
+}
+
+const SCROLL_KEYS = new Set([' ', 'PageDown', 'PageUp', 'ArrowDown', 'ArrowUp', 'Home', 'End']);
 
 /**
- * The house opens: on a first visit the ochre awning covers the screen with the name of the house,
- * then rolls up and the hero rises from under it. About a second and a half, and any click, key or
- * scroll lifts it at once.
+ * The house opens: the ochre awning covers the screen with the name of the house while the page
+ * prepares everything heavy behind it (the 3D house, its shaders and textures, the Montagem
+ * shader, every photograph, the Lab's code; see `warmup.ts`), then rolls up and the hero rises
+ * from under it. Longer than a plain splash, so that nothing stutters afterwards.
  */
 export function Opening() {
-  const [open, setOpen] = useState(shouldOpen);
-  const [skipped, setSkipped] = useState(false);
+  const [open] = useState(() => {
+    const show = shouldOpen();
+    if (show) {
+      shownThisLoad = true;
+      beginWarmup();
+    }
+    return show;
+  });
+  const [phase, setPhase] = useState<'loading' | 'lifting' | 'gone'>(open ? 'loading' : 'gone');
+  const [progress, setProgress] = useState(0);
 
   useEffect(() => {
     if (!open) return;
     const root = document.documentElement;
     root.classList.add('has-opening');
-    try {
-      window.localStorage.setItem(SEEN_KEY, String(Date.now()));
-    } catch {
-      // ignore
-    }
-    const skip = () => {
-      setSkipped(true);
-      // the title no longer waits for the awning (it rises on its own timing, already under way)
-      root.classList.remove('has-opening');
+
+    // the page does not scroll away under the awning
+    const block = (event: Event) => {
+      if (event.cancelable) event.preventDefault();
     };
-    for (const type of SKIP_EVENTS) window.addEventListener(type, skip, { once: true, passive: true });
-    // never let the curtain stay down, even if the animation event is lost
-    // (the class stays: removing it would re-time the hero title halfway through its rise)
-    const timer = window.setTimeout(() => setOpen(false), 2200);
+    const blockKeys = (event: KeyboardEvent) => {
+      if (SCROLL_KEYS.has(event.key) && event.cancelable) event.preventDefault();
+    };
+    window.addEventListener('wheel', block, { passive: false });
+    window.addEventListener('touchmove', block, { passive: false });
+    window.addEventListener('keydown', blockKeys);
+    const unblock = () => {
+      window.removeEventListener('wheel', block);
+      window.removeEventListener('touchmove', block);
+      window.removeEventListener('keydown', blockKeys);
+    };
+
+    // the type, every photograph on the page (decoded, not just downloaded) and the Lab's code
+    if (document.fonts?.ready) holdOpening(document.fonts.ready);
+    for (const img of document.querySelectorAll<HTMLImageElement>('main img')) {
+      img.loading = 'eager';
+      holdOpening(whenDecoded(img));
+    }
+    holdOpening(preloadLab());
+
+    const stopProgress = onWarmupProgress(setProgress);
+    let cancelled = false;
+    const minimum = new Promise((resolve) => window.setTimeout(resolve, MIN_MS));
+    void Promise.all([finishWarmup(CAP_MS), minimum]).then(() => {
+      if (cancelled) return;
+      setProgress(1);
+      unblock();
+      // the hero title, held still under the awning, rises as it rolls away
+      root.classList.remove('has-opening');
+      root.classList.add('opening-lift');
+      setPhase('lifting');
+    });
+
     return () => {
-      window.clearTimeout(timer);
-      for (const type of SKIP_EVENTS) window.removeEventListener(type, skip);
+      cancelled = true;
+      unblock();
+      stopProgress();
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps -- runs once, for the first render
   }, []);
 
-  if (!open) return null;
+  useEffect(() => {
+    if (phase !== 'lifting') return;
+    // never let the awning stay, even if the animation event is lost
+    const timer = window.setTimeout(() => setPhase('gone'), 1600);
+    return () => window.clearTimeout(timer);
+  }, [phase]);
+
+  if (phase === 'gone') return null;
   return (
     <div
-      className={`opening ${skipped ? 'is-skipped' : ''}`.trim()}
+      className={`opening ${phase === 'lifting' ? 'is-lifting' : ''}`.trim()}
       aria-hidden="true"
       onAnimationEnd={(event) => {
-        if (event.target === event.currentTarget) setOpen(false);
+        if (event.target === event.currentTarget && phase === 'lifting') setPhase('gone');
       }}
     >
       <p className="opening-word">
         crema <em>lab</em>
       </p>
       <p className="opening-line">gelato · café · experiências</p>
+      <span className="opening-progress">
+        <span className="opening-progress-fill" style={{ transform: `scaleX(${progress.toFixed(3)})` }} />
+      </span>
     </div>
   );
 }

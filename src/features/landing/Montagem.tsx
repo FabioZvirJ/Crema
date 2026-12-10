@@ -1,3 +1,4 @@
+import { isWarming } from '@/app/warmup';
 import { useRef, useState } from 'react';
 import { CremaShaderCanvas, type CremaPhoto } from './CremaShaderCanvas';
 import { ArrowRight, Plus } from 'lucide-react';
@@ -48,6 +49,8 @@ export function Montagem({ onSelectFlavor }: { readonly onSelectFlavor: (flavor:
   const count = STORY_ACTS.length;
   const inView = useNearViewport(sectionRef, '-14% 0px');
   const near = useNearViewport(sectionRef, '60% 0px');
+  // during the opening's warm-up the shader is prepared right away, not on the way down
+  const [early] = useState(isWarming);
 
   useScrollProgress(sectionRef, (p) => {
     // the scroll runs HOLD chapters longer than the story: the last chapter is held on screen
@@ -161,7 +164,7 @@ export function Montagem({ onSelectFlavor }: { readonly onSelectFlavor: (flavor:
                   />
                 ) : null
               )}
-              {near && SHADER_PHOTOS.length === count ? (
+              {(near || early) && SHADER_PHOTOS.length === count ? (
                 <CremaShaderCanvas photos={SHADER_PHOTOS} active={active} />
               ) : null}
               {isFinalAct ? (

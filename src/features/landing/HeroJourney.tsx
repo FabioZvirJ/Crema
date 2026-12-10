@@ -1,3 +1,4 @@
+import { holdOpening, isWarming } from '@/app/warmup';
 import { useEffect, useRef, useState, type PointerEvent } from 'react';
 import { ArrowRight } from 'lucide-react';
 import { AppLink, useRouter } from '@/app/router';
@@ -227,6 +228,13 @@ export function HeroJourney() {
     let visible: IntersectionObserver | null = null;
     let onLost: (() => void) | null = null;
 
+    // behind the opening awning the house is built at once and holds the awning until it is fully
+    // prepared; otherwise (a later visit to the home within the page) it waits for an idle moment
+    const warming = isWarming();
+    let settle: () => void = () => undefined;
+    let startLater = 0;
+    holdOpening(new Promise<void>((resolve) => (settle = resolve)));
+
     const boot = () => {
       import('@/features/home3d/BatelScene')
         .then(({ BatelScene: Scene }) => {
@@ -239,6 +247,7 @@ export function HeroJourney() {
               lowPower: phone,
             });
           } catch {
+            settle();
             return; // the poster stays
           }
           sceneRef.current = scene;
@@ -262,19 +271,40 @@ export function HeroJourney() {
           scene.setProgress(progressRef.current, true);
           scene.setFinale(finaleRef.current);
           scene.setCopySide(sideRef.current);
-          scene.start();
           setLive(true);
+          // under the awning nobody sees the loop: the GPU goes to compiling and uploading first, and
+          // the walk starts once everything is ready (or when the awning gives up waiting)
+          const begin = () => {
+            if (!cancelled) scene?.start();
+          };
+          if (warming) {
+            startLater = window.setTimeout(begin, 10000);
+          } else {
+            begin();
+          }
+          void scene.whenReady().then(
+            () => {
+              begin();
+              settle();
+            },
+            () => {
+              begin();
+              settle();
+            },
+          );
         })
-        .catch(() => undefined);
+        .catch(settle);
     };
 
     let handle = 0;
-    const useIdle = 'requestIdleCallback' in window;
+    const useIdle = !warming && 'requestIdleCallback' in window;
     if (useIdle) handle = window.requestIdleCallback(boot, { timeout: 2000 });
-    else handle = window.setTimeout(boot, 600);
+    else handle = window.setTimeout(boot, warming ? 0 : 600);
 
     return () => {
       cancelled = true;
+      settle();
+      window.clearTimeout(startLater);
       if (useIdle) window.cancelIdleCallback(handle);
       else window.clearTimeout(handle);
       resize?.disconnect();
