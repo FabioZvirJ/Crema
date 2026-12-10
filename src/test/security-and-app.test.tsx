@@ -120,6 +120,19 @@ describe('Crema Lab — Security Hardening Suite', () => {
     });
     expect(validHuman.valid).toBe(true);
     expect(validHuman.sanitizedData?.name).toBe('Maria Clara');
+
+    // the talk goes on WhatsApp: e-mail and phone may stay empty, but not be wrong
+    const onlyWhatsapp = validateContactForm({
+      category: 'fale-com-o-lab',
+      name: 'Maria Clara',
+      email: '',
+      phone: '',
+      eventDetails: '',
+      message: 'Vocês fazem gelato sem lactose?',
+      websiteHoneypot: '',
+    });
+    expect(onlyWhatsapp.valid).toBe(true);
+    expect(validateContactForm({ ...onlyWhatsapp.sanitizedData!, email: 'maria@', websiteHoneypot: '' }).valid).toBe(false);
   });
 });
 
@@ -360,9 +373,10 @@ describe('Crema Lab — Single-Page Application Integration', () => {
     ).toContain('sabores autorais da Crema Lab');
     expect(
       document.head.querySelector('meta[property="og:url"]')?.getAttribute('content')
-    ).toBe('https://cremalab.com.br/sabores');
+    ).toBe('https://cremalab.com.br/');
+    // a section of the one page: the home stays the original
     expect(document.head.querySelector('link[rel="canonical"]')?.getAttribute('href')).toBe(
-      'https://cremalab.com.br/sabores'
+      'https://cremalab.com.br/'
     );
   });
 });

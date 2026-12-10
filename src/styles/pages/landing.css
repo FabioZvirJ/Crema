@@ -26,7 +26,6 @@
   pointer-events: none;
 }
 
-.eyebrow-mark,
 .hero-eyebrow,
 .montagem-eyebrow,
 .names-eyebrow,
@@ -38,7 +37,6 @@
   text-transform: uppercase;
   color: var(--accent-terracotta);
 }
-
 
 /* the header is tight below very wide screens: the tagline gives way, the buttons never wrap */
 .header-cta {
@@ -55,7 +53,6 @@
 .site-header .header-inner {
   max-inline-size: 84rem;
 }
-
 
 /* ===================================================================== */
 /* Hero — Editorial Poster + Real Batel Arch Photography                   */
@@ -1641,10 +1638,6 @@ button.names-name:focus-visible {
     block-size: 3.4rem;
   }
 
-  .ribbon--a {
-    inset-block-end: 2.8rem;
-  }
-
   .sobre-grid {
     grid-template-columns: minmax(0, 1fr);
     grid-template-areas:
@@ -1772,13 +1765,6 @@ button.names-name:focus-visible {
   scroll-snap-stop: normal;
   background: var(--bg-terracotta);
   color: var(--text-on-dark);
-}
-
-.lab-door-awning {
-  block-size: 3rem;
-  z-index: 2;
-  border-block-start: 3px solid var(--bg-burgundy);
-  box-shadow: 0 8px 18px oklch(14% 0.04 24 / 0.24);
 }
 
 /* words and door share the width: the arch is the subject, not an ornament in a corner */

@@ -228,6 +228,11 @@
   color: var(--text-primary);
 }
 
+.contact-label-optional {
+  font-weight: 400;
+  color: var(--text-secondary);
+}
+
 .contact-input,
 .contact-textarea {
   inline-size: 100%;

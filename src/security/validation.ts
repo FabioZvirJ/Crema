@@ -102,11 +102,13 @@ export function validateContactForm(
     errors.name = 'Informe seu nome completo (mínimo de 2 caracteres).';
   }
 
-  if (!isValidEmail(email)) {
+  // the conversation happens on WhatsApp, which already carries the number: both are optional,
+  // but when given they must be real
+  if (email && !isValidEmail(email)) {
     errors.email = 'Informe um endereço de e-mail válido.';
   }
 
-  if (!isValidPhone(phone)) {
+  if (phone && !isValidPhone(phone)) {
     errors.phone = 'Informe um telefone ou WhatsApp válido com DDD.';
   }
 

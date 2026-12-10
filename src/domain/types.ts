@@ -50,6 +50,6 @@ export interface LocationUnit {
   readonly imagePosition?: string;
   readonly tags: ReadonlyArray<UnitFeatureTag>;
   readonly mapsUrl: string;
-  readonly mapPinCode: 'B' | 'C' | 'M';
+  readonly mapPinCode: 'B' | 'P' | 'M';
   readonly coords: { readonly lat: number; readonly lng: number };
 }

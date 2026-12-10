@@ -25,6 +25,14 @@ export const DRAFT_ROBOTS = 'noindex, follow';
 
 export const DEFAULT_SITE_URL = 'https://cremalab.com.br';
 
+/**
+ * The site is one page plus the Lab: /sobre, /sabores and the other section routes only scroll the
+ * home, so they all name the home as the original (two URLs, not seven copies of one page).
+ */
+export function canonicalPathFor(route: SeoAppRoute): '/' | '/lab' {
+  return route === '/lab' ? '/lab' : '/';
+}
+
 export const ROUTE_SEO: Readonly<Record<SeoAppRoute, RouteSeoMetadata>> = Object.freeze({
   '/': {
     title: 'crema lab | Gelato Artesanal, Café & Experiências em Curitiba',
@@ -49,12 +57,12 @@ export const ROUTE_SEO: Readonly<Record<SeoAppRoute, RouteSeoMetadata>> = Object
   '/lab': {
     title: 'Laboratório de Criação de Gelato | crema lab Curitiba',
     description:
-      'Monte seu gelato personalizado no Laboratório Crema Lab: escolha casquinha artesanal ou copinho, combine até 3 sabores e gere sua fórmula de bancada.',
+      'Monte seu gelato no balcão 3D da Crema Lab: escolha o potinho ou a casquinha, pegue os sabores nas cubas da vitrine e peça pelo WhatsApp.',
     keywords:
       'montar gelato curitiba, laboratorio de gelato, casquinha artesanal curitiba, crema lab experiencia',
     ogTitle: 'Laboratório de Criação | crema lab',
     ogDescription:
-      'Combine bases, camadas de gelato artesanal e finalizações na bancada interativa da Crema Lab.',
+      'Escolha o potinho ou a casquinha e os sabores direto das cubas, no balcão 3D da Crema Lab.',
   },
   '/unidades': {
     title: 'Nossas Lojas em Curitiba | Batel, Barigui e Mueller — crema lab',
@@ -84,7 +92,7 @@ export const ROUTE_SEO: Readonly<Record<SeoAppRoute, RouteSeoMetadata>> = Object
       'harlen brandao crema lab, historia crema lab, gelateria artesanal curitiba, mestre gelatiere curitiba',
     ogTitle: 'Sobre a crema lab — História & Filosofia',
     ogDescription:
-      'Da formação italiana em Bolonha e Carpigiani às lojas de Curitiba: conheça a filosofia artesanal da Crema Lab.',
+      'Da formação em San Marino e Brescia às casas de Curitiba: conheça a filosofia artesanal da Crema Lab.',
   },
   '/collabs': {
     title: 'Encontros: crema lab & Catherine Fine Teas | crema lab Curitiba',

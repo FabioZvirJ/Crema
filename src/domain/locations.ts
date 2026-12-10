@@ -34,7 +34,7 @@ export const CURITIBA_UNITS: ReadonlyArray<LocationUnit> = Object.freeze([
     ],
     mapsUrl:
       'https://www.google.com/maps/search/?api=1&query=ParkShoppingBarigui+Curitiba+PR',
-    mapPinCode: 'C',
+    mapPinCode: 'P',
     coords: { lat: -25.4361, lng: -49.3166 },
   },
   {

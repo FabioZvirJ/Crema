@@ -9,9 +9,20 @@ import {
   DEFAULT_ROBOTS,
   DEFAULT_SITE_URL,
   ROUTE_SEO,
+  canonicalPathFor,
   type RouteSeoMetadata,
   type SeoAppRoute,
 } from './src/config/routeSeoData.ts';
+
+/**
+ * Same split as vercel.json: the hashed build output (/_app/) is immutable; the public photos,
+ * textures and light map keep their names when they are replaced, so they are kept a day only.
+ */
+function cachePolicyFor(url: string): string {
+  if (url.startsWith('/_app/')) return 'public, max-age=31536000, immutable';
+  if (/^\/(assets|textures|env)\//.test(url)) return 'public, max-age=86400, stale-while-revalidate=604800';
+  return 'public, max-age=0, must-revalidate';
+}
 
 /**
  * Staff-level HTTP Security Headers plugin for Vite dev and preview servers.
@@ -43,12 +54,7 @@ function securityHeadersPlugin(): Plugin {
       }
       if (withCachePolicy) {
         const url = req.url ?? '/';
-        res.setHeader(
-          'Cache-Control',
-          url.startsWith('/assets/')
-            ? 'public, max-age=31536000, immutable'
-            : 'public, max-age=0, must-revalidate'
-        );
+        res.setHeader('Cache-Control', cachePolicyFor(url));
       }
       next();
     };
@@ -193,7 +199,7 @@ function injectRouteMetadata(
   meta: RouteSeoMetadata,
   siteUrl: string
 ): string {
-  const canonicalUrl = route === '/' ? `${siteUrl}/` : `${siteUrl}${route}`;
+  const canonicalUrl = `${siteUrl}${canonicalPathFor(route)}`;
   let out = html.replace(/<title>[\s\S]*?<\/title>/i, `<title>${escapeHtmlAttr(meta.title)}</title>`);
   out = out.replace(
     /(<link\s+[^>]*rel="canonical"[^>]*\bhref=")[^"]*("[^>]*>)/i,
@@ -261,6 +267,8 @@ export default defineConfig({
   },
   build: {
     target: 'es2022',
+    // hashed bundles live apart from public/assets (photos with fixed names), so only they are immutable
+    assetsDir: '_app',
     sourcemap: false, // Prevent source code leakage in production bundles
     // three.js lives in its own lazy chunk (GelatoScene), only fetched on /lab.
     chunkSizeWarningLimit: 650,

@@ -183,7 +183,7 @@ export function Montagem({ onSelectFlavor }: { readonly onSelectFlavor: (flavor:
                 </div>
               ) : null}
             </div>
-            <figcaption className="montagem-ticket" aria-live="polite">
+            <figcaption className="montagem-ticket">
               <span className="montagem-ticket-count">
                 {String(act.number).padStart(2, '0')}
                 <small>/{String(count).padStart(2, '0')}</small>

@@ -3,7 +3,7 @@ import { AppLink } from '@/app/router';
 import { BRAND_CONFIG } from '@/config/brand';
 import { buildSafeWhatsAppUrl } from '@/security/safeUrl';
 import { SafeExternalLink } from '@/components/ui/SafeExternalLink';
-import { InstagramIcon, TikTokIcon } from '@/components/visuals/BotanicalVectors';
+import { InstagramIcon, TikTokIcon } from '@/components/visuals/SocialIcons';
 import { CremaWordmark } from '@/components/visuals/BrandLogo';
 import { CURITIBA_UNITS } from '@/domain/locations';
 

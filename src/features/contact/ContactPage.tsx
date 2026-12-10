@@ -17,7 +17,7 @@ import {
 import { rateLimiter } from '@/security/rateLimiter';
 import { buildSafeWhatsAppUrl } from '@/security/safeUrl';
 import { SafeExternalLink } from '@/components/ui/SafeExternalLink';
-import { InstagramIcon } from '@/components/visuals/BotanicalVectors';
+import { InstagramIcon } from '@/components/visuals/SocialIcons';
 
 const INQUIRY_TABS: ReadonlyArray<{
   readonly id: InquiryCategory;
@@ -28,7 +28,24 @@ const INQUIRY_TABS: ReadonlyArray<{
   { id: 'fale-com-o-lab', label: 'Fale com o Lab' },
 ]);
 
-/** The contact block: the channels on one side, the form that prepares a WhatsApp message on the other. */
+/** The message the form writes, ready in WhatsApp: the subject by its name, empty fields left out. */
+function buildOrderMessageUrl(payload: ContactFormPayload): string {
+  const subject = INQUIRY_TABS.find((tab) => tab.id === payload.category)?.label ?? payload.category;
+  return buildSafeWhatsAppUrl(
+    [
+      `Olá, Crema Lab! Vim pelo site. Assunto: ${subject}.`,
+      `• Nome: ${payload.name}`,
+      payload.email ? `• E-mail: ${payload.email}` : '',
+      payload.phone ? `• Telefone: ${payload.phone}` : '',
+      payload.eventDetails ? `• Evento: ${payload.eventDetails}` : '',
+      `• Mensagem: ${payload.message}`,
+    ]
+      .filter(Boolean)
+      .join('\n')
+  );
+}
+
+/** The contact block: the channels on one side, the form that writes a WhatsApp message on the other. */
 export function ContactPage() {
   const [category, setCategory] = useState<InquiryCategory>('eventos-casamentos');
   const [name, setName] = useState('');
@@ -74,6 +91,9 @@ export function ContactPage() {
 
     setErrors({});
     setSubmittedPayload(validation.sanitizedData);
+    // one step: the message opens in WhatsApp right away (the banner keeps a link in case a
+    // pop-up blocker stops it; with noopener, window.open cannot tell us)
+    window.open(buildOrderMessageUrl(validation.sanitizedData), '_blank', 'noopener,noreferrer');
     setName('');
     setEmail('');
     setPhone('');
@@ -86,21 +106,7 @@ export function ContactPage() {
   );
 
   const submittedWhatsappHref = submittedPayload
-    ? buildSafeWhatsAppUrl(
-        [
-          `Olá, Crema Lab! Enviei uma solicitação pelo site:`,
-          `• Categoria: ${submittedPayload.category}`,
-          `• Nome: ${submittedPayload.name}`,
-          `• E-mail: ${submittedPayload.email}`,
-          `• Telefone: ${submittedPayload.phone}`,
-          submittedPayload.eventDetails
-            ? `• Evento: ${submittedPayload.eventDetails}`
-            : '',
-          `• Mensagem: ${submittedPayload.message}`,
-        ]
-          .filter(Boolean)
-          .join('\n')
-      )
+    ? buildOrderMessageUrl(submittedPayload)
     : whatsappDirectHref;
 
   return (
@@ -215,7 +221,7 @@ export function ContactPage() {
 
             <div className="contact-field-group">
               <label htmlFor="contact-email" className="contact-label">
-                E-mail
+                E-mail <span className="contact-label-optional">(opcional)</span>
               </label>
               <input
                 id="contact-email"
@@ -223,7 +229,6 @@ export function ContactPage() {
                 type="email"
                 inputMode="email"
                 autoComplete="email"
-                required
                 maxLength={SECURITY_LIMITS.MAX_EMAIL_LENGTH}
                 value={email}
                 onChange={(e) =>
@@ -248,7 +253,7 @@ export function ContactPage() {
           <div className="contact-row-two">
             <div className="contact-field-group">
               <label htmlFor="contact-phone" className="contact-label">
-                Telefone
+                Telefone <span className="contact-label-optional">(opcional)</span>
               </label>
               <input
                 id="contact-phone"
@@ -256,7 +261,6 @@ export function ContactPage() {
                 type="tel"
                 inputMode="tel"
                 autoComplete="tel"
-                required
                 maxLength={SECURITY_LIMITS.MAX_PHONE_LENGTH}
                 value={phone}
                 onChange={(e) =>
@@ -348,16 +352,14 @@ export function ContactPage() {
             <div className="contact-banner-success" role="status">
               <div className="contact-banner-head">
                 <CheckCircle2 size={16} />
-                <span>Mensagem pronta. Falta só enviar.</span>
+                <span>Abrimos o WhatsApp com a sua mensagem.</span>
               </div>
-              <p>
-                O pedido vai pelo WhatsApp, já preenchido com o que você escreveu:
-              </p>
+              <p>É só tocar em enviar por lá. Se ele não abriu:</p>
               <SafeExternalLink
                 href={submittedWhatsappHref}
                 className="contact-banner-link"
               >
-                <span>Enviar pelo WhatsApp</span>
+                <span>Abrir o WhatsApp</span>
                 <ArrowRight size={12} />
               </SafeExternalLink>
             </div>
@@ -365,7 +367,7 @@ export function ContactPage() {
 
           <div className="contact-submit-row">
             <button type="submit" className="btn-coral btn-contact-submit">
-              PREPARAR MENSAGEM
+              ENVIAR PELO WHATSAPP
             </button>
           </div>
         </form>

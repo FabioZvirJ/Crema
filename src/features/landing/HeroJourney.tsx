@@ -337,6 +337,14 @@ export function HeroJourney() {
           </span>
         )}
       </div>
+      {/* for whoever came for the address: the houses and their hours, one click away */}
+      <p className="hero-visit">
+        <AppLink to="/unidades">
+          <span>Batel · Barigui · Mueller</span>
+          <span className="hero-visit-cta">horários e endereços</span>
+          <ArrowRight size={12} aria-hidden="true" />
+        </AppLink>
+      </p>
     </div>
   );
 
@@ -385,7 +393,7 @@ export function HeroJourney() {
     '03',
     'A vitrine',
     <>
-      {flavorCount} sabores na carta, <em>feitos aqui</em> todos os dias.
+      {flavorCount} receitas na carta, <em>feitas aqui</em> do zero.
     </>
   );
 

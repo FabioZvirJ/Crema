@@ -374,12 +374,16 @@ export function LabExperience() {
   };
 
   const chosen = useMemo(() => selection.map(byId).filter((f): f is FlavorItem => Boolean(f)), [selection]);
+  // the Lab plays with the whole carta; the order says plainly which flavors are out of the vitrine today
+  const resting = chosen.filter((f) => !f.onMenu);
   const whatsappHref = buildSafeWhatsAppUrl(
     [
       'Olá, crema lab! Montei este gelato no laboratório do site:',
       `• ${option.name} com ${chosen.length} ${chosen.length === 1 ? 'bola' : 'bolas'}`,
       `• Sabores: ${chosen.map((f) => f.name).join(' + ')}`,
-      'Posso pedir assim?',
+      resting.length
+        ? `${resting.map((f) => f.name).join(' e ')} ${resting.length === 1 ? 'está' : 'estão'} fora da vitrine hoje: ${resting.length === 1 ? 'volta' : 'voltam'} quando?`
+        : 'Posso pedir assim?',
     ].join('\n'),
   );
 
@@ -800,10 +804,14 @@ export function LabExperience() {
                     ))}
                   </ul>
                 </div>
-                <p className="lab-xp-done-text">Quer pedir na hora ou salvar a comanda?</p>
+                <p className="lab-xp-done-text">
+                  {resting.length
+                    ? `${resting.map((f) => f.name).join(' e ')} ${resting.length === 1 ? 'está' : 'estão'} fora da vitrine hoje. Pergunte quando ${resting.length === 1 ? 'volta' : 'voltam'}, ou salve a comanda.`
+                    : 'Quer pedir na hora ou salvar a comanda?'}
+                </p>
                 <a href={whatsappHref} className="lab-xp-primary" target="_blank" rel="noopener noreferrer">
                   <MessageCircle size={17} aria-hidden="true" />
-                  <span>Pedir pelo WhatsApp</span>
+                  <span>{resting.length ? 'Perguntar pelo WhatsApp' : 'Pedir pelo WhatsApp'}</span>
                 </a>
                 <button type="button" className="lab-xp-secondary" disabled={card === 'busy'} onClick={shareCard}>
                   <Share2 size={15} aria-hidden="true" />

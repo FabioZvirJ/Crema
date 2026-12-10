@@ -1,5 +1,5 @@
 import type { AppRoute } from '@/app/router';
-import { DEFAULT_ROBOTS, DEFAULT_SITE_URL, ROUTE_SEO } from './routeSeoData';
+import { DEFAULT_ROBOTS, DEFAULT_SITE_URL, ROUTE_SEO, canonicalPathFor } from './routeSeoData';
 
 export { DEFAULT_SITE_URL, ROUTE_SEO } from './routeSeoData';
 export type { RouteSeoMetadata } from './routeSeoData';
@@ -50,7 +50,7 @@ export function applyRouteSeo(route: AppRoute): void {
   if (typeof document === 'undefined') return;
   const meta = ROUTE_SEO[route];
   const origin = resolveRuntimeOrigin();
-  const canonicalUrl = route === '/' ? `${origin}/` : `${origin}${route}`;
+  const canonicalUrl = `${origin}${canonicalPathFor(route)}`;
 
   document.title = meta.title;
   upsertMeta('name', 'description', meta.description);

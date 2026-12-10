@@ -140,7 +140,6 @@
   gap: 0.7rem;
 }
 
-.header-icon-link,
 .header-menu-toggle {
   display: inline-grid;
   place-items: center;
@@ -154,7 +153,6 @@
   transition: border-color var(--dur-1) ease, color var(--dur-1) ease;
 }
 
-.header-icon-link:hover,
 .header-menu-toggle:hover {
   border-color: var(--accent-terracotta);
   color: var(--accent-terracotta);
@@ -534,8 +532,22 @@
   }
 }
 
+/* skipped (a click, a key, the wheel): the awning fades where it is (the roll, kept first in the
+   list under the same name, carries on instead of restarting) */
+.opening.is-skipped {
+  animation:
+    opening-roll 1050ms cubic-bezier(0.7, 0, 0.2, 1) 520ms both,
+    opening-skip 240ms ease-out both;
+}
+
+@keyframes opening-skip {
+  to {
+    opacity: 0;
+  }
+}
+
 /* the hero title rises once the awning is up */
-.has-opening .hero .display-title--reveal-load .display-line-inner {
+.has-opening .journey .display-title--reveal-load .display-line-inner {
   animation-delay: calc(1150ms + var(--line-index, 0) * 110ms);
 }
 

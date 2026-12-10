@@ -4,7 +4,7 @@ import { FLAVORS_CATALOG } from '@/domain/flavors';
 /** Numbers that say something about how the gelato is made, not vanity metrics. */
 const FACTS: ReadonlyArray<{ readonly value: string; readonly label: string }> = [
   { value: 'Brescia', label: 'onde a chef aprendeu o gelato purista' },
-  { value: String(FLAVORS_CATALOG.length), label: 'sabores na carta, todos feitos na casa' },
+  { value: String(FLAVORS_CATALOG.length), label: 'receitas na carta, revezando na vitrine' },
   { value: '−12 °C', label: 'temperatura de serviço: mais cremoso, menos frio' },
   { value: '3', label: 'casas em Curitiba: Batel, Barigui e Mueller' },
 ];

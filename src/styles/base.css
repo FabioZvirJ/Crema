@@ -80,10 +80,6 @@ textarea {
   color: var(--accent-terracotta);
 }
 
-.eyebrow-coral {
-  color: #dc7a69;
-}
-
 .btn-coral {
   display: inline-flex;
   align-items: center;
@@ -123,60 +119,6 @@ textarea {
   cursor: not-allowed;
   opacity: 0.75;
   transform: none;
-}
-
-.btn-outline-cream {
-  display: inline-flex;
-  align-items: center;
-  gap: 0.5rem;
-  background: transparent;
-  color: var(--text-on-dark);
-  font-size: 0.68rem;
-  font-weight: 600;
-  letter-spacing: 0.09em;
-  text-transform: uppercase;
-  text-decoration: none;
-  padding: 0.62rem 1.25rem;
-  border-radius: 9999px;
-  border: 1px solid rgba(249, 243, 235, 0.52);
-  cursor: pointer;
-  transition:
-    background-color 0.25s ease,
-    border-color 0.25s ease,
-    transform 0.28s var(--ease-gelato);
-}
-
-.btn-outline-cream:hover {
-  background-color: rgba(249, 243, 235, 0.14);
-  border-color: var(--text-on-dark);
-  transform: translateY(-1px);
-}
-
-.btn-outline-terracotta {
-  display: inline-flex;
-  align-items: center;
-  gap: 0.5rem;
-  background: transparent;
-  color: var(--accent-terracotta);
-  font-size: 0.68rem;
-  font-weight: 600;
-  letter-spacing: 0.09em;
-  text-transform: uppercase;
-  text-decoration: none;
-  padding: 0.62rem 1.25rem;
-  border-radius: 9999px;
-  border: 1px solid currentColor;
-  cursor: pointer;
-  transition:
-    background-color 0.25s ease,
-    color 0.25s ease,
-    transform 0.25s ease;
-}
-
-.btn-outline-terracotta:hover {
-  background-color: var(--accent-terracotta);
-  color: #ffffff;
-  transform: translateY(-1px);
 }
 
 /* ---------- Root View Transitions ---------- */
@@ -284,18 +226,13 @@ html.is-jumping::view-transition-new(root) {
 /* ---------- Minimal utilities ---------- */
 .mt-1 { margin-top: 0.25rem; }
 .mt-1\.5 { margin-top: 0.375rem; }
-.mt-4 { margin-top: 1rem; }
+
 .mt-5 { margin-top: 1.25rem; }
 .mb-4 { margin-bottom: 1rem; }
 .w-full { width: 100%; }
-.flex { display: flex; }
-.inline-flex { display: inline-flex; }
-.items-center { align-items: center; }
+
 .justify-center { justify-content: center; }
-.gap-1 { gap: 0.25rem; }
-.gap-2 { gap: 0.5rem; }
-.text-xs { font-size: 0.75rem; }
-.font-semibold { font-weight: 600; }
+
 .underline { text-decoration: underline; }
 
 /* ===================================================================== */
