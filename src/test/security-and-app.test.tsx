@@ -243,16 +243,22 @@ describe('Crema Lab — Single-Page Application Integration', () => {
     expect(within(flavors).getByRole('button', { name: /BAUNILHA/i })).toBeDisabled();
     expect(screen.getByText(/Casquinha completo/i)).toBeInTheDocument();
 
-    // back to the first question: the cup takes three
+    // "trocar" clears the counter: the cup starts with nothing chosen, and takes three
     fireEvent.click(screen.getByRole('button', { name: /^trocar$/i }));
     fireEvent.click(screen.getByRole('radio', { name: /^Copinho/i }));
-    fireEvent.click(within(screen.getByRole('region', { name: /Sabores de hoje/i })).getByRole('button', { name: /BAUNILHA/i }));
+    expect(screen.queryAllByRole('button', { name: /^Remover / })).toHaveLength(0);
+    const today = () => within(screen.getByRole('region', { name: /Sabores de hoje/i }));
+    fireEvent.click(today().getByRole('button', { name: /PISTACCHIO/i }));
+    fireEvent.click(today().getByRole('button', { name: /NOCCIOLOTTO/i }));
+    fireEvent.click(today().getByRole('button', { name: /BAUNILHA/i }));
     expect(screen.getAllByRole('button', { name: /^Remover / })).toHaveLength(3);
 
-    // back to the cone drops the last ball
+    // back to the cone: empty again
     fireEvent.click(screen.getByRole('button', { name: /^trocar$/i }));
     fireEvent.click(screen.getByRole('radio', { name: /^Casquinha,/i }));
-    expect(screen.queryByRole('button', { name: /Remover BAUNILHA/i })).not.toBeInTheDocument();
+    expect(screen.queryAllByRole('button', { name: /^Remover / })).toHaveLength(0);
+    fireEvent.click(today().getByRole('button', { name: /PISTACCHIO/i }));
+    fireEvent.click(today().getByRole('button', { name: /NOCCIOLOTTO/i }));
     fireEvent.click(screen.getByRole('button', { name: /Remover NOCCIOLOTTO/i }));
     expect(
       within(screen.getByRole('region', { name: /Sabores de hoje/i })).getByRole('button', { name: /NOCCIOLOTTO/i })

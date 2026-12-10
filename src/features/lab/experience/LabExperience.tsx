@@ -238,10 +238,10 @@ export function LabExperience() {
 
   /** The guest answers the first question: the vessel goes to the station, then the flavors. */
   const chooseVessel = useCallback((next: ServeVessel) => {
-    const chosen = VESSELS.find((v) => v.id === next)!;
     playPickFlavorSound(0, false);
     setVessel(next);
-    setSelection((current) => current.slice(0, chosen.maxScoops));
+    // a new vessel starts empty: nothing carried over from the one before
+    setSelection([]);
     setHoverVessel(null);
     tips.hide();
     setStep('flavors');
@@ -356,7 +356,9 @@ export function LabExperience() {
       setHoverVessel(null);
       scene?.reset();
       if (target === 'vessel') {
+        // "trocar" clears the counter: back to the vessels with no flavor chosen
         setVessel(null);
+        setSelection([]);
       }
       setStep(target);
     },
