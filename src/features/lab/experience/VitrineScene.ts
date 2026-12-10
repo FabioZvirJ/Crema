@@ -126,6 +126,7 @@ export class VitrineScene {
 
   private readonly tubs: Tub[] = [];
   private readonly served = new THREE.Group();
+  private readonly scoopGroup = new THREE.Group();
   private readonly cone: THREE.Group;
   private readonly conePistacchio: THREE.Group;
   private readonly cup: THREE.Group;
@@ -252,7 +253,7 @@ export class VitrineScene {
     this.cone = this.buildCone('classic');
     this.conePistacchio = this.buildCone('pistacchio');
     this.cup = this.buildCup();
-    this.served.add(this.cone, this.conePistacchio, this.cup);
+    this.served.add(this.cone, this.conePistacchio, this.cup, this.scoopGroup);
     // nothing at the station until the guest chooses how to take it
     this.cone.visible = false;
     this.conePistacchio.visible = false;
@@ -425,7 +426,7 @@ export class VitrineScene {
       mesh.receiveShadow = true;
       mesh.rotation.y = (hashString(id) % 628) / 100;
       mesh.visible = false;
-      this.served.add(mesh);
+      this.scoopGroup.add(mesh);
       this.stack.push(mesh);
     }
     this.layoutStack();
@@ -459,7 +460,8 @@ export class VitrineScene {
     this.spinVel = 0;
     this.spinAngle = 0;
     this.spunOnce = false;
-    this.served.rotation.y = 0;
+    this.scoopGroup.rotation.y = 0;
+    this.cup.rotation.y = 0;
     this.serveEnded = false;
     this.lastStepKey = '';
     this.dollyTarget = 0;
@@ -595,7 +597,8 @@ export class VitrineScene {
     this.parallaxX = damp(this.parallaxX, this.parallaxTargetX, 2.2, dt);
     this.parallaxY = damp(this.parallaxY, this.parallaxTargetY, 2.2, dt);
 
-    // 360° turntable spin on the finished gelato (drag inertia + gentle breathing drift)
+    // 360° turntable spin on the 3D gelato scoops (and 3D kraft cup); keep photographed 2D cones
+    // facing the camera so they never turn edge-on or vanish when rotated.
     if (this.step === 'done') {
       if (!this.dragging) {
         this.spinAngle += this.spinVel;
@@ -609,7 +612,8 @@ export class VitrineScene {
       this.spinVel = 0;
       this.spinAngle = damp(this.spinAngle, 0, 5, dt);
     }
-    this.served.rotation.y = this.spinAngle;
+    this.scoopGroup.rotation.y = this.spinAngle;
+    this.cup.rotation.y = this.vessel === 'cup' ? this.spinAngle : 0;
 
     if (this.garnishT >= 0) {
       this.updateGarnish(dt);
@@ -848,8 +852,8 @@ export class VitrineScene {
 
   private stackWorldPosition(index: number): THREE.Vector3 {
     const slot = this.scoopSlot(index);
-    this.served.updateMatrixWorld(true);
-    return this.served.localToWorld(new THREE.Vector3(slot.x, slot.y + BALL_CENTER, slot.z));
+    this.scoopGroup.updateMatrixWorld(true);
+    return this.scoopGroup.localToWorld(new THREE.Vector3(slot.x, slot.y + BALL_CENTER, slot.z));
   }
 
   private vesselMouthY(): number {
@@ -907,7 +911,7 @@ export class VitrineScene {
   }
 
   private clearStack(): void {
-    for (const mesh of this.stack) this.served.remove(mesh);
+    for (const mesh of this.stack) this.scoopGroup.remove(mesh);
     this.stack.length = 0;
   }
 

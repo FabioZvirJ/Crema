@@ -871,12 +871,13 @@ export function LabExperience() {
 /** Circular medallion: real Crema/studio macro photograph when available, tailored artisanal crema swatch otherwise. */
 function FlavorMedallion({ flavor, size }: { readonly flavor: FlavorItem; readonly size: 'sm' | 'tray' }) {
   const uid = useId().replace(/[^a-zA-Z0-9]/g, '');
+  const [broken, setBroken] = useState(false);
   const photo = flavor.scoopImage ?? flavor.image;
   const look = getFlavorLook(flavor.id);
   const [toneA, toneB] = flavor.placeholderTone ?? [look.light, look.dark];
   const speckleColor = look.bits?.[0]?.color;
 
-  if (photo) {
+  if (photo && !broken) {
     return (
       <span className={`lab-medallion is-${size} is-photo`}>
         <img
@@ -884,8 +885,9 @@ function FlavorMedallion({ flavor, size }: { readonly flavor: FlavorItem; readon
           alt=""
           width={640}
           height={640}
-          loading="lazy"
+          loading="eager"
           decoding="async"
+          onError={() => setBroken(true)}
           style={flavor.imagePosition ? { objectPosition: flavor.imagePosition } : undefined}
         />
       </span>
