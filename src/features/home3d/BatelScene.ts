@@ -69,14 +69,18 @@ export class BatelScene {
   private lastFrame = 0;
   private visible = true;
   private shadowFrame = 0;
+  private wasIdle = false;
+  /** When the page last told the scene something (scroll, finale, pointer). */
+  private lastInput = 0;
 
   constructor(canvas: HTMLCanvasElement, options: BatelOptions) {
     this.options = options;
     // no antialias here: the scene is drawn into the composer's multisampled target, and the canvas
     // itself only ever receives the last full-screen pass (an MSAA backbuffer would be paid for nothing)
     this.renderer = new THREE.WebGLRenderer({ canvas, antialias: false, alpha: false });
-    // the grain and the tilt-shift soften the picture anyway: past 1.5 the extra pixels cost frames, not detail
-    this.renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, options.lowPower ? 1.25 : 1.5));
+    // the grain and the tilt-shift soften the picture anyway: past 1.25 the extra pixels (each one
+    // multisampled, bloomed and graded) cost frames, not detail
+    this.renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 1.25));
     this.renderer.toneMapping = ROOM_LIGHT.toneMapping;
     this.renderer.shadowMap.enabled = true;
     this.renderer.shadowMap.type = THREE.PCFShadowMap;
@@ -143,7 +147,7 @@ export class BatelScene {
   // the hero is all scroll: it steps down as soon as it cannot hold ~52 fps, not only when it crawls
   private readonly budget = new FrameBudget(() => {
     const ratio = this.renderer.getPixelRatio();
-    if (ratio <= 1) return false;
+    if (ratio <= 1) return this.post?.reduce() ?? false;
     this.renderer.setPixelRatio(Math.max(1, ratio - 0.25));
     this.resize(this.width, this.height);
     return true;
@@ -163,6 +167,7 @@ export class BatelScene {
    * gives way), and the camera leans in a little towards the gelato.
    */
   setFinale(f: number): void {
+    this.lastInput = performance.now();
     this.finale = clamp(f, 0, 1);
     if (!this.running) this.render();
   }
@@ -174,6 +179,7 @@ export class BatelScene {
 
   /** Where in the walk we are, 0…1. `immediate` skips the easing (screenshots, reduced motion). */
   setProgress(p: number, immediate = false): void {
+    this.lastInput = performance.now();
     this.target = clamp(p, 0, 1);
     if (immediate || this.options.reducedMotion) {
       this.shown = this.target;
@@ -196,6 +202,7 @@ export class BatelScene {
 
   /** The pointer, -1…1 on each axis: the wide shots and the finale turn towards it. */
   setPointer(x: number, y: number): void {
+    this.lastInput = performance.now();
     if (this.options.reducedMotion) return;
     this.pointerTarget.set(clamp(x, -1, 1), clamp(y, -1, 1));
   }
@@ -287,16 +294,37 @@ export class BatelScene {
 
   private readonly tick = (now: number) => {
     if (!this.running) return;
-    const raw = (now - this.lastFrame) / 1000;
-    const dt = clamp(raw, 0, 0.05);
-    this.lastFrame = now;
-    if (this.visible) {
-      this.budget.sample(raw);
-      this.update(dt);
-      this.draw();
-    }
     this.raf = requestAnimationFrame(this.tick);
+    if (!this.visible) {
+      this.lastFrame = now;
+      return;
+    }
+    // at rest (no scroll, pointer still) only the awnings, the motes and the grain move, all
+    // slowly: half the frame rate is enough and frees the GPU for the rest of the page
+    const idle = this.isAtRest();
+    if (idle && now - this.lastFrame < 31) return;
+    const raw = (now - this.lastFrame) / 1000;
+    this.lastFrame = now;
+    // a resting frame is long on purpose: it says nothing about what the machine can do
+    if (!idle && !this.wasIdle) this.budget.sample(raw);
+    this.wasIdle = idle;
+    this.update(clamp(raw, 0, 0.05));
+    this.draw();
   };
+
+  private isAtRest(): boolean {
+    if (this.options.reducedMotion) return true;
+    const settled = (a: number, b: number) => Math.abs(a - b) < 0.002;
+    return (
+      performance.now() - this.lastInput > 250 &&
+      this.walk.x === this.target &&
+      this.walk.v === 0 &&
+      this.debugShot === null &&
+      this.pointer.distanceToSquared(this.pointerTarget) < 1e-5 &&
+      settled(this.night, this.open ? 0 : 1) &&
+      settled(this.awning, this.open ? 1 : 0)
+    );
+  }
 
   private update(dt: number): void {
     this.time += dt;

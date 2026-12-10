@@ -109,6 +109,7 @@ export class Post {
   private readonly finish: ShaderPass;
   private readonly lowPower: boolean;
   private bloomStrength = 0.35;
+  private reduced = false;
 
   constructor(
     renderer: THREE.WebGLRenderer,
@@ -125,7 +126,7 @@ export class Post {
     this.composer = new EffectComposer(renderer, target);
     this.composer.addPass(new RenderPass(scene, camera));
     this.bloom = new UnrealBloomPass(
-      new THREE.Vector2(options.lowPower ? size.x / 2 : size.x, options.lowPower ? size.y / 2 : size.y),
+      new THREE.Vector2(size.x / 2, size.y / 2),
       this.bloomStrength,
       0.5,
       1.7
@@ -145,8 +146,23 @@ export class Post {
   setSize(width: number, height: number, pixelRatio: number): void {
     this.composer.setPixelRatio(pixelRatio);
     this.composer.setSize(width, height);
-    if (this.lowPower) this.bloom.resolution.set((width * pixelRatio) / 2, (height * pixelRatio) / 2);
+    // the composer hands every pass the full buffer size, overriding the bloom's own resolution;
+    // the glow is a wide blur of the lamps, so it is drawn from a half-size (phones: quarter) copy
+    const glow = this.lowPower ? 4 : 2;
+    this.bloom.setSize(Math.round((width * pixelRatio) / glow), Math.round((height * pixelRatio) / glow));
     this.tilt?.uniforms.texel!.value.set(1 / (width * pixelRatio), 1 / (height * pixelRatio));
+  }
+
+  /**
+   * One step down when the machine cannot hold the frame rate (after the resolution has already
+   * gone to 1): the tilt-shift blur, the costliest full-screen pass, is dropped. False when there
+   * is nothing left to drop.
+   */
+  reduce(): boolean {
+    if (!this.tilt || this.reduced) return false;
+    this.reduced = true;
+    this.tilt.enabled = false;
+    return true;
   }
 
   /** 0 = off (close shots stay sharp), 1 = full miniature blur & subtle lens chroma. */
@@ -154,7 +170,7 @@ export class Post {
     if (this.tilt) {
       this.tilt.uniforms.amount!.value = amount;
       // inside the house the band is gone: skip the whole full-screen pass, not just its taps
-      this.tilt.enabled = amount > 0.001;
+      this.tilt.enabled = !this.reduced && amount > 0.001;
     }
     this.finish.uniforms.chroma!.value = this.lowPower ? 0 : amount * 0.0012;
   }

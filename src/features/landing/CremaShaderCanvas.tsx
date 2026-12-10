@@ -110,170 +110,210 @@ export function CremaShaderCanvas({
     const canvas = canvasRef.current;
     const host = canvas?.parentElement;
     if (reduced || !canvas || !host || typeof window.WebGLRenderingContext !== 'function') return;
-    const gl = canvas.getContext('webgl', { antialias: false, alpha: false, powerPreference: 'low-power' });
-    if (!gl) return;
+    // Creating a context and linking a program both wait on the GPU, which the 3D house above may
+    // be keeping busy: the context is made in an idle moment, the program links in the background
+    // (KHR_parallel_shader_compile) and the photos stay on screen until it is ready.
+    let stopped = false;
+    let idle = 0;
+    let poll = 0;
+    let teardown: (() => void) | undefined;
+    const hasIdle = typeof window.requestIdleCallback === 'function';
 
-    const compile = (type: number, source: string) => {
-      const shader = gl.createShader(type)!;
-      gl.shaderSource(shader, source);
-      gl.compileShader(shader);
-      return shader;
-    };
-    const program = gl.createProgram()!;
-    gl.attachShader(program, compile(gl.VERTEX_SHADER, VERTEX));
-    gl.attachShader(program, compile(gl.FRAGMENT_SHADER, FRAGMENT));
-    gl.linkProgram(program);
-    if (!gl.getProgramParameter(program, gl.LINK_STATUS)) return;
-    gl.useProgram(program);
-    const buffer = gl.createBuffer();
-    gl.bindBuffer(gl.ARRAY_BUFFER, buffer);
-    gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 3, -1, -1, 3]), gl.STATIC_DRAW);
-    const aPosition = gl.getAttribLocation(program, 'aPosition');
-    gl.enableVertexAttribArray(aPosition);
-    gl.vertexAttribPointer(aPosition, 2, gl.FLOAT, false, 0, 0);
-    const u = (name: string) => gl.getUniformLocation(program, name);
-    const uniforms = {
-      from: u('uFrom'),
-      to: u('uTo'),
-      fromCrop: u('uFromCrop'),
-      toCrop: u('uToCrop'),
-      mix: u('uMix'),
-      time: u('uTime'),
-      ripple: u('uRipple'),
-      pointer: u('uPointer'),
-      aspect: u('uAspect'),
-    };
-    gl.uniform1i(uniforms.from, 0);
-    gl.uniform1i(uniforms.to, 1);
-    gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, true);
-
-    let cancelled = false;
-    let raf = 0;
-    let last = 0;
-    let time = 0;
-    let mix = 1;
-    let meltDur = MELT_SECONDS;
-    let from = 0;
-    let to = activeRef.current;
-    let ripple = 0;
-    let rippleTarget = 0;
-    const pointer = [0.5, 0.5];
-    const slides: Array<Slide | undefined> = [];
-
-    const draw = () => {
-      const a = slides[from] ?? slides[to];
-      const b = slides[to] ?? slides[from];
-      if (!a || !b) return;
-      const aspect = canvas.width / canvas.height;
-      gl.viewport(0, 0, canvas.width, canvas.height);
-      gl.activeTexture(gl.TEXTURE0);
-      gl.bindTexture(gl.TEXTURE_2D, a.texture);
-      gl.activeTexture(gl.TEXTURE1);
-      gl.bindTexture(gl.TEXTURE_2D, b.texture);
-      gl.uniform4fv(uniforms.fromCrop, cropOf(a.width / a.height, aspect, a.position));
-      gl.uniform4fv(uniforms.toCrop, cropOf(b.width / b.height, aspect, b.position));
-      gl.uniform1f(uniforms.mix, mix * mix * (3 - 2 * mix));
-      gl.uniform1f(uniforms.time, time);
-      gl.uniform1f(uniforms.ripple, ripple);
-      gl.uniform2f(uniforms.pointer, pointer[0]!, pointer[1]!);
-      gl.uniform1f(uniforms.aspect, aspect);
-      gl.drawArrays(gl.TRIANGLES, 0, 3);
-    };
-
-    const tick = (now: number) => {
-      raf = 0;
-      const dt = Math.min(0.05, Math.max(0, (now - last) / 1000));
-      last = now;
-      time += dt;
-      mix = Math.min(1, mix + dt / meltDur);
-      ripple += (rippleTarget - ripple) * (1 - Math.exp(-dt * 3));
-      draw();
-      if (mix < 1 || ripple > 0.01 || rippleTarget > 0) wake();
-    };
-    const wake = () => {
-      if (!raf && !cancelled) raf = requestAnimationFrame(tick);
-    };
-
-    showRef.current = (index: number) => {
-      if (index === to) return;
-      const jump = Math.abs(index - to);
-      // Fast scroll jumping across chapters or interrupting mid-melt uses a brisk clean transition
-      meltDur = jump > 1 || mix < 0.75 ? FAST_MELT_SECONDS : MELT_SECONDS;
-      if (mix > 0.45) from = to;
-      to = index;
-      mix = 0;
-      last = performance.now();
-      wake();
-    };
-
-    const resize = () => {
-      const ratio = Math.min(window.devicePixelRatio || 1, 1.5);
-      canvas.width = Math.max(1, Math.round(canvas.clientWidth * ratio));
-      canvas.height = Math.max(1, Math.round(canvas.clientHeight * ratio));
-      draw();
-    };
-    const observer = typeof ResizeObserver === 'function' ? new ResizeObserver(resize) : null;
-    observer?.observe(canvas);
-
-    const move = (event: globalThis.PointerEvent) => {
-      if (event.pointerType === 'touch') return;
-      const rect = canvas.getBoundingClientRect();
-      pointer[0] = (event.clientX - rect.left) / rect.width;
-      pointer[1] = 1 - (event.clientY - rect.top) / rect.height;
-      rippleTarget = 1;
-      last = raf ? last : performance.now();
-      wake();
-    };
-    const leave = () => {
-      rippleTarget = 0;
-      wake();
-    };
-    host.addEventListener('pointermove', move);
-    host.addEventListener('pointerleave', leave);
-    const lost = () => setReady(false);
-    canvas.addEventListener('webglcontextlost', lost);
-
-    photos.forEach((photo, index) => {
-      const image = new Image();
-      image.decoding = 'async';
-      image.onload = () => {
-        if (cancelled) return;
-        const texture = gl.createTexture()!;
-        gl.activeTexture(gl.TEXTURE0);
-        gl.bindTexture(gl.TEXTURE_2D, texture);
-        gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGB, gl.RGB, gl.UNSIGNED_BYTE, image);
-        gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE);
-        gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
-        gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR);
-        slides[index] = {
-          texture,
-          width: image.naturalWidth,
-          height: image.naturalHeight,
-          position: parsePosition(photo.position),
-        };
-        if (index === to) {
-          from = index;
-          mix = 1;
-          resize();
-          setReady(true);
-        }
+    const begin = () => {
+      if (stopped) return;
+      const gl = canvas.getContext('webgl', { antialias: false, alpha: false, powerPreference: 'low-power' });
+      if (!gl) return;
+      const compile = (type: number, source: string) => {
+        const shader = gl.createShader(type)!;
+        gl.shaderSource(shader, source);
+        gl.compileShader(shader);
+        return shader;
       };
-      image.src = photo.src;
-    });
+      const program = gl.createProgram()!;
+      gl.attachShader(program, compile(gl.VERTEX_SHADER, VERTEX));
+      gl.attachShader(program, compile(gl.FRAGMENT_SHADER, FRAGMENT));
+      gl.linkProgram(program);
+      const parallel = gl.getExtension('KHR_parallel_shader_compile');
+      const whenLinked = () => {
+        poll = 0;
+        if (stopped) return;
+        if (parallel && !gl.getProgramParameter(program, parallel.COMPLETION_STATUS_KHR)) {
+          poll = requestAnimationFrame(whenLinked);
+          return;
+        }
+        teardown = setup(gl, program, canvas, host);
+      };
+      whenLinked();
+    };
+    if (hasIdle) idle = window.requestIdleCallback(begin, { timeout: 1200 });
+    else idle = window.setTimeout(begin, 120);
 
     return () => {
-      cancelled = true;
-      cancelAnimationFrame(raf);
-      observer?.disconnect();
-      host.removeEventListener('pointermove', move);
-      host.removeEventListener('pointerleave', leave);
-      canvas.removeEventListener('webglcontextlost', lost);
-      for (const slide of slides) if (slide) gl.deleteTexture(slide.texture);
-      gl.deleteBuffer(buffer);
-      gl.deleteProgram(program);
-      showRef.current = () => undefined;
-      setReady(false);
+      stopped = true;
+      if (hasIdle) window.cancelIdleCallback(idle);
+      else window.clearTimeout(idle);
+      cancelAnimationFrame(poll);
+      teardown?.();
     };
+
+    function setup(
+      gl: WebGLRenderingContext,
+      program: WebGLProgram,
+      canvas: HTMLCanvasElement,
+      host: HTMLElement,
+    ): (() => void) | undefined {
+      if (!gl.getProgramParameter(program, gl.LINK_STATUS)) return undefined;
+      gl.useProgram(program);
+      const buffer = gl.createBuffer();
+      gl.bindBuffer(gl.ARRAY_BUFFER, buffer);
+      gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 3, -1, -1, 3]), gl.STATIC_DRAW);
+      const aPosition = gl.getAttribLocation(program, 'aPosition');
+      gl.enableVertexAttribArray(aPosition);
+      gl.vertexAttribPointer(aPosition, 2, gl.FLOAT, false, 0, 0);
+      const u = (name: string) => gl.getUniformLocation(program, name);
+      const uniforms = {
+        from: u('uFrom'),
+        to: u('uTo'),
+        fromCrop: u('uFromCrop'),
+        toCrop: u('uToCrop'),
+        mix: u('uMix'),
+        time: u('uTime'),
+        ripple: u('uRipple'),
+        pointer: u('uPointer'),
+        aspect: u('uAspect'),
+      };
+      gl.uniform1i(uniforms.from, 0);
+      gl.uniform1i(uniforms.to, 1);
+      gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, true);
+
+      let cancelled = false;
+      let raf = 0;
+      let last = 0;
+      let time = 0;
+      let mix = 1;
+      let meltDur = MELT_SECONDS;
+      let from = 0;
+      let to = activeRef.current;
+      let ripple = 0;
+      let rippleTarget = 0;
+      const pointer = [0.5, 0.5];
+      const slides: Array<Slide | undefined> = [];
+
+      const draw = () => {
+        const a = slides[from] ?? slides[to];
+        const b = slides[to] ?? slides[from];
+        if (!a || !b) return;
+        const aspect = canvas.width / canvas.height;
+        gl.viewport(0, 0, canvas.width, canvas.height);
+        gl.activeTexture(gl.TEXTURE0);
+        gl.bindTexture(gl.TEXTURE_2D, a.texture);
+        gl.activeTexture(gl.TEXTURE1);
+        gl.bindTexture(gl.TEXTURE_2D, b.texture);
+        gl.uniform4fv(uniforms.fromCrop, cropOf(a.width / a.height, aspect, a.position));
+        gl.uniform4fv(uniforms.toCrop, cropOf(b.width / b.height, aspect, b.position));
+        gl.uniform1f(uniforms.mix, mix * mix * (3 - 2 * mix));
+        gl.uniform1f(uniforms.time, time);
+        gl.uniform1f(uniforms.ripple, ripple);
+        gl.uniform2f(uniforms.pointer, pointer[0]!, pointer[1]!);
+        gl.uniform1f(uniforms.aspect, aspect);
+        gl.drawArrays(gl.TRIANGLES, 0, 3);
+      };
+
+      const tick = (now: number) => {
+        raf = 0;
+        const dt = Math.min(0.05, Math.max(0, (now - last) / 1000));
+        last = now;
+        time += dt;
+        mix = Math.min(1, mix + dt / meltDur);
+        ripple += (rippleTarget - ripple) * (1 - Math.exp(-dt * 3));
+        draw();
+        if (mix < 1 || ripple > 0.01 || rippleTarget > 0) wake();
+      };
+      const wake = () => {
+        if (!raf && !cancelled) raf = requestAnimationFrame(tick);
+      };
+
+      showRef.current = (index: number) => {
+        if (index === to) return;
+        const jump = Math.abs(index - to);
+        // Fast scroll jumping across chapters or interrupting mid-melt uses a brisk clean transition
+        meltDur = jump > 1 || mix < 0.75 ? FAST_MELT_SECONDS : MELT_SECONDS;
+        if (mix > 0.45) from = to;
+        to = index;
+        mix = 0;
+        last = performance.now();
+        wake();
+      };
+
+      const resize = () => {
+        const ratio = Math.min(window.devicePixelRatio || 1, 1.5);
+        canvas.width = Math.max(1, Math.round(canvas.clientWidth * ratio));
+        canvas.height = Math.max(1, Math.round(canvas.clientHeight * ratio));
+        draw();
+      };
+      const observer = typeof ResizeObserver === 'function' ? new ResizeObserver(resize) : null;
+      observer?.observe(canvas);
+
+      const move = (event: globalThis.PointerEvent) => {
+        if (event.pointerType === 'touch') return;
+        const rect = canvas.getBoundingClientRect();
+        pointer[0] = (event.clientX - rect.left) / rect.width;
+        pointer[1] = 1 - (event.clientY - rect.top) / rect.height;
+        rippleTarget = 1;
+        last = raf ? last : performance.now();
+        wake();
+      };
+      const leave = () => {
+        rippleTarget = 0;
+        wake();
+      };
+      host.addEventListener('pointermove', move);
+      host.addEventListener('pointerleave', leave);
+      const lost = () => setReady(false);
+      canvas.addEventListener('webglcontextlost', lost);
+
+      photos.forEach((photo, index) => {
+        const image = new Image();
+        image.decoding = 'async';
+        image.onload = () => {
+          if (cancelled) return;
+          const texture = gl.createTexture()!;
+          gl.activeTexture(gl.TEXTURE0);
+          gl.bindTexture(gl.TEXTURE_2D, texture);
+          gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGB, gl.RGB, gl.UNSIGNED_BYTE, image);
+          gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE);
+          gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
+          gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR);
+          slides[index] = {
+            texture,
+            width: image.naturalWidth,
+            height: image.naturalHeight,
+            position: parsePosition(photo.position),
+          };
+          if (index === to) {
+            from = index;
+            mix = 1;
+            resize();
+            setReady(true);
+          }
+        };
+        image.src = photo.src;
+      });
+
+      return () => {
+        cancelled = true;
+        cancelAnimationFrame(raf);
+        observer?.disconnect();
+        host.removeEventListener('pointermove', move);
+        host.removeEventListener('pointerleave', leave);
+        canvas.removeEventListener('webglcontextlost', lost);
+        for (const slide of slides) if (slide) gl.deleteTexture(slide.texture);
+        gl.deleteBuffer(buffer);
+        gl.deleteProgram(program);
+        showRef.current = () => undefined;
+        setReady(false);
+      };
+    }
   }, [photos, reduced]);
 
   useEffect(() => {

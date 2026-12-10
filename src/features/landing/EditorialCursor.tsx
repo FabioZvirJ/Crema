@@ -32,13 +32,21 @@ export function EditorialCursor() {
       activeMagnet = null;
     };
 
-    const tick = () => {
+    let last = 0;
+    const tick = (now: number) => {
       frame = 0;
-      x += (tx - x) * 0.19;
-      y += (ty - y) * 0.19;
+      // a short, frame-rate independent glide (~25 ms): a fixed 0.19 per frame trailed ~80 ms at
+      // 60 fps and twice that whenever the 3D house pulled the page under 30 fps, which read as lag
+      const dt = last ? Math.min(0.1, (now - last) / 1000) : 1 / 60;
+      last = now;
+      const follow = 1 - Math.exp(-dt / 0.025);
+      x += (tx - x) * follow;
+      y += (ty - y) * follow;
       ring.style.transform = `translate3d(${x.toFixed(1)}px, ${y.toFixed(1)}px, 0)`;
       if (Math.abs(tx - x) > 0.15 || Math.abs(ty - y) > 0.15) {
         frame = window.requestAnimationFrame(tick);
+      } else {
+        last = 0;
       }
     };
 

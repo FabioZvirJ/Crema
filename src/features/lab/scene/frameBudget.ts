@@ -16,9 +16,11 @@ export class FrameBudget {
 
   /** Feeds the time the last frame really took, in seconds. */
   sample(seconds: number): void {
-    // a tab switch, a shader compiling, a GC pause: not the steady cost of a frame
-    if (!(seconds > 0) || seconds > 0.25) return;
-    this.average += (seconds - this.average) * 0.08;
+    // a tab switch or a long stall: not the steady cost of a frame. Anything shorter counts, so a
+    // machine that only manages a few frames a second still steps down instead of never deciding
+    if (!(seconds > 0) || seconds > 1) return;
+    // one hitch nudges the average without swamping it; a steady crawl still drags it up
+    this.average += (Math.min(seconds, 0.1) - this.average) * 0.08;
     if (this.average <= this.slowest) {
       this.slowFor = 0;
       return;
