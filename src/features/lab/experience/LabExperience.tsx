@@ -236,9 +236,10 @@ export function LabExperience() {
     [option.maxScoops, step],
   );
 
-  /** The guest answers the first question: the vessel goes to the station, then the flavors. */
+  /** The guest chooses (or swaps directly on the counter) a vessel: it glides to the station. */
   const chooseVessel = useCallback((next: ServeVessel) => {
     playPickFlavorSound(0, false);
+    setCard('idle');
     setVessel(next);
     // a new vessel starts empty: nothing carried over from the one before
     setSelection([]);
@@ -355,10 +356,10 @@ export function LabExperience() {
       setHovered(null);
       setHoverVessel(null);
       scene?.reset();
+      // returning to either vessels or flavors starts with a clean slate (no preselected scoops)
+      setSelection([]);
       if (target === 'vessel') {
-        // "trocar" clears the counter: back to the vessels with no flavor chosen
         setVessel(null);
-        setSelection([]);
       }
       setStep(target);
     },

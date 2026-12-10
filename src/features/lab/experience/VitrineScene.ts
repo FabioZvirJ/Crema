@@ -303,6 +303,7 @@ export class VitrineScene {
    */
   setVessel(vessel: ServeVessel | null): void {
     if (vessel === this.vessel) return;
+    if (this.serveT >= 0) this.reset();
     this.vessel = vessel;
     this.cone.visible = vessel === 'cone';
     this.conePistacchio.visible = vessel === 'cone-pistacchio';
@@ -322,7 +323,7 @@ export class VitrineScene {
   setStep(step: LabStep): void {
     if (step === this.step) return;
     this.step = step;
-    if (step !== 'vessel') this.hoveredVessel = null;
+    if (step === 'serving') this.hoveredVessel = null;
     if (step !== 'flavors') {
       this.pointedTub = null;
       this.renderer.domElement.dataset.tub = '';
@@ -819,17 +820,18 @@ export class VitrineScene {
       this.parallaxTargetX = nx * 0.26;
       this.parallaxTargetY = -ny * 0.1;
     }
-    // on the ledge, the three vessels answer the pointer while the guest is choosing one; then the
-    // tubs do, while the flavors are chosen (the scoop over a tub shows it full: see the CSS cursor)
-    const vessel = this.step === 'vessel' ? this.pickVessel(event) : null;
-    if (vessel !== this.hoveredVessel && this.step === 'vessel') {
-      this.options.onVesselHover?.(vessel);
-      this.setHoverVessel(vessel);
-    }
+    // on the ledge, the vessels answer the pointer while choosing or assembling (so the guest can
+    // switch vessels directly on the counter); the tubs answer while choosing flavors
     const tub = this.step === 'flavors' ? this.pickTub(event) : null;
     if (tub !== this.pointedTub) {
       this.pointedTub = tub;
       this.options.onTubHover?.(tub);
+    }
+    const canPickVessel = this.step === 'vessel' || this.step === 'flavors' || this.step === 'done';
+    const vessel = !tub && canPickVessel ? this.pickVessel(event) : null;
+    if (vessel !== this.hoveredVessel && canPickVessel) {
+      this.options.onVesselHover?.(vessel);
+      this.setHoverVessel(vessel);
     }
     const canvas = this.renderer.domElement;
     canvas.style.cursor = vessel ? 'pointer' : '';
@@ -839,7 +841,7 @@ export class VitrineScene {
   private readonly handlePointerLeave = () => {
     this.parallaxTargetX = 0;
     this.parallaxTargetY = 0;
-    if (this.step === 'vessel' && this.hoveredVessel) {
+    if (this.hoveredVessel) {
       this.options.onVesselHover?.(null);
       this.setHoverVessel(null);
     }
@@ -853,10 +855,15 @@ export class VitrineScene {
   private readonly handleClick = (event: MouseEvent) => {
     if (this.step === 'flavors') {
       const tub = this.pickTub(event);
-      if (tub) this.options.onTubPick?.(tub);
+      if (tub) {
+        this.options.onTubPick?.(tub);
+        return;
+      }
+      const vessel = this.pickVessel(event);
+      if (vessel) this.options.onVesselPick?.(vessel);
       return;
     }
-    if (this.step !== 'vessel') return;
+    if (this.step !== 'vessel' && this.step !== 'done') return;
     const vessel = this.pickVessel(event);
     if (vessel) this.options.onVesselPick?.(vessel);
   };
