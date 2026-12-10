@@ -4,15 +4,13 @@ import { useRouter } from '@/app/router';
 import { morphInto } from '@/app/viewTransition';
 import { DisplayTitle } from '@/components/brand';
 import { CremaRippleOverlay } from '@/components/visuals/CremaRippleOverlay';
-import { FLAVORS_CATALOG } from '@/domain/flavors';
+import { VITRINE_FLAVORS } from '@/domain/flavors';
 import { preloadLab } from '@/features/lab/experience/loadLab';
 import { useReveal } from './hooks';
 
 /** Shared by the door's arch and the Lab's stage: walking in, one becomes the other. */
 const PORTAL = 'lab-portal';
 
-/** The flavors that can be served today. */
-const ON_MENU = FLAVORS_CATALOG.slice(0, 14).filter((flavor) => flavor.onMenu);
 
 /**
  * The door to the Lab. The Lab is a page of its own (a full-screen 3D vitrine), so the home
@@ -67,7 +65,7 @@ export function LabDoor() {
             e vê o seu gelato se formar, bola por bola.
           </p>
           <ul className="lab-door-specs">
-            <li>{ON_MENU.length} na vitrine hoje</li>
+            <li>{VITRINE_FLAVORS.length} cubas na vitrine</li>
             <li>Casquinha ou copinho</li>
             <li>Até 3 bolas</li>
           </ul>
@@ -89,9 +87,9 @@ export function LabDoor() {
           onClick={enter}
         >
           <span ref={frameRef} className="lab-door-frame">
-            {/* a real photo of a Crema vitrine: the gelato under an arch, on the cacos floor */}
+            {/* what waits inside: the Lab's own vitrine, its tubs open under the salon's shelves */}
             <img
-              src="/assets/images/real/interna-mahani.webp"
+              src="/assets/images/lab-door-vitrine.webp"
               alt=""
               width={801}
               height={1200}
