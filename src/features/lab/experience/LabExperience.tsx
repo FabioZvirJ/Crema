@@ -17,6 +17,7 @@ import { usePrefersReducedMotion } from '@/features/landing/hooks';
 import { getFlavorLook } from '../scene/flavorLook';
 import { supportsWebGL } from '../scene/useGelatoScene';
 import type { LabStep, ServeVessel, TubPoint, VesselPoint, VitrineScene } from './VitrineScene';
+import { LabLoader } from './LabLoader';
 import { drawShareCard, shareCardText, shareOrSave } from './shareCard';
 
 interface VesselOption {
@@ -215,6 +216,9 @@ export function LabExperience() {
   });
   const [ticketNo, setTicketNo] = useState<number>(() => 42);
   const [spun, setSpun] = useState(false);
+  const [loaderPhase, setLoaderPhase] = useState<'show' | 'leaving' | 'gone'>(() =>
+    webgl && !reducedMotion ? 'show' : 'gone',
+  );
   const tips = useTip();
 
   const option = VESSELS.find((v) => v.id === vessel) ?? VESSELS.find((v) => v.id === 'cone')!;
@@ -293,6 +297,24 @@ export function LabExperience() {
   // the flavors are chosen on the vitrine itself: no panel, the counter takes the whole screen
   // (without WebGL the list in the panel is the way to choose, so it stays)
   const immersive = !flat && step === 'flavors';
+
+  // Hold the branded loading screen briefly while the 3D counter & textures settle, then lift cleanly
+  useEffect(() => {
+    if (flat || reducedMotion) {
+      setLoaderPhase('gone');
+      return;
+    }
+    if (!scene) return;
+    let goneTimer = 0;
+    const leaveTimer = window.setTimeout(() => {
+      setLoaderPhase('leaving');
+      goneTimer = window.setTimeout(() => setLoaderPhase('gone'), 480);
+    }, 680);
+    return () => {
+      window.clearTimeout(leaveTimer);
+      window.clearTimeout(goneTimer);
+    };
+  }, [scene, flat, reducedMotion]);
 
   useEffect(() => {
     scene?.setVessel(vessel);
@@ -488,10 +510,11 @@ export function LabExperience() {
                   })
                 : null}
             </div>
-            {!scene ? (
-              <div className="lab-xp-loading" role="status">
-                Abrindo o balcão do Batel…
-              </div>
+            {loaderPhase !== 'gone' ? (
+              <LabLoader
+                leaving={loaderPhase === 'leaving'}
+                status={scene ? 'Resfriando o balcão a −12 °C…' : 'Preparando a vitrine de 14 cubas…'}
+              />
             ) : null}
             {step === 'done' && !reducedMotion ? (
               <p className={`lab-xp-hint ${spun ? 'is-gone' : ''}`.trim()} aria-hidden="true">

@@ -12,6 +12,7 @@ import { OrderDrawerModal } from '@/components/ui/OrderDrawerModal';
 import { LandingPage } from '@/features/landing/LandingPage';
 import type { FlavorItem } from '@/domain/types';
 import { loadedLab, preloadLab } from '@/features/lab/experience/loadLab';
+import { LabLoader } from '@/features/lab/experience/LabLoader';
 
 const LazyLab = lazy(() => preloadLab().then((m) => ({ default: m.LabExperience })));
 
@@ -207,13 +208,7 @@ function Shell({
     }
     return (
       <main id="main-content" className="app-main app-main--lab">
-        <Suspense
-          fallback={
-            <div className="lab-xp-boot" role="status">
-              Abrindo o laboratório…
-            </div>
-          }
-        >
+        <Suspense fallback={<LabLoader status="Abrindo o laboratório…" />}>
           <LazyLab />
         </Suspense>
       </main>

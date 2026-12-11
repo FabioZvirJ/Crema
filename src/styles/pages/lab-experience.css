@@ -13,6 +13,145 @@
   font-size: 1.15rem;
 }
 
+/* ===================================================================== */
+/* Branded /lab Loading Screen — Warm cream, ochre valance & thin arch   */
+/* ===================================================================== */
+.lab-loader {
+  position: fixed;
+  inset: 0;
+  z-index: 40;
+  display: grid;
+  place-items: center;
+  padding: 2rem 1.5rem;
+  background:
+    radial-gradient(90% 70% at 50% 35%, color-mix(in oklch, var(--ochre-light) 22%, var(--bg-cream)), var(--bg-cream));
+  color: var(--text-primary);
+  transition:
+    opacity 0.46s var(--ease-gelato),
+    transform 0.52s var(--ease-gelato);
+}
+
+.lab-loader.is-leaving {
+  opacity: 0;
+  transform: translateY(-1.2rem);
+  pointer-events: none;
+}
+
+.lab-loader-valance {
+  --loader-scallop: 2.2rem;
+  position: absolute;
+  inset: 0 0 auto;
+  block-size: 2.8rem;
+  background: repeating-linear-gradient(
+    90deg,
+    var(--ochre-light) 0 var(--loader-scallop),
+    color-mix(in oklch, var(--ochre-light) 82%, var(--ochre)) var(--loader-scallop) calc(var(--loader-scallop) * 2)
+  );
+}
+
+.lab-loader-valance::after {
+  content: '';
+  position: absolute;
+  inset-inline: 0;
+  inset-block-start: 100%;
+  block-size: 1.1rem;
+  background: inherit;
+  mask: radial-gradient(circle at 50% 0, #000 calc(50% - 0.5px), transparent 50%) 0 0 / var(--loader-scallop) 100% repeat-x;
+  filter: drop-shadow(0 4px 6px oklch(15% 0.04 30 / 0.14));
+}
+
+.lab-loader-arch {
+  display: grid;
+  justify-items: center;
+  gap: 1rem;
+  inline-size: min(22rem, 86vw);
+  padding: clamp(3rem, 7svh, 4.4rem) 2rem clamp(2.4rem, 5svh, 3.2rem);
+  border-radius: 999px 999px 1.25rem 1.25rem;
+  border: 1px solid color-mix(in oklch, var(--accent-terracotta) 32%, transparent);
+  background: color-mix(in oklch, var(--bg-cream-light) 92%, transparent);
+  box-shadow: 0 28px 60px -28px oklch(20% 0.05 30 / 0.28);
+  text-align: center;
+  animation: lab-loader-in 0.5s var(--ease-gelato) both;
+}
+
+@keyframes lab-loader-in {
+  from {
+    opacity: 0;
+    transform: translateY(0.9rem) scale(0.985);
+  }
+}
+
+.lab-loader-eyebrow {
+  margin: 0;
+  font-family: var(--font-sans);
+  font-size: 0.66rem;
+  font-weight: 700;
+  letter-spacing: 0.2em;
+  text-transform: uppercase;
+  color: var(--accent-terracotta);
+}
+
+.lab-loader-word {
+  margin: 0;
+  font-family: var(--font-serif);
+  font-size: clamp(2.4rem, 6vw, 3.4rem);
+  font-weight: 500;
+  line-height: 0.96;
+  letter-spacing: -0.015em;
+  color: var(--text-primary);
+}
+
+.lab-loader-word em {
+  font-style: italic;
+  color: var(--accent-terracotta);
+}
+
+.lab-loader-meter {
+  position: relative;
+  inline-size: min(11rem, 60%);
+  block-size: 2px;
+  margin-block: 0.35rem 0.15rem;
+  border-radius: 999px;
+  background: color-mix(in oklch, var(--accent-terracotta) 18%, transparent);
+  overflow: hidden;
+}
+
+.lab-loader-bar {
+  position: absolute;
+  inset-block: 0;
+  inset-inline-start: 0;
+  inline-size: 46%;
+  border-radius: 999px;
+  background: var(--accent-terracotta);
+  animation: lab-loader-glide 1.35s var(--ease-gelato) infinite;
+}
+
+@keyframes lab-loader-glide {
+  0% {
+    transform: translateX(-110%);
+  }
+  100% {
+    transform: translateX(240%);
+  }
+}
+
+.lab-loader-status {
+  margin: 0;
+  font-family: var(--font-serif);
+  font-style: italic;
+  font-size: 1.02rem;
+  color: var(--text-secondary);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .lab-loader,
+  .lab-loader-arch,
+  .lab-loader-bar {
+    animation: none;
+    transition: none;
+  }
+}
+
 .lab-xp {
   position: relative;
   display: grid;
