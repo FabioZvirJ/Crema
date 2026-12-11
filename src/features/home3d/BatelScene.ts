@@ -82,10 +82,16 @@ export class BatelScene {
     this.options = options;
     // no antialias here: the scene is drawn into the composer's multisampled target, and the canvas
     // itself only ever receives the last full-screen pass (an MSAA backbuffer would be paid for nothing)
-    this.renderer = new THREE.WebGLRenderer({ canvas, antialias: false, alpha: false });
+    const lowPower = options.lowPower;
+    this.renderer = new THREE.WebGLRenderer({
+      canvas,
+      antialias: false,
+      alpha: false,
+      powerPreference: lowPower ? 'low-power' : 'default',
+    });
     // the grain and the tilt-shift soften the picture anyway: past 1.25 the extra pixels (each one
     // multisampled, bloomed and graded) cost frames, not detail
-    this.renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 1.25));
+    this.renderer.setPixelRatio(lowPower ? 1 : Math.min(window.devicePixelRatio || 1, 1.25));
     this.renderer.toneMapping = ROOM_LIGHT.toneMapping;
     this.renderer.shadowMap.enabled = true;
     this.renderer.shadowMap.type = THREE.PCFShadowMap;
@@ -95,20 +101,24 @@ export class BatelScene {
 
     this.scene.environment = createStudioEnvironment(this.renderer);
     this.scene.environmentIntensity = 0.5;
-    this.cancelHdri = loadSalonHDRI(
-      this.renderer,
-      (envMap) => {
-        const prev = this.scene.environment;
-        this.scene.environment = envMap;
-        prev?.dispose();
-        this.hdriSettled = true;
-        if (!this.running) this.render();
-      },
-      undefined,
-      () => {
-        this.hdriSettled = true;
-      }
-    );
+    if (lowPower) {
+      this.hdriSettled = true;
+    } else {
+      this.cancelHdri = loadSalonHDRI(
+        this.renderer,
+        (envMap) => {
+          const prev = this.scene.environment;
+          this.scene.environment = envMap;
+          prev?.dispose();
+          this.hdriSettled = true;
+          if (!this.running) this.render();
+        },
+        undefined,
+        () => {
+          this.hdriSettled = true;
+        }
+      );
+    }
     this.background.copy(DAY_SKY);
     this.scene.background = this.background;
     this.scene.fog = new THREE.Fog(DAY_SKY.clone(), 40, 95);
@@ -151,7 +161,9 @@ export class BatelScene {
     this.rake.position.set(-3, 3.4, 1.1);
     this.scene.add(this.rake);
 
-    this.post = new Post(this.renderer, this.scene, this.camera, { lowPower: options.lowPower });
+    if (!lowPower) {
+      this.post = new Post(this.renderer, this.scene, this.camera, { lowPower: false });
+    }
     this.apply();
   }
 

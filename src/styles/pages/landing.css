@@ -2047,7 +2047,6 @@ img[src*='/assets/images/flavors/'] {
     transition:
       opacity 0.72s var(--ease-gelato) var(--reveal-d, 0ms),
       transform 0.82s var(--ease-gelato) var(--reveal-d, 0ms);
-    will-change: opacity, transform;
   }
 
   .landing .is-revealed [data-reveal],

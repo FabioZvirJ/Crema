@@ -101,6 +101,11 @@ export function CremaShaderCanvas({
   readonly active: number;
 }) {
   const reduced = usePrefersReducedMotion();
+  const isPhone =
+    typeof window !== 'undefined' &&
+    typeof window.matchMedia === 'function' &&
+    window.matchMedia('(pointer: coarse), (max-width: 900px)').matches;
+  const skip = reduced || isPhone;
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const showRef = useRef<(index: number) => void>(() => undefined);
   const activeRef = useRef(active);
@@ -110,7 +115,7 @@ export function CremaShaderCanvas({
   useEffect(() => {
     const canvas = canvasRef.current;
     const host = canvas?.parentElement;
-    if (reduced || !canvas || !host || typeof window.WebGLRenderingContext !== 'function') return;
+    if (skip || !canvas || !host || typeof window.WebGLRenderingContext !== 'function') return;
     // Creating a context and linking a program both wait on the GPU, which the 3D house above may
     // be keeping busy: the context is made in an idle moment, the program links in the background
     // (KHR_parallel_shader_compile) and the photos stay on screen until it is ready.
@@ -324,16 +329,17 @@ export function CremaShaderCanvas({
         for (const slide of slides) if (slide) gl.deleteTexture(slide.texture);
         gl.deleteBuffer(buffer);
         gl.deleteProgram(program);
+        gl.getExtension('WEBGL_lose_context')?.loseContext();
         showRef.current = () => undefined;
         setReady(false);
       };
     }
-  }, [photos, reduced]);
+  }, [photos, skip]);
 
   useEffect(() => {
     showRef.current(active);
   }, [active]);
 
-  if (reduced) return null;
+  if (skip) return null;
   return <canvas ref={canvasRef} className={`montagem-canvas ${ready ? 'is-ready' : ''}`.trim()} aria-hidden="true" />;
 }

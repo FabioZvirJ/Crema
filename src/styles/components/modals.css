@@ -5,11 +5,9 @@
 @keyframes modal-backdrop-in {
   from {
     opacity: 0;
-    backdrop-filter: blur(0px);
   }
   to {
     opacity: 1;
-    backdrop-filter: blur(6px);
   }
 }
 
@@ -36,7 +34,14 @@
   align-items: center;
   justify-content: center;
   padding: 1.25rem;
-  animation: modal-backdrop-in 0.28s var(--ease-gelato) both;
+  animation: modal-backdrop-in 0.24s var(--ease-gelato) both;
+}
+
+@media (max-width: 760px) {
+  .modal-backdrop {
+    backdrop-filter: none;
+    background: rgba(28, 8, 12, 0.76);
+  }
 }
 
 .modal-card {
