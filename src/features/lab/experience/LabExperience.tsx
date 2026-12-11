@@ -106,41 +106,65 @@ function useVitrine(
     let disposed = false;
     let instance: VitrineScene | null = null;
     let observer: ResizeObserver | null = null;
+    let bootRaf = 0;
+    const lowPower =
+      typeof window !== 'undefined' &&
+      typeof window.matchMedia === 'function' &&
+      window.matchMedia('(pointer: coarse), (max-width: 900px)').matches;
 
-    import('./VitrineScene')
-      .then(({ VitrineScene: Scene }) => {
-        if (disposed) return;
-        instance = new Scene(canvas, {
-          flavorIds: TUB_ORDER,
-          reducedMotion: window.matchMedia('(prefers-reduced-motion: reduce)').matches,
-          onLayout: (points) => latest.current.onLayout(points),
-          onVesselHover: (id) => latest.current.onVesselHover(id),
-          onVesselPick: (id) => latest.current.onVesselPick(id),
-          onVesselLayout: (points) => latest.current.onVesselLayout(points),
-          onTubHover: (id) => latest.current.onTubHover(id),
-          onTubPick: (id) => latest.current.onTubPick(id),
-          onServeStep: (step, idx) => latest.current.onServeStep(step, idx),
-          onServeEnd: () => latest.current.onServeEnd(),
-          onSpin: () => latest.current.onSpin(),
+    const onContextLost = (event: Event) => {
+      event.preventDefault();
+      instance?.stop();
+      if (!disposed) setFailed(true);
+    };
+    canvas.addEventListener('webglcontextlost', onContextLost);
+
+    const startBoot = () => {
+      import('./VitrineScene')
+        .then(({ VitrineScene: Scene }) => {
+          if (disposed) return;
+          instance = new Scene(canvas, {
+            flavorIds: TUB_ORDER,
+            reducedMotion: window.matchMedia('(prefers-reduced-motion: reduce)').matches,
+            lowPower,
+            onLayout: (points) => latest.current.onLayout(points),
+            onVesselHover: (id) => latest.current.onVesselHover(id),
+            onVesselPick: (id) => latest.current.onVesselPick(id),
+            onVesselLayout: (points) => latest.current.onVesselLayout(points),
+            onTubHover: (id) => latest.current.onTubHover(id),
+            onTubPick: (id) => latest.current.onTubPick(id),
+            onServeStep: (step, idx) => latest.current.onServeStep(step, idx),
+            onServeEnd: () => latest.current.onServeEnd(),
+            onSpin: () => latest.current.onSpin(),
+          });
+          const fit = () => {
+            const rect = canvas.parentElement?.getBoundingClientRect();
+            if (rect && rect.width > 0 && rect.height > 0) instance?.resize(rect.width, rect.height);
+          };
+          fit();
+          if (typeof ResizeObserver !== 'undefined' && canvas.parentElement) {
+            observer = new ResizeObserver(fit);
+            observer.observe(canvas.parentElement);
+          }
+          instance.start();
+          setScene(instance);
+        })
+        .catch(() => {
+          if (!disposed) setFailed(true);
         });
-        const fit = () => {
-          const rect = canvas.parentElement?.getBoundingClientRect();
-          if (rect && rect.width > 0 && rect.height > 0) instance?.resize(rect.width, rect.height);
-        };
-        fit();
-        if (typeof ResizeObserver !== 'undefined' && canvas.parentElement) {
-          observer = new ResizeObserver(fit);
-          observer.observe(canvas.parentElement);
-        }
-        instance.start();
-        setScene(instance);
-      })
-      .catch(() => {
-        if (!disposed) setFailed(true);
-      });
+    };
+
+    // On phones, wait one frame so the Home 3D WebGL context finishes releasing GPU memory first
+    if (lowPower && typeof window.requestAnimationFrame === 'function') {
+      bootRaf = window.requestAnimationFrame(startBoot);
+    } else {
+      startBoot();
+    }
 
     return () => {
       disposed = true;
+      if (bootRaf) window.cancelAnimationFrame(bootRaf);
+      canvas.removeEventListener('webglcontextlost', onContextLost);
       observer?.disconnect();
       instance?.dispose();
       setScene(null);

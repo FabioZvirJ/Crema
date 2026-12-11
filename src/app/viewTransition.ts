@@ -15,6 +15,15 @@ function prefersReducedMotion(): boolean {
   );
 }
 
+/** Mobile browsers struggle with full-screen ViewTransition snapshots over WebGL canvases. */
+function isMobileViewport(): boolean {
+  return (
+    typeof window !== 'undefined' &&
+    typeof window.matchMedia === 'function' &&
+    window.matchMedia('(pointer: coarse), (max-width: 900px)').matches
+  );
+}
+
 /**
  * Runs a state update as a shared-element View Transition: `source` carries `name` in the old
  * snapshot, the element rendered by `update` carries it in the new one, and the browser morphs
@@ -28,7 +37,7 @@ export function morphInto(
   rootClass?: string,
 ): void {
   const doc = typeof document === 'undefined' ? null : (document as DocumentWithTransitions);
-  if (!source || !doc?.startViewTransition || prefersReducedMotion()) {
+  if (!source || !doc?.startViewTransition || prefersReducedMotion() || isMobileViewport()) {
     update();
     return;
   }
@@ -58,7 +67,7 @@ export function morphInto(
  */
 export function jumpWithTransition(scroll: () => void): boolean {
   const doc = typeof document === 'undefined' ? null : (document as DocumentWithTransitions);
-  if (!doc?.startViewTransition || prefersReducedMotion()) return false;
+  if (!doc?.startViewTransition || prefersReducedMotion() || isMobileViewport()) return false;
   const root = doc.documentElement;
   root.classList.add('is-jumping');
   const done = () => root.classList.remove('is-jumping');

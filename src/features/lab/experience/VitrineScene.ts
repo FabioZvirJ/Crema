@@ -85,6 +85,8 @@ export interface VitrineSceneOptions {
   /** Flavors out of the vitrine today: their tubs wait under a steel lid and cannot be picked. */
   readonly unavailableIds?: ReadonlyArray<string>;
   readonly reducedMotion: boolean;
+  /** Phones & low-RAM GPUs: skip post-processing bloom, HDRI PMREM, dynamic shadows & MSAA. */
+  readonly lowPower?: boolean;
   readonly onLayout?: (points: ReadonlyArray<TubPoint>) => void;
   /** The pointer over one of the three vessels on the ledge (the first step), or off them. */
   readonly onVesselHover?: (id: ServeVessel | null) => void;
@@ -148,7 +150,7 @@ export class VitrineScene {
   private dragMoved = false;
   private spunOnce = false;
 
-  private readonly scoopGeometry = buildScoopGeometry(47);
+  private readonly scoopGeometry: THREE.BufferGeometry;
   private readonly surface = createGelatoSurface();
   private readonly crystal = createCrystalNormal();
   private readonly gelatoMaterials = new Map<string, THREE.MeshPhysicalMaterial>();
@@ -220,31 +222,42 @@ export class VitrineScene {
 
   constructor(canvas: HTMLCanvasElement, options: VitrineSceneOptions) {
     this.options = options;
-    this.renderer = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: false });
-    this.renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 1.5));
+    const lowPower = Boolean(options.lowPower);
+    this.scoopGeometry = buildScoopGeometry(lowPower ? 28 : 47);
+    this.renderer = new THREE.WebGLRenderer({
+      canvas,
+      antialias: !lowPower,
+      alpha: false,
+      powerPreference: lowPower ? 'low-power' : 'default',
+    });
+    this.renderer.setPixelRatio(lowPower ? 1 : Math.min(window.devicePixelRatio || 1, 1.5));
     // the room is the home's room: the same tone mapping, light, walls and finish (see set/room)
     this.renderer.toneMapping = ROOM_LIGHT.toneMapping;
-    this.renderer.shadowMap.enabled = true;
-    this.renderer.shadowMap.type = THREE.PCFShadowMap;
+    this.renderer.shadowMap.enabled = !lowPower;
+    if (!lowPower) this.renderer.shadowMap.type = THREE.PCFShadowMap;
 
     this.scene.background = ROOM_SKY.clone();
     this.scene.environment = createStudioEnvironment(this.renderer);
     this.scene.environmentIntensity = ROOM_LIGHT.environmentIntensity;
-    this.cancelHdri = loadSalonHDRI(this.renderer, (envMap) => {
-      const prev = this.scene.environment;
-      this.scene.environment = envMap;
-      prev?.dispose();
-      if (!this.running) this.render();
-    });
+    if (!lowPower) {
+      this.cancelHdri = loadSalonHDRI(this.renderer, (envMap) => {
+        const prev = this.scene.environment;
+        this.scene.environment = envMap;
+        prev?.dispose();
+        if (!this.running) this.render();
+      });
+    }
     this.scene.fog = new THREE.Fog(ROOM_SKY.clone(), 40, 95);
 
     this.buildLights();
     this.buildRoom();
     this.buildVitrine();
-    this.post = new Post(this.renderer, this.scene, this.camera, { lowPower: false });
-    this.post.setTilt(0);
-    this.post.setBloom(ROOM_LIGHT.bloom);
-    this.post.setVignette(ROOM_LIGHT.vignette);
+    if (!lowPower) {
+      this.post = new Post(this.renderer, this.scene, this.camera, { lowPower: false });
+      this.post.setTilt(0);
+      this.post.setBloom(ROOM_LIGHT.bloom);
+      this.post.setVignette(ROOM_LIGHT.vignette);
+    }
 
     // the gelato being served, on the ledge behind the glass
     // the cone stands in its walnut holder: the holder stands on the ledge
@@ -521,6 +534,7 @@ export class VitrineScene {
     this.post?.dispose();
     this.scene.environment?.dispose();
     this.renderer.dispose();
+    this.renderer.forceContextLoss();
   }
 
   // ================================================================ loop
