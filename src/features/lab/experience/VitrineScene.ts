@@ -221,7 +221,7 @@ export class VitrineScene {
   constructor(canvas: HTMLCanvasElement, options: VitrineSceneOptions) {
     this.options = options;
     this.renderer = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: false });
-    this.renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 1.75));
+    this.renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 1.5));
     // the room is the home's room: the same tone mapping, light, walls and finish (see set/room)
     this.renderer.toneMapping = ROOM_LIGHT.toneMapping;
     this.renderer.shadowMap.enabled = true;
@@ -269,7 +269,7 @@ export class VitrineScene {
 
     this.carry = new THREE.Mesh(this.scoopGeometry, this.gelatoMaterial('pistacchio'));
     this.carry.visible = false;
-    this.carry.castShadow = true;
+    this.carry.castShadow = false;
     this.scene.add(this.carry);
 
     this.scooper = this.buildScooper();
@@ -620,7 +620,6 @@ export class VitrineScene {
     }
 
     this.ambient(dt);
-    this.placeCamera();
   }
 
   /**
@@ -1044,7 +1043,8 @@ export class VitrineScene {
   }
 
   private emitVesselLayout(): void {
-    if (!this.options.onVesselLayout) return;
+    // Only project vessel balloons while step === 'vessel' (avoids 60fps React re-renders during serving/done)
+    if (this.step !== 'vessel' || !this.options.onVesselLayout) return;
     const v = new THREE.Vector3();
     const points: VesselPoint[] = [];
     // Project all three balloons onto one calm, uniform horizontal baseline above the resting vessels
@@ -1068,7 +1068,8 @@ export class VitrineScene {
   }
 
   private emitLayout(): void {
-    if (!this.options.onLayout) return;
+    // Only project tub tags while picking flavors (eliminates 60fps React re-renders while camera tracks serving)
+    if (this.step !== 'flavors' || !this.options.onLayout) return;
     const v = new THREE.Vector3();
     const points = this.tubs.map((tub) => {
       v.copy(tub.top).project(this.camera);
@@ -1287,17 +1288,16 @@ export class VitrineScene {
     );
 
     // Hemispherical stainless-steel scoop bowl centered at origin (scaled to match cone mouth & scoop ball)
-    const bowlGeo = this.own(new THREE.SphereGeometry(0.28, 28, 18, 0, Math.PI * 2, Math.PI * 0.46, Math.PI * 0.54));
+    const bowlGeo = this.own(new THREE.SphereGeometry(0.28, 20, 14, 0, Math.PI * 2, Math.PI * 0.46, Math.PI * 0.54));
     const bowl = new THREE.Mesh(bowlGeo, steel);
-    bowl.castShadow = true;
 
-    const rimGeo = this.own(new THREE.TorusGeometry(0.276, 0.017, 10, 36));
+    const rimGeo = this.own(new THREE.TorusGeometry(0.276, 0.017, 8, 24));
     const rim = new THREE.Mesh(rimGeo, steel);
     rim.rotation.x = Math.PI / 2;
     rim.position.y = 0.03;
 
     // Inner mechanical sweep blade
-    const bladeGeo = this.own(new THREE.TorusGeometry(0.25, 0.01, 8, 24, Math.PI));
+    const bladeGeo = this.own(new THREE.TorusGeometry(0.25, 0.01, 6, 18, Math.PI));
     const blade = new THREE.Mesh(bladeGeo, steel);
     blade.rotation.z = Math.PI;
     blade.position.y = 0.02;
@@ -1307,12 +1307,11 @@ export class VitrineScene {
     handleGroup.position.set(0.22, 0.05, -0.05);
     handleGroup.rotation.set(-0.42, 0.24, -0.82);
 
-    const neckGeo = this.own(new THREE.CylinderGeometry(0.034, 0.044, 0.52, 14));
+    const neckGeo = this.own(new THREE.CylinderGeometry(0.034, 0.044, 0.52, 10));
     const neck = new THREE.Mesh(neckGeo, steel);
     neck.position.y = 0.26;
-    neck.castShadow = true;
 
-    const ferruleGeo = this.own(new THREE.CylinderGeometry(0.062, 0.052, 0.1, 20));
+    const ferruleGeo = this.own(new THREE.CylinderGeometry(0.062, 0.052, 0.1, 14));
     const ferrule = new THREE.Mesh(ferruleGeo, brass);
     ferrule.position.y = 0.55;
 
@@ -1324,12 +1323,11 @@ export class VitrineScene {
       new THREE.Vector2(0.042, 0.96),
       new THREE.Vector2(0, 0.98),
     ];
-    const gripGeo = this.own(new THREE.LatheGeometry(gripPts, 24));
+    const gripGeo = this.own(new THREE.LatheGeometry(gripPts, 16));
     const grip = new THREE.Mesh(gripGeo, walnut);
     grip.position.y = 0.6;
-    grip.castShadow = true;
 
-    const capGeo = this.own(new THREE.SphereGeometry(0.042, 16, 12));
+    const capGeo = this.own(new THREE.SphereGeometry(0.042, 12, 10));
     const cap = new THREE.Mesh(capGeo, brass);
     cap.position.y = 1.56;
 

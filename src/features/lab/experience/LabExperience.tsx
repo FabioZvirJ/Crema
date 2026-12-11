@@ -484,7 +484,7 @@ export function LabExperience() {
             />
             {/* the names of the tubs: only the one pointed at in the panel and the chosen ones */}
             <div className="lab-xp-tags" aria-hidden="true">
-              {step === 'flavors' || step === 'serving'
+              {step === 'flavors'
                 ? tags.map((pt) => {
                     if (!pt.visible) return null;
                     const flavor = byId(pt.id);
